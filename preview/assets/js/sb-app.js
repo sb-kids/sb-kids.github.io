@@ -1,0 +1,458 @@
+/* SB — shared UI + page renderers. Plain JS, no build step.
+   Everything on the site is driven by data/episodes.js: no page hardcodes a
+   topic, an episode or a category. */
+(function () {
+  "use strict";
+  var DATA = window.SB_DATA || { site: {}, episodes: [] };
+  var EPISODES = DATA.episodes || [];
+  var SITE = DATA.site || {};
+
+  function qs(sel, root) { return (root || document).querySelector(sel); }
+  function qsa(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function byId(id) {
+    for (var i = 0; i < EPISODES.length; i++) if (EPISODES[i].id === id) return EPISODES[i];
+    return null;
+  }
+  function param(name) { return new URLSearchParams(location.search).get(name); }
+  function published() {
+    return EPISODES.filter(function (e) { return e.status === "published" || !e.status; });
+  }
+  function featured() {
+    var list = published();
+    for (var i = 0; i < list.length; i++) if (list[i].featured) return list[i];
+    return list[0] || EPISODES[0] || null;
+  }
+  function withExperience() {
+    return EPISODES.filter(function (e) { return !!e.experience; });
+  }
+
+  /* Generated cover for any episode without a cover image: no broken cards,
+     no build step, and the number stays visible. */
+  function placeholderCover(ep) {
+    var num = String(ep.number || 0).padStart(2, "0");
+    var label = esc(ep.categoryLabel || "SB");
+    var svg =
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500">' +
+      '<defs><radialGradient id="b" cx="28%" cy="18%" r="95%">' +
+      '<stop offset="0" stop-color="#152546"/><stop offset="0.55" stop-color="#080f22"/><stop offset="1" stop-color="#02030a"/>' +
+      '</radialGradient><linearGradient id="n" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0" stop-color="#2a3f63"/><stop offset="1" stop-color="#0b1430"/></linearGradient></defs>' +
+      '<rect width="800" height="500" fill="url(#b)"/>' +
+      '<circle cx="590" cy="200" r="128" fill="none" stroke="#4be3d3" stroke-width="1.2" opacity="0.35"/>' +
+      '<circle cx="590" cy="200" r="170" fill="none" stroke="#d9b26a" stroke-width="0.8" opacity="0.18"/>' +
+      '<text x="56" y="300" font-family="Helvetica,Arial,sans-serif" font-size="210" font-weight="bold" fill="url(#n)" stroke="#d9b26a" stroke-opacity="0.28" stroke-width="1.6">' + num + '</text>' +
+      '<text x="60" y="352" font-family="Helvetica,Arial,sans-serif" font-size="17" letter-spacing="6" fill="#d9b26a" opacity="0.9">EPISODE ' + num + '</text>' +
+      '<text x="60" y="392" font-family="Helvetica,Arial,sans-serif" font-size="18" fill="#8fa6bb">' + label + '</text>' +
+      '<rect x="60" y="418" width="120" height="2" fill="#4be3d3" opacity="0.5"/></svg>';
+    return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  }
+  function coverOf(ep) { return ep && ep.cover ? ep.cover : placeholderCover(ep || {}); }
+
+  /* Typographic cover for the shared surfaces: no topic imagery, works for
+     any episode, any category. */
+  function typeCoverHTML(ep) {
+    return '<span class="tc-num">' + String(ep.number || 0).padStart(2, "0") + "</span>" +
+      '<span class="tc-cat">' + esc(ep.categoryLabel || "SB") + "</span>" +
+      '<span class="tc-title">' + esc(ep.title || "") + "</span>" +
+      '<span class="tc-rule"></span>';
+  }
+
+  /* ---------------- header / footer ---------------- */
+  var NAV = [
+    { href: "index.html", label: "الرئيسية", key: "home" },
+    { href: "episodes.html", label: "الحلقات", key: "episodes" },
+    { href: "index.html#about", label: "عن SB", key: "about" }
+  ];
+
+  function mountChrome(active) {
+    var expList = withExperience();
+    var expHref = expList.length ? expList[0].experience : null;
+
+    var host = qs("#site-header");
+    if (host) {
+      var links = NAV.map(function (n) {
+        return '<a href="' + n.href + '" class="' + (n.key === active ? "is-active" : "") + '">' + n.label + "</a>";
+      }).join("");
+      if (active === "experience") links += '<a href="episodes.html" class="is-active">التجارب</a>';
+      var cta = expHref ? '<a class="nav-cta" href="' + esc(expHref) + '">عِش التجربة</a>' : "";
+      var mcta = expHref ? '<a class="nav-cta" href="' + esc(expHref) + '" style="margin-top:10px;display:block;text-align:center">عِش التجربة</a>' : "";
+
+      host.className = "site-header";
+      host.innerHTML =
+        '<div class="wrap header-inner">' +
+          '<a class="brand" href="index.html" aria-label="SB">' +
+            '<span class="brand-mark">SB</span>' +
+            '<span class="brand-text"><span>Knowledge, played</span></span>' +
+          "</a>" +
+          '<nav class="nav">' + links + "</nav>" + cta +
+          '<button class="burger" aria-label="القائمة" aria-expanded="false"><span></span></button>' +
+        "</div>" +
+        '<nav class="mobile-nav" id="mobile-nav">' + links + mcta + "</nav>";
+
+      var burger = qs(".burger", host);
+      var mnav = qs("#mobile-nav", host);
+      burger.addEventListener("click", function () {
+        var open = mnav.classList.toggle("open");
+        burger.setAttribute("aria-expanded", open ? "true" : "false");
+      });
+      qsa("a", mnav).forEach(function (a) {
+        a.addEventListener("click", function () { mnav.classList.remove("open"); });
+      });
+
+      var onScroll = function () { host.classList.toggle("is-stuck", window.scrollY > 24); };
+      onScroll();
+      window.addEventListener("scroll", onScroll, { passive: true });
+    }
+
+    var fhost = qs("#site-footer");
+    if (fhost) {
+      var epLinks = published().slice(0, 4).map(function (e) {
+        return '<li><a href="episode.html?ep=' + encodeURIComponent(e.id) + '">EP ' +
+          String(e.number).padStart(2, "0") + " · " + esc(e.title) + "</a></li>";
+      }).join("");
+      fhost.className = "site-footer";
+      fhost.innerHTML =
+        '<div class="wrap">' +
+          '<div class="footer-grid">' +
+            "<div>" +
+              '<a class="brand" href="index.html"><span class="brand-mark">SB</span>' +
+              '<span class="brand-text"><span>Knowledge, played</span></span></a>' +
+              "<p>" + esc(SITE.tagline || "") + " — كل حلقة بتتحول لتجربة تفتحها وتستكشفها. مصادر كل حلقة مذكورة في صفحتها.</p>" +
+            "</div>" +
+            "<div><h5>الموقع</h5><ul>" +
+              '<li><a href="index.html">الرئيسية</a></li>' +
+              '<li><a href="episodes.html">مكتبة الحلقات</a></li>' +
+              '<li><a href="index.html#about">عن المنصة</a></li>' +
+            "</ul></div>" +
+            "<div><h5>الحلقات</h5><ul>" + (epLinks || "<li>—</li>") + "</ul></div>" +
+          "</div>" +
+          '<div class="footer-bottom"><span>© ' + new Date().getFullYear() + " SB — نسخة أولى (v1)</span>" +
+          "<span>مصادر وصور كل حلقة موثّقة في صفحتها</span></div>" +
+        "</div>";
+    }
+  }
+
+  /* ---------------- episode card ---------------- */
+  function card(ep) {
+    var soon = ep.status !== "published" && ep.status !== undefined;
+    var a = document.createElement("a");
+    a.className = "card-ep" + (soon ? " is-soon" : "");
+    a.href = soon ? "episodes.html" : "episode.html?ep=" + encodeURIComponent(ep.id);
+    a.innerHTML =
+      '<div class="cover">' +
+        '<img src="' + esc(coverOf(ep)) + '" alt="' + esc(ep.title) + '" loading="lazy">' +
+        '<span class="num">EP ' + String(ep.number).padStart(2, "0") + "</span>" +
+      "</div>" +
+      '<div class="body">' +
+        "<h3>" + esc(ep.title) + "</h3>" +
+        "<p>" + esc(ep.short || "") + "</p>" +
+        '<div class="row"><span class="chip ' + (soon ? "soon" : "") + '">' + esc(ep.categoryLabel || "") + "</span>" +
+        "<span>" + (soon ? "قريبًا" : esc(ep.duration || "") + " · مشاهدة") + "</span></div>" +
+      "</div>";
+    return a;
+  }
+  function renderGrid(host, list) {
+    host.innerHTML = "";
+    list.forEach(function (ep) { host.appendChild(card(ep)); });
+  }
+
+  /* ---------------- reveal + stars ---------------- */
+  function observeReveals() {
+    var items = qsa(".reveal");
+    if (!("IntersectionObserver" in window)) {
+      items.forEach(function (n) { n.classList.add("in"); });
+      return;
+    }
+    var fired = false;
+    var io = new IntersectionObserver(function (entries) {
+      fired = true;
+      entries.forEach(function (e) {
+        if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); }
+      });
+    }, { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
+    items.forEach(function (n) { io.observe(n); });
+    /* if the observer never delivers (old browser, headless, no frames),
+       reveal everything so nothing stays invisible */
+    setTimeout(function () {
+      if (!fired) items.forEach(function (n) { n.classList.add("in"); });
+    }, 1200);
+  }
+
+  function starfield() {
+    var c = qs("#stars");
+    if (!c) return;
+    var ctx = c.getContext("2d");
+    var stars = [], w = 0, h = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
+    function size() {
+      var r = c.getBoundingClientRect();
+      w = r.width; h = r.height;
+      c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      stars = [];
+      var n = Math.round((w * h) / 9000);
+      for (var i = 0; i < n; i++) {
+        stars.push({ x: Math.random() * w, y: Math.random() * h, r: Math.random() * 1.3 + 0.25, a: Math.random(), s: Math.random() * 0.02 + 0.004 });
+      }
+    }
+    function draw() {
+      ctx.clearRect(0, 0, w, h);
+      for (var i = 0; i < stars.length; i++) {
+        var s = stars[i];
+        s.a += s.s; if (s.a > 1 || s.a < 0.15) s.s *= -1;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(210,240,255," + Math.max(0.12, Math.min(0.85, s.a)) + ")";
+        ctx.fill();
+      }
+      requestAnimationFrame(draw);
+    }
+    size();
+    window.addEventListener("resize", size);
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) draw();
+  }
+
+  function setupReadMore(el) {
+    if (!el) return;
+    el.classList.add("clamp");
+    requestAnimationFrame(function () {
+      if (el.scrollHeight <= el.clientHeight + 8) { el.classList.remove("clamp"); return; }
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "read-more";
+      b.textContent = "اقرا أكتر ↓";
+      b.addEventListener("click", function () {
+        var clamped = el.classList.toggle("clamp");
+        b.textContent = clamped ? "اقرا أكتر ↓" : "اقفل ↑";
+      });
+      el.parentNode.insertBefore(b, el.nextSibling);
+    });
+  }
+
+  /* ---------------- page: home ---------------- */
+  function pageHome() {
+    var hero = qs("#hero-line");
+    if (hero) hero.innerHTML = esc(SITE.heroLine || "").replace("تقدر تدخله", "<em>تقدر تدخله</em>");
+    var lead = qs("#hero-lead"); if (lead) lead.textContent = SITE.heroLead || "";
+
+    var pillars = qs("#pillars");
+    if (pillars) {
+      pillars.innerHTML = (SITE.pillars || []).map(function (p) {
+        return '<div class="pillar reveal"><span class="ic">' + p.icon + "</span><b>" + esc(p.title) + "</b><span>" + esc(p.text) + "</span></div>";
+      }).join("");
+    }
+
+    var feat = featured();
+
+
+    var expList = withExperience();
+    var heroExp = qs("#hero-experience");
+    if (heroExp) {
+      if (expList.length) heroExp.href = expList[0].experience;
+      else heroExp.style.display = "none";
+    }
+
+    var stats = qs("#hero-stats");
+    if (stats) {
+      var cats = {};
+      EPISODES.forEach(function (e) { if (e.categoryLabel) cats[e.categoryLabel] = 1; });
+      /* the visible pillars are the site's channels; fall back to episode categories */
+      var channels = (SITE.pillars && SITE.pillars.length) || Object.keys(cats).length;
+      var computed = [
+        { value: String(published().length), label: "حلقة متاحة الآن" },
+        { value: String(expList.length), label: "تجربة تفاعلية" },
+        { value: String(channels), label: channels === 1 ? "محور معرفي" : "محاور معرفية" }
+      ];
+      stats.innerHTML = computed.map(function (s) {
+        return "<div><b>" + esc(s.value) + "</b><span>" + esc(s.label) + "</span></div>";
+      }).join("");
+    }
+
+    if (feat) {
+      qsa("[data-featured-title]").forEach(function (n) { n.textContent = feat.title; });
+      qsa("[data-featured-link]").forEach(function (n) { n.href = "episode.html?ep=" + encodeURIComponent(feat.id); });
+      var fv = qs("#featured-visual"); if (fv) fv.innerHTML = typeCoverHTML(feat);
+      var feyebrow = qs("#featured-eyebrow");
+      if (feyebrow) feyebrow.textContent = "الحلقة " + String(feat.number).padStart(2, "0") + " · " + (feat.categoryLabel || "");
+      var flead = qs("#featured-lead"); if (flead) flead.textContent = feat.summary || feat.short || "";
+      var fpoints = qs("#featured-points");
+      if (fpoints) {
+        fpoints.innerHTML = (feat.facts || []).slice(0, 3).map(function (f) {
+          return "<li><strong style=\"color:#eaf3fa\">" + esc(f.value) + "</strong> — " + esc(f.label) + "</li>";
+        }).join("");
+      }
+      var fcta = qs("#featured-experience");
+      if (fcta) {
+        if (feat.experience) fcta.href = feat.experience;
+        else fcta.style.display = "none";
+      }
+    }
+
+    /* experience teaser only when at least one episode has one */
+    var expSection = qs("#experience-section");
+    if (expSection) {
+      if (!expList.length) {
+        expSection.hidden = true;
+      } else {
+        expSection.hidden = false;
+        var ex = expList[0];
+        var t = qs("#experience-title"); if (t) t.textContent = "ادخل تجربة " + ex.title.split("—")[0].trim();
+        var l = qs("#experience-lead");
+        if (l) l.textContent = "بعض الحلقات بتيجي معاها تجربة تفاعلية تفتحها وتستكشفها بنفسك، مش بس تتفرج. أول تجربة متاحة على المنصة: " + ex.title + ".";
+        var c = qs("#experience-cta"); if (c) c.href = ex.experience;
+        var xv = qs("#experience-visual"); if (xv) xv.innerHTML = typeCoverHTML(ex);
+      }
+    }
+
+    var grid = qs("#home-episodes");
+    if (grid) renderGrid(grid, EPISODES.slice(0, 4));
+  }
+
+  /* ---------------- page: episodes ---------------- */
+  function pageEpisodes() {
+    var grid = qs("#all-episodes");
+    if (!grid) return;
+    renderGrid(grid, EPISODES);
+
+    /* categories come from the data, so a new category appears by typing it */
+    var cats = [];
+    EPISODES.forEach(function (e) { if (e.categoryLabel && cats.indexOf(e.categoryLabel) < 0) cats.push(e.categoryLabel); });
+    var bar = qs("#filters");
+    if (bar) {
+      bar.innerHTML = '<button class="is-on" data-cat="*">الكل</button>' +
+        cats.map(function (c) { return '<button data-cat="' + esc(c) + '">' + esc(c) + "</button>"; }).join("");
+      qsa("button", bar).forEach(function (b) {
+        b.addEventListener("click", function () {
+          qsa("button", bar).forEach(function (x) { x.classList.remove("is-on"); });
+          b.classList.add("is-on");
+          var c = b.getAttribute("data-cat");
+          renderGrid(grid, c === "*" ? EPISODES : EPISODES.filter(function (e) { return e.categoryLabel === c; }));
+        });
+      });
+    }
+  }
+
+  /* ---------------- page: single episode ---------------- */
+  function pageEpisode() {
+    var id = param("ep") || (published()[0] && published()[0].id) || (EPISODES[0] && EPISODES[0].id);
+    var ep = byId(id) || EPISODES[0];
+    if (!ep) return;
+    document.title = ep.title + " — SB";
+
+    var set = function (sel, val, prop) {
+      qsa(sel).forEach(function (n) {
+        if (prop === "html") n.innerHTML = val;
+        else if (prop === "src") n.src = val;
+        else n.textContent = val;
+      });
+    };
+    set("[data-ep-number]", "EP " + String(ep.number).padStart(2, "0"));
+    set("[data-ep-title]", ep.title);
+    set("[data-ep-sub]", ep.summary || ep.short || "");
+    set("[data-ep-cat]", ep.categoryLabel || "");
+    set("[data-ep-dur]", ep.duration || "");
+    set("[data-ep-date]", ep.published || "");
+    set("#ep-bg", coverOf(ep), "src");
+    var eyebrow = qs("[data-ep-eyebrow]");
+    if (eyebrow) eyebrow.textContent = "الحلقة " + String(ep.number).padStart(2, "0") + (ep.categoryLabel ? " · " + ep.categoryLabel : "");
+    var crumb = qs("[data-ep-crumb]");
+    if (crumb) crumb.textContent = ep.title;
+    var hero = qs(".ep-hero");
+    if (hero && !ep.cover) hero.classList.add("no-cover");
+    setupReadMore(qs("#ep-sub"));
+
+    /* the experience CTA exists only for episodes that actually have one */
+    var cta = qs("#ep-experience");
+    if (cta) {
+      if (ep.experience) {
+        cta.href = ep.experience;
+        cta.style.display = "";
+      } else {
+        cta.style.display = "none";
+      }
+    }
+
+    var shell = qs("#player");
+    var video = qs("#ep-video");
+    var overlay = qs("#player-overlay");
+    if (video) {
+      video.poster = ep.poster || coverOf(ep);
+      if (ep.video) video.src = ep.video;
+      if (ep.vertical && ep.video && shell) shell.classList.add("is-vertical");
+      if (!ep.video && shell) {
+        video.style.display = "none";
+        if (overlay) overlay.style.display = "none";
+        shell.classList.add("no-video");
+        if (ep.poster || ep.cover) shell.style.backgroundImage = 'url("' + (ep.poster || ep.cover) + '")';
+        var note = document.createElement("div");
+        note.className = "video-note";
+        note.textContent = "الفيديو هيتضاف هنا أول ما يجهز";
+        shell.appendChild(note);
+      }
+      if (overlay) {
+        var pimg = qs("#poster-img");
+        if (pimg) pimg.src = ep.poster || coverOf(ep);
+        overlay.addEventListener("click", function () {
+          overlay.classList.add("hide");
+          var p = video.play();
+          if (p && p.catch) p.catch(function () { overlay.classList.remove("hide"); });
+        });
+      }
+      video.addEventListener("play", function () { if (overlay) overlay.classList.add("hide"); });
+      video.addEventListener("ended", function () { if (overlay) overlay.classList.remove("hide"); });
+    }
+
+    var facts = qs("#ep-facts");
+    if (facts) {
+      facts.innerHTML = (ep.facts || []).map(function (f) {
+        return '<div class="fact"><b>' + esc(f.value) + "</b><span>" + esc(f.label) + "</span></div>";
+      }).join("");
+      if (!ep.facts || !ep.facts.length) facts.parentNode.style.display = "none";
+    }
+    var tlTitle = qs("#timeline-title");
+    if (tlTitle && ep.timelineTitle) tlTitle.textContent = ep.timelineTitle;
+    var tl = qs("#ep-timeline");
+    if (tl) {
+      tl.innerHTML = (ep.timeline || []).map(function (t) {
+        return "<li><time>" + esc(t.date) + "</time><b>" + esc(t.title) + "</b><p>" + esc(t.text) + "</p></li>";
+      }).join("");
+      var tlSection = tl.closest("section");
+      if (tlSection && (!ep.timeline || !ep.timeline.length)) tlSection.style.display = "none";
+    }
+    var wf = qs("#ep-watchfor");
+    if (wf) {
+      wf.innerHTML = (ep.watchFor || []).map(function (w) { return "<li>" + esc(w) + "</li>"; }).join("");
+      var wfSection = wf.closest("section");
+      if (wfSection && (!ep.watchFor || !ep.watchFor.length)) wfSection.style.display = "none";
+    }
+    var src = qs("#ep-sources");
+    if (src) {
+      src.innerHTML = (ep.sources || []).map(function (s) {
+        return '<li><a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.label) + "</a></li>";
+      }).join("");
+    }
+
+    var rel = qs("#ep-related");
+    if (rel) {
+      var others = EPISODES.filter(function (e) { return e.id !== ep.id; }).slice(0, 4);
+      renderGrid(rel, others);
+    }
+  }
+
+  /* ---------------- boot ---------------- */
+  document.addEventListener("DOMContentLoaded", function () {
+    var page = document.body.getAttribute("data-page") || "home";
+    mountChrome(page === "episode" ? "episodes" : page);
+    starfield();
+    if (page === "home") pageHome();
+    if (page === "episodes") pageEpisodes();
+    if (page === "episode") pageEpisode();
+    observeReveals();
+  });
+
+  window.SB = { data: DATA, episodes: EPISODES, byId: byId, param: param, coverOf: coverOf, qs: qs, qsa: qsa };
+})();

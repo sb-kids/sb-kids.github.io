@@ -26,8 +26,10 @@ import subprocess
 import sys
 import time
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SKIP_DIRS = {".git", "build", "node_modules"}
+BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SKIP_DIRS = {".git", "build", "node_modules", "preview"}
+# --root preview stamps the private preview copy with its own build.json
+ROOT = os.path.join(BASE, sys.argv[sys.argv.index("--root") + 1]) if "--root" in sys.argv else BASE
 STAMPED_EXT = (".html",)
 ASSET_RE = re.compile(r'((?:href|src)=")((?:assets|data)/[^"?#]+)(?:\?v=[^"#]*)?(")')
 JS_ASSET_RE = re.compile(r'("|\')((?:assets|data)/[^"\'?#]+\.(?:js|css|svg))(\?v=[^"\'#]*)?(\1)')
@@ -80,7 +82,7 @@ def version_of(paths):
 
 def git_commit():
     try:
-        return subprocess.check_output(["git", "-C", ROOT, "rev-parse", "--short", "HEAD"],
+        return subprocess.check_output(["git", "-C", BASE, "rev-parse", "--short", "HEAD"],
                                        stderr=subprocess.DEVNULL).decode().strip()
     except Exception:
         return ""
