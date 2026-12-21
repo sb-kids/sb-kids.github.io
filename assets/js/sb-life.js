@@ -67,11 +67,11 @@
   }
 
   /* ---------------- mascot ---------------- */
+  /* One line per page, and only where it says something the page itself does not.
+     The episode library and the lab already explain themselves, so Zeno stands
+     there quietly instead of repeating them. */
   var TIPS = {
-    home: "أهلاً بيك! دوس على أي حلقة تفتحها",
-    episodes: "اختار محور من فوق، أو دوس على أي حلقة",
-    episode: "الفيديو تحت، وبعده حاجات حلوة تعرفها",
-    experience: "اسحب بإصبعك أو بالماوس تلف الكويكبات"
+    home: "أنا زينو، مساعد الموقع. اضغط عليّ لو احتجت حاجة."
   };
 
   /* ---------------- the character rig ----------------
@@ -421,10 +421,32 @@
     mascot.style.display = "none";
     document.documentElement.classList.add("sb-no-dock");
   }
-  if (store.get("sb.tips.muted") === "1") mascot.classList.add("is-quiet");
+  if (store.get("sb.tips.muted") === "1") { mascot.classList.add("is-quiet"); tipEl.textContent = ""; }
+
+  var slimTimer = null;
+  function collapse() {
+    if (!bubble.hidden) return;
+    mascot.classList.add("is-slim");
+    document.documentElement.classList.add("sb-slim");
+  }
+  function expand() {
+    window.clearTimeout(slimTimer);
+    mascot.classList.remove("is-slim");
+    document.documentElement.classList.remove("sb-slim");
+  }
+  /* Zeno only takes the wider strip while he has something to say */
+  function say(text, holdMs) {
+    if (!text) return false;
+    tipEl.textContent = text;
+    mascot.classList.remove("is-quiet");
+    expand();
+    window.clearTimeout(slimTimer);
+    slimTimer = window.setTimeout(collapse, holdMs || 6000);
+    return true;
+  }
 
   function setTip() {
-    tipEl.textContent = TIPS[page] || TIPS.home;
+    tipEl.textContent = TIPS[page] || "";
     /* labels follow what the page actually has, so no button is a dead end */
     var readBtn = qs('[data-act="read"]', mascot);
     var expBtn = qs('[data-act="exp"]', mascot);
@@ -437,8 +459,17 @@
         : page === "experience" ? "رجوع للحلقة"
         : page === "home" ? "الحلقة المميزة" : "شوف الحلقات";
     }
+    return TIPS[page] || "";
   }
-  setTip();
+  var openingLine = setTip();
+  if (openingLine && store.get("sb.tips.muted") !== "1") {
+    expand();
+    slimTimer = window.setTimeout(collapse, 6000);
+  } else {
+    tipEl.textContent = "";
+    mascot.classList.add("is-quiet");   /* nothing to say on this page: no empty line either */
+    collapse();
+  }
 
   /* The quick actions live in a sheet that rises from the dock, over a scrim.
      Zeno himself and his tip line sit in the dock, so neither ever lands on the
@@ -449,6 +480,7 @@
   var hideTimer = null;
   function openBubble() {
     if (mascot.style.display === "none") return;
+    expand();
     bubble.hidden = false;
     scrim.classList.add("is-on");
     var close = qs("#sb-close", mascot);
@@ -458,6 +490,8 @@
     bubble.hidden = true;
     scrim.classList.remove("is-on");
     window.clearTimeout(hideTimer);
+    window.clearTimeout(slimTimer);
+    slimTimer = window.setTimeout(collapse, 1400);
   }
 
   var resizeTick = null;
@@ -599,6 +633,6 @@
     character: CHARACTER, outfits: Object.keys(OUTFITS), moves: Object.keys(MOVES),
     cloneFigure: cloneFigure,
     dressIn: function (root, key) { dressIn(root, OUTFITS[key] || null); },
-    openBubble: openBubble, closeBubble: closeBubble
+    openBubble: openBubble, closeBubble: closeBubble, say: say
   };
 })();
