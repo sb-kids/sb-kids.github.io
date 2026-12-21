@@ -319,6 +319,10 @@ h2{font-size:clamp(27px,3.8vw,42px)}
   *{animation-duration:.001ms !important;transition-duration:.001ms !important}
   .reveal{opacity:1;transform:none}
   html{scroll-behavior:auto}
+  /* the character keeps its own gentle life signs (see the mascot block) */
+  .sb-mascot .sb-body-g,.sb-mascot .sb-g-head,.sb-mascot .sb-arm-l,.sb-mascot .sb-arm-r,
+  .sb-mascot .sb-fore-l,.sb-mascot .sb-fore-r,.sb-mascot .sb-leg-l,.sb-mascot .sb-leg-r,
+  .sb-mascot .sb-eyes-open,.sb-mascot .sb-spark,.sb-mascot .sb-ant-tip{animation-duration:6s!important}
 }
 
 /* ---------- responsive ---------- */
@@ -635,13 +639,24 @@ h2{font-size:clamp(27px,3.8vw,42px)}
 }
 
 /* ---- quiet mode ---- */
+/* Zeno's life signs are the character itself, not decoration: breathing, blinking,
+   swaying and the antennae keep going even when the visitor asked for less motion.
+   Everything showy (ambient blobs, glow, sparks, props, hops, pose cycles) is off. */
 @media (prefers-reduced-motion: reduce){
-  .sb-blob,.sb-glow,.sb-figure-in,.sb-body-g,.sb-g-head,.sb-arm-l,.sb-arm-r,.sb-fore-l,.sb-fore-r,
-  .sb-leg-l,.sb-leg-r,.sb-shin-l,.sb-shin-r,.sb-eyes-open,.sb-spark,.sb-ant-tip,.sb-bubble,
-  .sb-prop,.sb-prop *{animation:none!important}
-  .sb-glow{display:none}
-  .sb-burst{display:none}
-  .sb-prop{display:none}
+  .sb-blob,.sb-glow,.sb-burst,.sb-prop,.sb-prop *,.sb-bubble{animation:none!important}
+  .sb-glow,.sb-burst,.sb-prop{display:none}
+  .sb-body-g{animation:sb-idle-sway 7.5s ease-in-out infinite!important}
+  .sb-g-head{animation:sb-idle-head 6.5s ease-in-out infinite!important}
+  .sb-arm-l{animation:sb-idle-arm-l 5s ease-in-out infinite!important}
+  .sb-arm-r{animation:sb-idle-arm-r 5s ease-in-out infinite!important}
+  .sb-fore-l{animation:sb-idle-fore-l 5s ease-in-out infinite!important}
+  .sb-fore-r{animation:sb-idle-fore-r 5s ease-in-out infinite!important}
+  .sb-leg-l{animation:sb-idle-leg-l 6s ease-in-out infinite!important}
+  .sb-leg-r{animation:sb-idle-leg-r 6s ease-in-out infinite!important}
+  .sb-eyes-open{animation:sb-blink 5.6s ease-in-out infinite!important}
+  .sb-spark{animation:sb-sparkle 3.4s ease-in-out infinite!important}
+  .sb-ant-tip{animation:sb-tip 3s ease-in-out infinite!important}
+  .sb-figure-in{animation:none!important}
 }
 
 /* ---- wardrobe slots ---- */
@@ -716,3 +731,23 @@ h2{font-size:clamp(27px,3.8vw,42px)}
 .ps-walk .sb-figure-in{animation:sb-run-bob .52s ease-in-out infinite}
 @keyframes sb-walk-arm-l{0%{transform:rotate(-22deg)}50%{transform:rotate(20deg)}100%{transform:rotate(-22deg)}}
 @keyframes sb-walk-arm-r{0%{transform:rotate(20deg)}50%{transform:rotate(-22deg)}100%{transform:rotate(20deg)}}
+
+/* ---- bubble beside the character when the corner above is taken ---- */
+.sb-mascot.sb-side{flex-direction:row;align-items:flex-end;gap:14px}
+.sb-mascot.is-lab.sb-side,.sb-mascot.sb-top.sb-side{flex-direction:row-reverse}
+.sb-mascot.sb-side .sb-bubble::after{
+  top:auto;bottom:22px;left:auto;right:-8px;width:15px;height:15px;
+  background:rgba(11,21,40,.98);border:0;
+  border-right:1px solid rgba(92,230,214,.42);border-top:1px solid rgba(92,230,214,.42);
+  border-radius:0 4px 0 0;transform:rotate(45deg)
+}
+.sb-mascot.is-lab.sb-side .sb-bubble::after,.sb-mascot.sb-top.sb-side .sb-bubble::after{
+  right:auto;left:-8px;bottom:22px;
+  border:0;border-left:1px solid rgba(92,230,214,.42);border-bottom:1px solid rgba(92,230,214,.42);
+  border-radius:0 0 0 4px
+}
+@media (max-width:560px){
+  .sb-mascot.sb-side{gap:10px}
+  .sb-mascot.sb-side .sb-bubble::after{bottom:16px}
+}
+.sb-measuring{animation:none!important;transition:none!important}

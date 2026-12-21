@@ -248,28 +248,28 @@
      prop. Adding an episode's look = one entry here. */
   var OUTFITS = {
     astronaut:     {
-      "behind": '<rect x="65" y="49" width="27" height="40" rx="11.5" fill="#22578a" stroke="#9fe9ff" stroke-width="2"/><rect x="90" y="56" width="4" height="26" rx="2" fill="#f0c67a" opacity=".9"/><rect x="70" y="53" width="17" height="3.4" rx="1.7" fill="#9fe9ff" opacity=".5"/><rect x="86" y="58" width="5.6" height="15" rx="2.8" fill="#0f2c49" stroke="#7fe6ff" stroke-opacity=".5" stroke-width="1"/><rect x="86" y="76" width="5.6" height="10" rx="2.8" fill="#0f2c49" stroke="#7fe6ff" stroke-opacity=".5" stroke-width="1"/>',
-      "torso": '<path d="M50 46c9.6 0 15.6 3.2 16.6 9.6 1 7 1.2 15 1 22-3.6 3.4-10.2 4.8-17.6 4.8s-14-1.4-17.6-4.8c-.2-7 0-15 1-22C34.4 49.2 40.4 46 50 46z" fill="#eef7ff" stroke="#9fe9ff" stroke-width="1.8"/><rect x="41" y="59" width="16" height="12" rx="2.6" fill="#dbeaf6" stroke="#8fd0ff" stroke-width="1"/><circle cx="45" cy="63" r="1.7" fill="#7fe6ff"/><circle cx="50" cy="63" r="1.7" fill="#f0c67a"/><rect x="43.6" y="67" width="11" height="1.8" rx=".9" fill="#8fd0ff"/><rect x="59" y="55.4" width="7.4" height="5.4" rx="1.2" fill="#f0c67a"/><rect x="59" y="55.4" width="2.6" height="5.4" rx="1.2" fill="#12314f" opacity=".6"/>',
-      "head": '<circle cx="50" cy="27" r="24.8" fill="#9fe9ff" fill-opacity=".1" stroke="#bfefff" stroke-width="2.4"/><circle cx="50" cy="27" r="21.8" fill="none" stroke="#9fe9ff" stroke-opacity=".22" stroke-width="1.1"/><path d="M31.6 19c3.4-8.6 10.6-13.6 18.4-13.6" fill="none" stroke="#f4feff" stroke-opacity=".85" stroke-width="3.6" stroke-linecap="round"/><ellipse cx="36.6" cy="14.4" rx="5.2" ry="2.6" fill="#ffffff" fill-opacity=".55" transform="rotate(-30 36.6 14.4)"/><ellipse cx="50" cy="52" rx="12.6" ry="4.6" fill="#dff1ff" fill-opacity=".55" stroke="#e6fbff" stroke-opacity=".95" stroke-width="2.4"/>',
-      "arm-l": '<path d="M35.5 54 L30 67" stroke="#eef7ff" stroke-width="11"/>',
-      "arm-r": '<path d="M64.5 54 L70 67" stroke="#eef7ff" stroke-width="11"/>',
-      "fore-l": '<circle cx="27.3" cy="80.4" r="6.2" fill="#eef7ff" stroke="#9fe9ff" stroke-width="1.6"/>',
-      "fore-r": '<circle cx="72.7" cy="80.4" r="6.2" fill="#eef7ff" stroke="#9fe9ff" stroke-width="1.6"/>',
-      "leg-l": '<path d="M44.6 80 L44.6 106" stroke="#eef7ff" stroke-width="12.6"/>',
-      "leg-r": '<path d="M55.4 80 L55.4 106" stroke="#eef7ff" stroke-width="12.6"/>',
-      "shin-l": '<rect x="30.8" y="102.2" width="18.2" height="14.6" rx="4.8" fill="#eef7ff" stroke="#9fe9ff" stroke-width="1.6"/><rect x="31.8" y="111.4" width="16.2" height="4" rx="2" fill="#c9e2f4"/>',
-      "shin-r": '<rect x="51" y="102.2" width="18.2" height="14.6" rx="4.8" fill="#eef7ff" stroke="#9fe9ff" stroke-width="1.6"/><rect x="52" y="111.4" width="16.2" height="4" rx="2" fill="#c9e2f4"/>',
+      "behind": '<rect x="63" y="47" width="29" height="43" rx="12" fill="#22578a" stroke="#9fe9ff" stroke-width="2.2"/><rect x="89" y="54" width="4.4" height="28" rx="2.2" fill="#f0c67a" opacity=".95"/><rect x="68" y="51" width="18" height="3.6" rx="1.8" fill="#9fe9ff" opacity=".55"/><rect x="85" y="57" width="6" height="16" rx="3" fill="#0f2c49" stroke="#7fe6ff" stroke-opacity=".6" stroke-width="1.1"/><rect x="85" y="77" width="6" height="11" rx="3" fill="#0f2c49" stroke="#7fe6ff" stroke-opacity=".6" stroke-width="1.1"/>',
+      "torso": '<path d="M50 44.6c10.4 0 17.6 4.2 18.6 11 1 6.8 1.2 15.4 1 21.8-4 3.6-11.2 5-19.6 5s-15.6-1.4-19.6-5c-.2-6.4 0-15 1-21.8C32.4 48.8 39.6 44.6 50 44.6z" fill="#eef7ff" stroke="#9fe9ff" stroke-width="2"/><rect x="41" y="57" width="18" height="14" rx="3" fill="#dbeaf6" stroke="#8fd0ff" stroke-width="1.2"/><circle cx="45" cy="61.6" r="1.9" fill="#7fe6ff"/><circle cx="50" cy="61.6" r="1.9" fill="#f0c67a"/><circle cx="55" cy="61.6" r="1.9" fill="#f06a6a"/><rect x="43.6" y="66.4" width="12.8" height="2" rx="1" fill="#8fd0ff"/><rect x="31.4" y="73.6" width="37.2" height="3.2" rx="1.6" fill="#f0c67a"/><rect x="31.4" y="69.6" width="37.2" height="2.2" rx="1.1" fill="#7fe6ff" opacity=".85"/><rect x="59.6" y="54" width="7.6" height="5.6" rx="1.3" fill="#f0c67a"/><rect x="59.6" y="54" width="2.8" height="5.6" rx="1.3" fill="#12314f" opacity=".55"/>',
+      "head": '<circle cx="50" cy="26" r="23.6" fill="none" stroke="#eef6ff" stroke-width="5.4"/><circle cx="50" cy="26" r="23.6" fill="none" stroke="#9fe9ff" stroke-width="1.4"/><circle cx="50" cy="26" r="21.4" fill="#bfefff" fill-opacity=".1" stroke="#7fe6ff" stroke-opacity=".55" stroke-width="1.2"/><path d="M30.4 19.4c3.4-8.6 10.6-13.6 18.4-13.6" fill="none" stroke="#ffffff" stroke-opacity=".92" stroke-width="3.4" stroke-linecap="round"/><ellipse cx="36" cy="14" rx="5" ry="2.5" fill="#ffffff" fill-opacity=".6" transform="rotate(-30 36 14)"/><circle cx="71.4" cy="17" r="3.2" fill="#f0c67a" stroke="#e0a94e" stroke-width=".8"/><rect x="68.6" y="30" width="3.4" height="7" rx="1.7" fill="#dbeaf6" stroke="#9fe9ff" stroke-width=".8"/><ellipse cx="50" cy="51" rx="13.4" ry="4.8" fill="#eef6ff" stroke="#9fe9ff" stroke-width="2"/>',
+      "arm-l": '<path d="M35 53 L29.6 66" stroke="#eef7ff" stroke-width="13"/>',
+      "arm-r": '<path d="M65 53 L70.4 66" stroke="#eef7ff" stroke-width="13"/>',
+      "fore-l": '<rect x="24.4" y="70.4" width="7.4" height="4.4" rx="2.2" fill="#2f6ba8"/><circle cx="27.2" cy="80.4" r="6.6" fill="#eef7ff" stroke="#9fe9ff" stroke-width="1.8"/>',
+      "fore-r": '<rect x="68.2" y="70.4" width="7.4" height="4.4" rx="2.2" fill="#2f6ba8"/><circle cx="72.8" cy="80.4" r="6.6" fill="#eef7ff" stroke="#9fe9ff" stroke-width="1.8"/>',
+      "leg-l": '<path d="M44.2 78 L44.2 100" stroke="#eef7ff" stroke-width="14.4"/><path d="M39.4 80 L39.4 98" stroke="#2f6ba8" stroke-width="1.8"/>',
+      "leg-r": '<path d="M55.8 78 L55.8 100" stroke="#eef7ff" stroke-width="14.4"/><path d="M60.6 80 L60.6 98" stroke="#2f6ba8" stroke-width="1.8"/>',
+      "shin-l": '<rect x="29.4" y="100.4" width="21.4" height="16.6" rx="5.6" fill="#eef7ff" stroke="#9fe9ff" stroke-width="1.8"/><rect x="30.4" y="112.4" width="19.4" height="4.4" rx="2.2" fill="#2f6ba8"/>',
+      "shin-r": '<rect x="49.2" y="100.4" width="21.4" height="16.6" rx="5.6" fill="#eef7ff" stroke="#9fe9ff" stroke-width="1.8"/><rect x="50.2" y="112.4" width="19.4" height="4.4" rx="2.2" fill="#2f6ba8"/>',
     },
     scientist:     {
       "torso": '<path d="M50 46c9.6 0 15.6 3.2 16.6 9.6 1.8 11 2.2 25 1.8 35-3.8 3.2-10.4 4.6-18.4 4.6s-14.6-1.4-18.4-4.6c-.4-10 0-24 1.8-35C34.4 49.2 40.4 46 50 46z" fill="#ffffff" stroke="#c8d8e6" stroke-width="1.4"/><path d="M44 46.6l6 12 6-12" fill="none" stroke="#c8d8e6" stroke-width="2.2" stroke-linejoin="round"/><circle cx="50" cy="66" r="1.5" fill="#c8d8e6"/><circle cx="50" cy="73" r="1.5" fill="#c8d8e6"/><circle cx="50" cy="80" r="1.5" fill="#c8d8e6"/><rect x="36" y="66" width="7" height="6" rx="1.4" fill="#eef4fa" stroke="#c8d8e6" stroke-width=".9"/>',
       "head": '<circle cx="42.6" cy="27.4" r="9.4" fill="#bfe9ff" fill-opacity=".16" stroke="#2f6ba8" stroke-width="1.7"/><circle cx="57.4" cy="27.4" r="9.4" fill="#bfe9ff" fill-opacity=".16" stroke="#2f6ba8" stroke-width="1.7"/><path d="M51.6 26.4c-1.6-1.4-3.2-1.4-4.8 0" fill="none" stroke="#2f6ba8" stroke-width="1.7"/><path d="M33.2 25.6l-3.6-1.4M66.8 25.6l3.6-1.4" stroke="#2f6ba8" stroke-width="1.7" stroke-linecap="round"/>',
-      "arm-l": '<path d="M35.5 54 L30 67" stroke="#ffffff" stroke-width="10.4"/><path d="M27.6 73.6h-1" stroke="#c8d8e6" stroke-width="1.4"/>',
-      "arm-r": '<path d="M64.5 54 L70 67" stroke="#ffffff" stroke-width="10.4"/>',
+      "arm-l": '<path d="M35 53 L29.6 66" stroke="#ffffff" stroke-width="12"/><rect x="24.6" y="70.6" width="6.6" height="4" rx="2" fill="#c8d8e6"/>',
+      "arm-r": '<path d="M65 53 L70.4 66" stroke="#ffffff" stroke-width="12"/><rect x="68.8" y="70.6" width="6.6" height="4" rx="2" fill="#c8d8e6"/>',
     },
     doctor:     {
       "torso": '<path d="M50 46c9.6 0 15.6 3.2 16.6 9.6 1.8 11 2.2 25 1.8 35-3.8 3.2-10.4 4.6-18.4 4.6s-14.6-1.4-18.4-4.6c-.4-10 0-24 1.8-35C34.4 49.2 40.4 46 50 46z" fill="#ffffff" stroke="#c8d8e6" stroke-width="1.4"/><path d="M44 46.6l6 12 6-12" fill="none" stroke="#c8d8e6" stroke-width="2.2" stroke-linejoin="round"/><circle cx="50" cy="66" r="1.5" fill="#c8d8e6"/><circle cx="50" cy="73" r="1.5" fill="#c8d8e6"/><circle cx="50" cy="80" r="1.5" fill="#c8d8e6"/><rect x="36" y="66" width="7" height="6" rx="1.4" fill="#eef4fa" stroke="#c8d8e6" stroke-width=".9"/><path d="M42.4 47c0 9 3.4 14.4 7.6 14.4s7.6-5.4 7.6-14.4" fill="none" stroke="#12314f" stroke-width="2.2"/><circle cx="57.4" cy="63.4" r="3.6" fill="#dbeaf6" stroke="#12314f" stroke-width="1.6"/><circle cx="57.4" cy="63.4" r="1.5" fill="#7fe6ff"/><path d="M50 47v9" stroke="#12314f" stroke-width="2"/>',
-      "arm-l": '<path d="M35.5 54 L30 67" stroke="#ffffff" stroke-width="10.4"/><path d="M27.6 73.6h-1" stroke="#c8d8e6" stroke-width="1.4"/>',
-      "arm-r": '<path d="M64.5 54 L70 67" stroke="#ffffff" stroke-width="10.4"/>',
+      "arm-l": '<path d="M35 53 L29.6 66" stroke="#ffffff" stroke-width="12"/><rect x="24.6" y="70.6" width="6.6" height="4" rx="2" fill="#c8d8e6"/>',
+      "arm-r": '<path d="M65 53 L70.4 66" stroke="#ffffff" stroke-width="12"/><rect x="68.8" y="70.6" width="6.6" height="4" rx="2" fill="#c8d8e6"/>',
     },
     explorer:     {
       "behind": '<rect x="64" y="50" width="25" height="34" rx="10" fill="#a8814f" stroke="#7d5c33" stroke-width="1.8"/><rect x="66" y="54" width="21" height="9" rx="3" fill="#c9a06a"/><path d="M64 70h25" stroke="#7d5c33" stroke-width="1.6"/>',
@@ -324,7 +324,11 @@
       '</svg>'
   };
 
+  /* moves that are gentle enough to keep even when the visitor asked for less motion */
+  var CALM = { float: 1, think: 1, scroll: 1, mix: 1, greet: 1 };
+
   var MOVES = {
+    greet:  { cls: "ps-greet",  ms: 1800 },
     float:  { cls: "mv-float",  ms: 2600 },
     rocket: { cls: "mv-rocket", ms: 2600, prop: "rocket" },
     oxygen: { cls: "mv-oxygen", ms: 2000, prop: "puff", recover: 800 },
@@ -335,7 +339,7 @@
 
   function currentCharacter() {
     var q = new URLSearchParams(location.search);
-    var id = page === "episode" ? q.get("id") : page === "experience" ? q.get("ep") : null;
+    var id = (page === "episode" || page === "experience") ? (q.get("ep") || q.get("id")) : null;
     if (!id) return null;
     var eps = (window.SB_DATA && window.SB_DATA.episodes) || [];
     for (var i = 0; i < eps.length; i++) if (eps[i].id === id) return eps[i].character || null;
@@ -363,7 +367,8 @@
   var moveTimer = null, recoverTimer = null, cycleTimer = null, lastMove = null;
 
   function playMove(key) {
-    if (!key || !MOVES[key] || reduce) return;
+    if (!key || !MOVES[key]) return;
+    if (reduce && !CALM[key]) return;
     var mv = MOVES[key];
     window.clearTimeout(moveTimer);
     window.clearTimeout(recoverTimer);
@@ -387,13 +392,15 @@
 
   function nextMove() {
     var list = (CHARACTER && CHARACTER.moves) || [];
+    if (reduce) list = list.filter(function (k) { return CALM[k]; });
+    if (!list.length) list = ["greet", "think"];
     if (!list.length) return null;
     var pick = list[Math.floor(Math.random() * list.length)];
     if (list.length > 1 && pick === lastMove) pick = list[(list.indexOf(pick) + 1) % list.length];
     return pick;
   }
 
-  if (CHARACTER && (CHARACTER.moves || []).length && !reduce) {
+  if (CHARACTER && (CHARACTER.moves || []).length) {
     var every = CHARACTER.moveEvery || 9000;
     var tick = function () {
       cycleTimer = null;
@@ -426,11 +433,50 @@
   }
   setTip();
 
+  /* The bubble never sits on top of the page's own words: if it would cover a
+     heading, the description or a button, it moves beside the character instead
+     (tail still pointing at Zeno), and as a last resort shrinks to one line. */
+  var KEEP_CLEAR = ".ep-title,.ep-sub,.eyebrow,.crumbs,.meta-row,.hero-actions," +
+    ".hero h1,.hero-lead,.section-head h2,.filters,#ep-experience,.site-header";
+
+  function bubbleHits() {
+    bubble.classList.add("sb-measuring");
+    var r = bubble.getBoundingClientRect();
+    bubble.classList.remove("sb-measuring");
+    if (r.width < 2 || r.height < 2) return false;
+    r = { left: r.left - 8, right: r.right + 8, top: r.top - 8, bottom: r.bottom + 8 };
+    var list = document.querySelectorAll(KEEP_CLEAR);
+    for (var i = 0; i < list.length; i++) {
+      var el = list[i];
+      if (mascot.contains(el)) continue;
+      var b = el.getBoundingClientRect();
+      if (!b.width || !b.height) continue;
+      if (b.bottom < 0 || b.top > window.innerHeight) continue;
+      if (!(r.right < b.left || r.left > b.right || r.bottom < b.top || r.top > b.bottom)) return true;
+    }
+    return false;
+  }
+  function placeBubble(auto) {
+    mascot.classList.remove("sb-side");
+    if (!bubbleHits()) return true;
+    mascot.classList.add("sb-side");
+    if (!bubbleHits()) return true;
+    if (auto) {
+      mascot.classList.add("sb-compact");
+      if (!bubbleHits()) return true;
+    }
+    return false;
+  }
+
   var hideTimer = null;
   function openBubble(auto) {
     if (mascot.style.display === "none") return;
     bubble.hidden = false;
+    mascot.classList.remove("sb-side");
     mascot.classList.toggle("sb-compact", !!auto && phone);
+    if (!placeBubble(auto)) {
+      if (auto) { closeBubble(); return; }
+    }
     if (auto) {
       window.clearTimeout(hideTimer);
       hideTimer = window.setTimeout(closeBubble, 6200);
@@ -440,8 +486,16 @@
   }
   function closeBubble() {
     bubble.hidden = true;
+    mascot.classList.remove("sb-side");
     window.clearTimeout(hideTimer);
   }
+
+  var resizeTick = null;
+  window.addEventListener("resize", function () {
+    if (bubble.hidden) return;
+    if (resizeTick) window.clearTimeout(resizeTick);
+    resizeTick = window.setTimeout(function () { placeBubble(!mascot.classList.contains("sb-compact")); }, 160);
+  }, { passive: true });
   function toggleBubble() {
     if (bubble.hidden) openBubble(false); else closeBubble();
   }
@@ -552,6 +606,13 @@
       ambient.style.opacity = "0.55";
     }
   });
+
+  /* Zeno says hello on his own: a wave inside the first two seconds, every page */
+  if (mascot.style.display !== "none" && store.get("sb.mascot.hidden") !== "1") {
+    window.setTimeout(function () {
+      if (!document.hidden) playMove("greet");
+    }, 1100);
+  }
 
   /* one tip per visit, quietly */
   if (store.get("sb.mascot.hidden") !== "1" && store.get("sb.tips.muted") !== "1") {
