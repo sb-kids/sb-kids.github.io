@@ -6,12 +6,12 @@
 <title>SB — منصة ترفيهية معرفية تفاعلية</title>
 <meta name="description" content="SB: كل حلقة فيلم قصير، وبعدها تجربة رقمية تدخلها وتستكشفها بنفسك. علوم وفضاء، طب وأحياء، تكنولوجيا وهندسة، تاريخ وحضارات.">
 <meta name="theme-color" content="#02030a">
-<link rel="icon" href="assets/favicon.svg?v=97ca010d" type="image/svg+xml">
-<link rel="stylesheet" href="assets/css/sb.css?v=97ca010d">
+<link rel="icon" href="assets/favicon.svg?v=5f692f5b" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/sb.css?v=5f692f5b">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23070d1f'/%3E%3Ctext x='32' y='42' font-family='Arial' font-size='24' font-weight='bold' fill='%234be3d3' text-anchor='middle'%3ESB%3C/text%3E%3C/svg%3E">
 <!-- sb-build:start -->
-<meta name="sb-build" content="97ca010d">
-<script>window.SB_BUILD="97ca010d";
+<meta name="sb-build" content="5f692f5b">
+<script>window.SB_BUILD="5f692f5b";
 (function(){try{
   if(sessionStorage.getItem("sb.build.tried")===window.SB_BUILD)return;
   fetch("build.json",{cache:"no-store"}).then(function(r){return r.json()}).then(function(b){
@@ -37,8 +37,8 @@
       <h1 id="hero-line">كل حلقة… عالم تقدر تدخله</h1>
       <p class="lead" id="hero-lead"></p>
       <div class="hero-actions">
-        <a class="btn btn-primary" href="episodes.html">شوف الحلقات <span class="arw">↗</span></a>
-        <a class="btn btn-gold" id="hero-experience" href="episodes.html">عِش التجربة <span class="arw">◈</span></a>
+        <a class="btn btn-primary" href="episodes.html"><span data-i18n="home.seeEpisodes">شوف الحلقات</span> <span class="arw">↗</span></a>
+        <a class="btn btn-gold" id="hero-experience" href="episodes.html"><span data-i18n="chrome.cta">عِش التجربة</span> <span class="arw">◈</span></a>
       </div>
       <div class="hero-meta" id="hero-stats"></div>
     </div>
@@ -52,17 +52,17 @@
           <p class="eyebrow" id="featured-eyebrow">الحلقة المميزة</p>
           <h2 data-featured-title>—</h2>
         </div>
-        <a class="btn btn-ghost" data-featured-link href="episodes.html">اتفرج على الحلقة <span class="arw">↗</span></a>
+        <a class="btn btn-ghost" data-featured-link href="episodes.html"><span data-i18n="home.watchEpisode">اتفرج على الحلقة</span> <span class="arw">↗</span></a>
       </div>
 
       <div class="teaser reveal">
         <div class="copy">
-          <h3 style="font-size:clamp(20px,2.6vw,26px);margin-bottom:12px">فيلم قصير… وبعده تجربة تفتحها بنفسك</h3>
+          <h3 style="font-size:clamp(20px,2.6vw,26px);margin-bottom:12px" data-i18n="home.teaserTitle">فيلم قصير… وبعده تجربة تفتحها بنفسك</h3>
           <p class="lead" id="featured-lead" style="margin-top:0"></p>
           <ul id="featured-points"></ul>
           <div class="hero-actions" style="margin-top:26px">
-            <a class="btn btn-primary" data-featured-link href="episodes.html">شوف الحلقة</a>
-            <a class="btn btn-gold" id="featured-experience" href="episodes.html">عِش التجربة</a>
+            <a class="btn btn-primary" data-featured-link href="episodes.html" data-i18n="home.seeEpisode">شوف الحلقة</a>
+            <a class="btn btn-gold" id="featured-experience" href="episodes.html" data-i18n="chrome.cta">عِش التجربة</a>
           </div>
         </div>
         <div class="visual">
@@ -77,9 +77,9 @@
     <div class="wrap">
       <div class="section-head reveal">
         <div>
-          <p class="eyebrow">المحاور</p>
-          <h2>مش قناة لمجال واحد</h2>
-          <p class="lead">SB بتشتغل على كل حاجة تستحق إنك تعرفها: من كويكب بعيد، لخلية في جسمك، لمخترع غيّر الدنيا.</p>
+          <p class="eyebrow" data-i18n="home.aboutEyebrow">المحاور</p>
+          <h2 data-i18n="home.aboutTitle">مش قناة لمجال واحد</h2>
+          <p class="lead" data-i18n="home.aboutLead">SB بتشتغل على كل حاجة تستحق إنك تعرفها: من كويكب بعيد، لخلية في جسمك، لمخترع غيّر الدنيا.</p>
         </div>
       </div>
       <div class="pillars" id="pillars"></div>
@@ -91,16 +91,16 @@
     <div class="wrap">
       <div class="teaser reveal">
         <div class="copy">
-          <p class="eyebrow">تجربة تفاعلية</p>
+          <p class="eyebrow" data-i18n="home.expEyebrow">تجربة تفاعلية</p>
           <h2 style="font-size:clamp(22px,3vw,32px)" id="experience-title">ادخل التجربة</h2>
           <p class="lead" style="margin-top:12px" id="experience-lead"></p>
           <ul>
-            <li>مش كل حلقة ليها تجربة — اللي ليها بتظهر في صفحتها وبتبقى متاحة من هنا.</li>
-            <li>المحاكاة مبنية على بيانات الحلقة ومصادرها، مش خيال.</li>
-            <li>تشتغل على الموبايل باللمس وعلى الكمبيوتر بالماوس.</li>
+            <li data-i18n="home.expPoint1">مش كل حلقة ليها تجربة — اللي ليها بتظهر في صفحتها وبتبقى متاحة من هنا.</li>
+            <li data-i18n="home.expPoint2">المحاكاة مبنية على بيانات الحلقة ومصادرها، مش خيال.</li>
+            <li data-i18n="home.expPoint3">تشتغل على الموبايل باللمس وعلى الكمبيوتر بالماوس.</li>
           </ul>
           <div class="hero-actions" style="margin-top:26px">
-            <a class="btn btn-primary" id="experience-cta" href="episodes.html">ابدأ التجربة <span class="arw">◈</span></a>
+            <a class="btn btn-primary" id="experience-cta" href="episodes.html"><span data-i18n="home.startExperience">ابدأ التجربة</span> <span class="arw">◈</span></a>
           </div>
         </div>
         <div class="visual">
@@ -110,15 +110,29 @@
     </div>
   </section>
 
+
+  <!-- LEADERBOARD (fills from the game's own endpoint; hides itself if it cannot) -->
+  <section class="section" data-board-wrap hidden>
+    <div class="wrap">
+      <div class="section-head reveal">
+        <div>
+          <p class="eyebrow" data-i18n="game.boardEyebrow">التحدي</p>
+          <h2 data-i18n="game.boardTitle">لوحة الصدارة</h2>
+        </div>
+        <span class="lb-note" data-i18n="game.lowerBetter">أقل رقم أحسن</span>
+      </div>
+      <ol class="lb-list" data-board></ol>
+    </div>
+  </section>
   <!-- LATEST EPISODES -->
   <section class="section">
     <div class="wrap">
       <div class="section-head reveal">
         <div>
-          <p class="eyebrow">المكتبة</p>
-          <h2>أحدث الحلقات</h2>
+          <p class="eyebrow" data-i18n="home.libraryEyebrow">المكتبة</p>
+          <h2 data-i18n="home.latest">أحدث الحلقات</h2>
         </div>
-        <a class="btn btn-ghost" href="episodes.html">كل الحلقات <span class="arw">↗</span></a>
+        <a class="btn btn-ghost" href="episodes.html"><span data-i18n="home.allEpisodes">كل الحلقات</span> <span class="arw">↗</span></a>
       </div>
       <div class="grid-episodes" id="home-episodes"></div>
     </div>
@@ -126,8 +140,11 @@
 </main>
 
 <div id="site-footer"></div>
-<script src="data/episodes.js?v=97ca010d"></script>
-<script src="assets/js/sb-app.js?v=97ca010d"></script>
-<script src="assets/js/sb-life.js?v=97ca010d"></script>
+<script src="data/episodes.js?v=5f692f5b"></script>
+<script src="data/i18n.js?v=5f692f5b"></script>
+<script src="assets/js/sb-lang.js?v=5f692f5b"></script>
+<script src="assets/js/sb-leaderboard.js?v=5f692f5b"></script>
+<script src="assets/js/sb-app.js?v=5f692f5b"></script>
+<script src="assets/js/sb-life.js?v=5f692f5b"></script>
 </body>
 </html>

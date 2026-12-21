@@ -199,3 +199,20 @@ body[data-stage="approach"] #g-align { display: block; }
   #g-close-settings { height: 40px; margin-top: 10px; font-size: 14px; }
   .g-set-build { margin-bottom: 6px; }
 }
+
+/* ---------- language switch ---------- */
+.lang-switch { height: 34px; padding: 0 12px; border-radius: 12px; background: rgba(20,38,54,.75); border: 1px solid rgba(120,200,220,.22); color: #cfe9f7; font: 600 12px/1 "Cairo", sans-serif; cursor: pointer; }
+@media (max-width: 720px) { .lang-switch { padding: 0 9px; font-size: 11px; } }
+html[dir="ltr"] .nav-cta { margin-inline-start: 8px; }
+
+/* ---------- leaderboard ---------- */
+.g-lb { margin: 10px 0 12px; text-align: start; }
+.g-lb-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 11px; color: #9fb6c8; margin-bottom: 6px; }
+.g-lb-head b { font-size: 12px; color: #9fe9ff; }
+.g-lb-name { display: flex; align-items: center; gap: 8px; font-size: 11px; color: #9fb6c8; margin-bottom: 6px; }
+.g-lb-name input { flex: 1; min-width: 0; height: 32px; padding: 0 10px; border-radius: 10px; border: 1px solid rgba(120,200,220,.25); background: rgba(8,22,32,.9); color: #eaf7ff; font: 600 12px/1 "Cairo", system-ui, sans-serif; }
+.g-lb-list { list-style: none; margin: 0; padding: 0; max-height: 132px; overflow-y: auto; }
+.g-lb-list li { display: grid; grid-template-columns: 22px 1fr auto; gap: 8px; align-items: center; padding: 4px 2px; font-size: 12px; color: #c8dcec; border-bottom: 1px solid rgba(90,150,180,.1); }
+.g-lb-list li.is-me { color: #9ff4e6; }
+.g-lb-list .r { color: #d9b26a; font-weight: 700; }
+.g-lb-list b { color: #eaf7ff; }

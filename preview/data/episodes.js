@@ -48,6 +48,26 @@ window.SB_DATA = {
       { icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="12" cy="12" r="3"/><path d="M12 2.6v3M12 18.4v3M2.6 12h3M18.4 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></svg>', title: "الهندسة والاختراعات", text: "من الفكرة للجهاز اللي شغال." },
       { icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 9l9-6 9 6"/><path d="M5 9v11h14V9"/><path d="M9 20v-6h6v6"/></svg>', title: "التاريخ والحضارات", text: "حكايات منسية وحضارات عظيمة." }
     ],
+    credits: [
+      { what: "شكل كويكب بينو (موديل 3D)", whatEn: "Bennu asteroid shape (3D model)", who: "NASA 3D Resources", url: "https://github.com/nasa/NASA-3D-Resources", license: "استخدام تعليمي/غير تجاري مع ذكر المصدر", licenseEn: "Educational / non-commercial with credit" },
+      { what: "خريطة سطح بينو", whatEn: "Bennu surface mosaic", who: "NASA / USGS Astrogeology / University of Arizona", url: "https://astrogeology.usgs.gov/search/map/bennu_osiris_rex_ocams_global_albedo_mosaic_6_25cm", license: "ملكية عامة (NASA)", licenseEn: "Public domain (NASA)" },
+      { what: "صورة الأرض (Blue Marble)", whatEn: "Earth imagery (Blue Marble)", who: "NASA", url: "https://visibleearth.nasa.gov/collection/1484/blue-marble", license: "ملكية عامة (NASA)", licenseEn: "Public domain (NASA)" },
+      { what: "موديل مركبة OSIRIS-REx", whatEn: "OSIRIS-REx spacecraft model", who: "ملف من إعداد بازل علي", whoEn: "Model prepared by Basel Ali", url: "https://science.nasa.gov/mission/osiris-rex/", license: "استخدام تعليمي", licenseEn: "Educational use" },
+      { what: "محرك الرسم", whatEn: "Rendering engine", who: "three.js", url: "https://threejs.org/", license: "MIT", licenseEn: "MIT" }
+    ],
+    en: {
+      tagline: "Interactive knowledge, played",
+      heroLine: "Every episode… a world you can walk into",
+      heroLead:
+        "Space and science, medicine and biology, technology and engineering, history and civilisations. Every film we publish turns into a digital experience you open, play and explore yourself — not a video you watch and forget.",
+      pillars: [
+        { title: "Space and science", text: "Planets, asteroids and where matter comes from." },
+        { title: "Medicine and biology", text: "The human body, cells and life." },
+        { title: "Technology and AI", text: "How machines think and learn." },
+        { title: "Engineering and invention", text: "From an idea to a device that works." },
+        { title: "History and civilisations", text: "Forgotten stories and great civilisations." }
+      ]
+    },
     stats: [
       { value: "6", label: "محاور معرفية" },
       { value: "3D", label: "تجارب تفاعلية" },
@@ -100,10 +120,94 @@ window.SB_DATA = {
         "إزاي العينة دي بتوصّلنا لأصل الحياة على الأرض."
       ],
       sources: [
-        { label: "NASA — OSIRIS-REx mission", url: "https://science.nasa.gov/mission/osiris-rex/" },
-        { label: "NASA — Bennu facts", url: "https://science.nasa.gov/solar-system/asteroids/101955-bennu/facts/" },
-        { label: "NASA — Surprising phosphate finding in the Bennu sample", url: "https://www.nasa.gov/missions/osiris-rex/surprising-phosphate-finding-in-nasas-osiris-rex-asteroid-sample/" }
+        {
+          label: "NASA — OSIRIS-REx mission",
+          url: "https://science.nasa.gov/mission/osiris-rex/",
+          credit: "NASA",
+          note: "الجدول الزمني للمهمة: الإطلاق، الوصول، لمسة TAG، والرجوع.",
+          noteEn: "The mission timeline: launch, arrival, the TAG touch, and the return."
+        },
+        {
+          label: "NASA — Bennu facts",
+          url: "https://science.nasa.gov/solar-system/asteroids/101955-bennu/facts/",
+          credit: "NASA",
+          note: "أرقام الكويكب: العرض عند خط الاستواء، الدورة حول نفسه، والعمر.",
+          noteEn: "The asteroid's numbers: equatorial width, rotation period and age."
+        },
+        {
+          label: "NASA — Surprising phosphate finding in the Bennu sample",
+          url: "https://www.nasa.gov/missions/osiris-rex/surprising-phosphate-finding-in-nasas-osiris-rex-asteroid-sample/",
+          credit: "NASA",
+          note: "نتيجة الفوسفات وطين الماء والكربون في العينة.",
+          noteEn: "The phosphate result and the water-bearing clay and carbon in the sample."
+        },
+        {
+          label: "NASA 3D Resources — Asteroid 101955 Bennu",
+          url: "https://github.com/nasa/NASA-3D-Resources",
+          credit: "NASA",
+          note: "الشكل الحقيقي للكويكب المستخدم في اللعبة.",
+          noteEn: "The real asteroid shape used in the game."
+        },
+        {
+          label: "USGS Astrogeology — Bennu global albedo mosaic",
+          url: "https://astrogeology.usgs.gov/search/map/bennu_osiris_rex_ocams_global_albedo_mosaic_6_25cm",
+          credit: "NASA / USGS / UArizona",
+          note: "خريطة السطح الحقيقية اللي بتلبس الشكل في اللعبة.",
+          noteEn: "The real surface mosaic mapped onto the shape in the game."
+        }
       ],
+      en: {
+        title: "Bennu — a message from the dawn of the solar system",
+        categoryLabel: "Space",
+        short:
+          "A half-kilometre asteroid whose ingredients are older than Earth itself, and NASA brought back 121.6 grams of its dust and rock. The episode follows the trip from the first image to the capsule landing in the Utah desert.",
+        summary:
+          "OSIRIS-REx is not just a sample-return mission. It is the first time NASA touched an asteroid and brought material home, and the result changed how we understand the origin of water and carbon in our solar system.",
+        duration: "4:07",
+        published: "December 2026",
+        timelineTitle: "Key moments",
+        facts: [
+          { value: "121.6 g", label: "mass of the returned sample (more than double the target)" },
+          { value: "4.5 billion years", label: "age of Bennu's ingredients" },
+          { value: "Half a kilometre", label: "Bennu's width at the equator" },
+          { value: "4.3 hours", label: "one full rotation" }
+        ],
+        timeline: [
+          { date: "8 September 2016", title: "Launch", text: "The spacecraft lifted off from Cape Canaveral on a seven-year round trip." },
+          { date: "3 December 2018", title: "Arrival at Bennu", text: "The first orbit around a body this small in the history of spaceflight." },
+          { date: "12 December 2019", title: "Choosing the sample site", text: "The team picked Nightingale, inside a 140-metre crater, and the choice was hard because of the dangerous boulders." },
+          { date: "20 October 2020", title: "One touch (TAG)", text: "The spacecraft touched the surface for seconds while the TAGSAM arm blew nitrogen gas and lifted dust and rock." },
+          { date: "10 May 2021", title: "Departure", text: "The engines burned for a full seven minutes and the spacecraft headed home on a two-and-a-half-year trip." },
+          { date: "24 September 2023", title: "The capsule lands", text: "The capsule came down by parachute in the Utah Test and Training Range and the team recovered it hours later." },
+          { date: "February 2024", title: "The final mass", text: "121.6 grams — the largest asteroid sample ever returned, more than twice the requirement." },
+          { date: "2024 – 2026", title: "Analysis", text: "Water-bearing clay, phosphate, carbon and nitrogen, sugars and organic molecules — all in the same sample." }
+        ],
+        watchFor: [
+          "How the asteroid itself formed from the remains of a broken older world.",
+          "Why the returned rocks carry fossil water and clay.",
+          "What the phosphate said about an ancient watery world.",
+          "How this sample connects to the origin of life on Earth."
+        ],
+        game: {
+          title: "Mission Bennu",
+          target: "Bennu",
+          objective: "Launch on time, clear your path through space, and come back with a sample from Bennu",
+          zeno: {
+            hello: "I'm Zeno. First, the countdown: tap Launch at the right moment.",
+            window: "Now! Tap Launch",
+            launchPerfect: "Perfect launch! That gives us enough fuel for the trip.",
+            launchEarly: "A bit early… the engines lagged and we lost fuel.",
+            launchLate: "Late! The window closed and we burned fuel.",
+            flight: "Now it is a long way to Bennu. Watch the debris and use the laser.",
+            arrive: "We're at Bennu. Line the ship up on Nightingale and lower the arm.",
+            grab: "You have the sample! Raise the arm to stow it.",
+            stow: "Stowed! This sample holds water-bearing clay, phosphate and carbon.",
+            enemy: "An alien ship is coming at you! Hit it before it hits you.",
+            enemyHit: "You hit it, but it is still flying.",
+            kill: "You took it down. That one was coming for us."
+          }
+        }
+      },
       character: {
         outfit: "astronaut",
         moves: ["float", "rocket", "oxygen"],
@@ -144,7 +248,7 @@ window.SB_DATA = {
       categoryLabel: "الطب والأحياء",
       title: "الحلقة القادمة",
       short: "قيد الإنتاج. نفس الفكرة: فيلم قصير، وبعده تجربة تفاعلية تفتحها بنفسك.",
-      cover: "assets/covers/soon-02.svg?v=509e08a9",
+      cover: "assets/covers/soon-02.svg?v=8c6f0e19",
       duration: "—",
       published: "قريبًا"
     },
@@ -156,7 +260,7 @@ window.SB_DATA = {
       categoryLabel: "التكنولوجيا والذكاء الاصطناعي",
       title: "الحلقة القادمة",
       short: "قيد الإنتاج. نفس الفكرة: فيلم قصير، وبعده تجربة تفاعلية تفتحها بنفسك.",
-      cover: "assets/covers/soon-03.svg?v=509e08a9",
+      cover: "assets/covers/soon-03.svg?v=8c6f0e19",
       duration: "—",
       published: "قريبًا"
     },
@@ -168,7 +272,7 @@ window.SB_DATA = {
       categoryLabel: "التاريخ والحضارات",
       title: "الحلقة القادمة",
       short: "قيد الإنتاج. نفس الفكرة: فيلم قصير، وبعده تجربة تفاعلية تفتحها بنفسك.",
-      cover: "assets/covers/soon-04.svg?v=509e08a9",
+      cover: "assets/covers/soon-04.svg?v=8c6f0e19",
       duration: "—",
       published: "قريبًا"
     }

@@ -794,3 +794,42 @@ html.sb-slim .sb-bubble{bottom:calc(var(--sb-dock-slim) + 14px)}
   .sb-mascot.sb-side .sb-bubble::after{bottom:16px}
 }
 .sb-measuring{animation:none!important;transition:none!important}
+
+
+/* ---------- language switch (all pages) ---------- */
+.lang-switch { height: 34px; padding: 0 12px; border-radius: 12px; background: rgba(20,38,54,.75); border: 1px solid rgba(120,200,220,.22); color: #cfe9f7; font: 600 12px/1 "Cairo", system-ui, sans-serif; cursor: pointer; }
+html[dir="ltr"] .lang-switch { font-family: "Inter", system-ui, sans-serif; }
+@media (max-width: 720px) { .lang-switch { padding: 0 9px; font-size: 11px; } }
+
+
+/* ---------- sources ---------- */
+.src-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.src { padding: 10px 12px; border-radius: 14px; background: rgba(12,24,44,.5); border: 1px solid rgba(90,150,180,.16); }
+.src a { color: #9fe9ff; font-size: 13px; text-decoration: none; display: block; }
+.src a:hover { text-decoration: underline; }
+.src-credit { display: inline-block; margin-top: 4px; font-size: 10px; letter-spacing: .06em; color: #d9b26a; }
+.src-note { display: block; margin-top: 6px; font-size: 12px; line-height: 1.7; color: #a9c2d4; }
+.src-all { display: inline-block; margin-top: 12px; font-size: 12px; color: #9fe9ff; text-decoration: none; }
+.ref-block { margin-bottom: 28px; }
+.ref-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.ref-head h3 { margin: 0; font-size: 18px; }
+.credit-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; max-width: 720px; }
+.credit { display: flex; justify-content: space-between; gap: 14px; align-items: center; padding: 12px 14px; border-radius: 14px; background: rgba(12,24,44,.5); border: 1px solid rgba(90,150,180,.16); }
+.credit b { display: block; font-size: 14px; color: #eaf7ff; }
+.credit span { font-size: 12px; color: #9fb6c8; }
+.credit a { font-size: 12px; color: #9fe9ff; text-decoration: none; }
+
+/* ---------- home leaderboard ---------- */
+.lb-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-width: 560px; }
+.lb-list li { display: grid; grid-template-columns: 34px 1fr auto; gap: 12px; align-items: center; padding: 10px 14px; border-radius: 14px; background: rgba(12,24,44,.55); border: 1px solid rgba(90,150,180,.16); }
+.lb-list .r { color: #d9b26a; font-weight: 700; }
+.lb-list .n { color: #eaf7ff; }
+.lb-list b { color: #9fe9ff; }
+.lb-note { font-size: 12px; color: #9fb6c8; }
+
+
+/* ---------- pages where the bubble would cover the content it helps with ----------
+   The sources page is exactly that: Zeno stays, his pop-up does not. */
+body[data-page="references"] .sb-bubble,
+body[data-page="references"] .sb-scrim { display: none !important; }
+.ref-head .chip { white-space: nowrap; }

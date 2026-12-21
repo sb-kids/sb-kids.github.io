@@ -17,6 +17,23 @@
 
   var BUILD = "build 2026-12-21 · 23:00";
   var $ = function (s) { return document.querySelector(s); };
+  var LG = window.SB_LANG || null;
+  function TR(k, fallback) { var v = LG ? LG.t(k) : k; return v === k && fallback ? fallback : v; }
+  function isEN() { return !!(LG && LG.lang === "en"); }
+  /* the game's own sentences: Arabic is the source, English lives in i18n.msg */
+  function M(ar) {
+    if (!isEN()) return ar;
+    var EN = (window.SB_I18N && window.SB_I18N.en) || {};
+    var d = (EN.game && EN.game.msg) || EN.msg || {};
+    if (d[ar]) return d[ar];
+    /* messages built from a prefix + a value ("محاولة 2 من 3") */
+    var best = "", out = null;
+    for (var k in d) {
+      if (k.length > best.length && ar.indexOf(k) === 0) { best = k; out = d[k]; }
+    }
+    if (out) return out + ar.slice(best.length);
+    return ar;
+  }
   var body = document.body;
   var el = {
     loader: $("#g-loading"), bar: $("#g-loadbar"), stageName: $("#g-stagename"),
@@ -30,7 +47,7 @@
     start: $("#g-start"), play: $("#g-play"), openSettings: $("#g-open-settings"),
     settings: $("#g-settings"), setSound: $("#g-set-sound"), setQuality: $("#g-set-quality"),
     setFull: $("#g-set-full"), setLang: $("#g-set-lang"), closeSettings: $("#g-close-settings"),
-    audio: $("#g-audio"), full: $("#g-full"), armZone: $("#g-armzone"), startAudio: $("#g-start-audio"),
+    audio: $("#g-audio"), full: $("#g-full"), armZone: $("#g-armzone"), startAudio: $("#g-start-audio"), nameInput: $("#g-name"),
     loadPct: $("#g-loadpct"), loadNote: $("#g-loadnote"), build: $("#g-build"), startNote: $("#g-start-audio")
   };
 
@@ -160,10 +177,15 @@
     ctx: null, muted: false };
   Object.defineProperty(AUD, "ctx", { get: function () { return RAW_AUD.ctx || null; } });
   var Z = (CFG.zeno || {});
+  function zenoPack() {
+    if (isEN() && EP && EP.en && EP.en.game && EP.en.game.zeno) return EP.en.game.zeno;
+    return CFG.zeno || {};
+  }
   var ZENO = window.SB_ZENO;
   var zEl = $("#g-zeno"), zText = $("#g-zeno-text"), zTimer = null, zLast = "";
   function zenoAct(name) { if (ZENO) ZENO.play(name); }
   function say(text, ms) {
+    text = M(text);
     if (!text || text === zLast) return;
     zLast = text;
     if (zText) zText.textContent = text;
@@ -179,10 +201,13 @@
   function setStage(name) {
     S.stage = name; S.t = 0;
     body.setAttribute("data-stage", name);
-    if (el.stageName) el.stageName.textContent = ({ load: "تحميل", launch: "الإطلاق", flight: "الرحلة", approach: "الاقتراب", result: "النتيجة" })[name] || "";
+    var names = { load: "تحميل", launch: TR("game.stage1", "الإطلاق"), flight: TR("game.stage2", "الرحلة"), approach: TR("game.stage3", "الاقتراب"), result: TR("game.stage4", "النتيجة") };
+    if (el.stageName) el.stageName.textContent = names[name] || "";
+    if (el.stageTag) el.stageTag.textContent = name === "approach" ? TR("game.stageTag", "المرحلة") + " 3" : TR("game.stageTag", "المرحلة") + (name === "flight" ? " 2" : " 1");
   }
   function toast(text, ms) {
     if (!el.toast) return;
+    text = M(text);
     el.toast.textContent = text;
     el.toast.classList.add("show");
     clearTimeout(toast._t);
@@ -215,9 +240,9 @@
     S.quality = SET.quality === "low" ? 0.5 : 1;
   }
   function paintSettings() {
-    if (el.setSound) { el.setSound.textContent = SET.sound ? "شغال" : "مقفول"; el.setSound.setAttribute("aria-pressed", SET.sound ? "true" : "false"); }
-    if (el.setQuality) { el.setQuality.textContent = SET.quality === "low" ? "منخفضة" : "عالية"; el.setQuality.setAttribute("aria-pressed", SET.quality === "low" ? "false" : "true"); }
-    if (el.setFull) { var fs = !!document.fullscreenElement; el.setFull.textContent = fs ? "شغالة" : "مقفولة"; el.setFull.setAttribute("aria-pressed", fs ? "true" : "false"); }
+    if (el.setSound) { el.setSound.textContent = SET.sound ? TR("game.on", "شغال") : TR("game.off", "مقفول"); el.setSound.setAttribute("aria-pressed", SET.sound ? "true" : "false"); }
+    if (el.setQuality) { el.setQuality.textContent = SET.quality === "low" ? TR("game.low", "منخفضة") : TR("game.high", "عالية"); el.setQuality.setAttribute("aria-pressed", SET.quality === "low" ? "false" : "true"); }
+    if (el.setFull) { var fs = !!document.fullscreenElement; el.setFull.textContent = fs ? TR("game.fsOn", "شغالة") : TR("game.fsOff", "مقفولة"); el.setFull.setAttribute("aria-pressed", fs ? "true" : "false"); }
   }
 
   /* ---------- audio: unlocked by the first touch anywhere, state always visible ---------- */
@@ -225,8 +250,8 @@
   function paintAudio() {
     var st = AUD.ctx ? AUD.ctx.state : "none";
     audioLive = st === "running";
-    if (el.audio) { el.audio.textContent = audioLive ? "الصوت شغال" : "دوس لتشغيل الصوت"; el.audio.classList.toggle("live", audioLive); }
-    if (el.startAudio) el.startAudio.textContent = audioLive ? "الصوت شغال" : "الصوت هيتشغل أول ما تدوس ابدأ";
+    if (el.audio) { el.audio.textContent = audioLive ? TR("game.soundLive", "الصوت شغال") : TR("game.soundTap", "دوس لتشغيل الصوت"); el.audio.classList.toggle("live", audioLive); }
+    if (el.startAudio) el.startAudio.textContent = audioLive ? TR("game.soundLive", "الصوت شغال") : TR("game.audioNote", "الصوت هيتشغل أول ما تدوس ابدأ");
   }
   function unlockAudio() {
     try { AUD.init(); } catch (e) {}
@@ -259,8 +284,8 @@
   ["fullscreenchange", "webkitfullscreenchange"].forEach(function (ev) {
     document.addEventListener(ev, function () { setTimeout(resize, 60); paintSettings(); });
   });
-  if (el.full) el.full.addEventListener("pointerdown", function (e) { e.preventDefault(); e.stopPropagation(); toggleFull(); });
-  if (el.setFull) el.setFull.addEventListener("pointerdown", function (e) { e.preventDefault(); e.stopPropagation(); toggleFull(); });
+  if (el.full) el.full.addEventListener("pointerdown", function (e) { if (e.preventDefault) e.preventDefault(); if (e.stopPropagation) e.stopPropagation(); toggleFull(); });
+  if (el.setFull) el.setFull.addEventListener("pointerdown", function (e) { if (e.preventDefault) e.preventDefault(); if (e.stopPropagation) e.stopPropagation(); toggleFull(); });
 
   /* ---------- input: every control is a held pointer, never a hover or a click ---------- */
   var keys = {};
@@ -283,10 +308,9 @@
     if (!node) return;
     node.style.touchAction = "none";
     function down(e) {
-      if (e && e.cancelable) e.preventDefault();
-      /* the touch fallback below passes a Touch, which has no stopPropagation:
-         without this guard the whole handler dies before it sets the input */
-      if (e && e.stopPropagation) e.stopPropagation();
+      /* a Touch object has no preventDefault/stopPropagation: guard before calling */
+      if (e && e.cancelable && typeof e.preventDefault === "function") e.preventDefault();
+      if (e && typeof e.stopPropagation === "function") e.stopPropagation();
       unlockAudio();
       held[key] = e && e.pointerId != null ? e.pointerId : "t";
       try { if (e && e.pointerId != null && node.setPointerCapture) node.setPointerCapture(e.pointerId); } catch (err) {}
@@ -294,8 +318,7 @@
       react(key);
     }
     function up(e) {
-      if (e && e.cancelable) e.preventDefault();
-      if (e && e.stopPropagation) e.stopPropagation();
+      if (e && e.cancelable && typeof e.preventDefault === "function") e.preventDefault();
       input[key] = 0; node.classList.remove("on"); held[key] = null;
     }
     node.addEventListener("pointerdown", down, { passive: false });
@@ -319,7 +342,9 @@
     node.style.touchAction = "none";
     var done = 0;
     node.addEventListener("pointerdown", function (e) {
-      e.preventDefault(); e.stopPropagation(); unlockAudio();
+      if (typeof e.preventDefault === "function") e.preventDefault();
+      if (typeof e.stopPropagation === "function") e.stopPropagation();
+      unlockAudio();
       var now = performance.now(); if (now - done < 220) return; done = now;
       fn();
     }, { passive: false });
@@ -547,10 +572,13 @@
        download, so the front door opens immediately and the models stream in
        while he is still on the pad */
     paintProgress();
-    if (el.play) { el.play.disabled = false; el.play.textContent = "ابدأ"; }
-    if (document.title.indexOf(GNAME) < 0) document.title = GNAME + " — العبها — SB";
+    if (window.SB_LEADERBOARD && window.SB_LEADERBOARD.read) { try { window.SB_LEADERBOARD.read(20); } catch (e) {} }
+    if (el.play) { el.play.disabled = false; el.play.textContent = TR("game.start", "ابدأ"); }
+    var gt = isEN() && EP && EP.en && EP.en.game && EP.en.game.title ? EP.en.game.title : GNAME;
+    document.title = gt + " — SB";
     paintSettings(); paintAudio();
-    var st = document.getElementById("g-start-title"); if (st) st.textContent = GNAME;
+    var st = document.getElementById("g-start-title");
+    if (st) st.textContent = isEN() && EP && EP.en && EP.en.game && EP.en.game.title ? EP.en.game.title : GNAME;
     if (el.build) el.build.textContent = BUILD;
   }
   function startMission() {
@@ -571,8 +599,10 @@
       if (el.fact && FACTS.length) el.fact.textContent = FACTS[Math.floor(Math.random() * FACTS.length)];
     }, 7000);
     if (el.fact && FACTS.length) el.fact.textContent = FACTS[0];
+    Z = zenoPack();
     zenoAct("wave"); say(Z.hello || "أنا زينو، وهكون معاك في المهمة. أول حاجة: العد التنازلي.", 4200);
-    if (el.objective) el.objective.textContent = CFG.objective || ("روح لـ" + NAME + " وجيب عينة من موقع " + SITE);
+    var obj = (isEN() && EP && EP.en && EP.en.game && EP.en.game.objective) || CFG.objective || ("روح لـ" + NAME + " وجيب عينة من موقع " + SITE);
+    if (el.objective) el.objective.textContent = obj;
     AUD.ambient(true);
   }
   if (el.play) bindTap(el.play, startMission);
@@ -588,9 +618,17 @@
     SET.quality = SET.quality === "low" ? "high" : "low"; saveSet(); applyQuality(); paintSettings();
   });
   if (el.setLang) bindTap(el.setLang, function () {
-    if (window.SB_LANG && window.SB_LANG.toggle) window.SB_LANG.toggle(); 
+    if (window.SB_LANG && window.SB_LANG.toggle) window.SB_LANG.toggle();
+    if (el.setLang) el.setLang.textContent = isEN() ? "English" : "العربي";
   });
-  if (el.setQuality) { /* first paint of persisted settings */ }
+  document.addEventListener("sb:lang", function () {
+    Z = zenoPack();
+    paintSettings(); paintAudio();
+    if (el.play) el.play.textContent = TR("game.start", "ابدأ");
+    if (el.stageName) el.stageName.textContent = ({ launch: TR("game.stage1", "الإطلاق"), flight: TR("game.stage2", "الرحلة"), approach: TR("game.stage3", "الاقتراب"), result: TR("game.stage4", "النتيجة") })[S.stage] || "";
+    var st2 = document.getElementById("g-start-title");
+    if (st2) st2.textContent = isEN() && EP && EP.en && EP.en.game && EP.en.game.title ? EP.en.game.title : GNAME;
+  });
   SET.sound = SET.sound !== false;
   if (AUD.setMuted) AUD.setMuted(!SET.sound);
   applyQuality();
@@ -627,7 +665,7 @@
     if (el.fuelBar) el.fuelBar.style.width = pct(S.fuel) + "%";
     if (el.hullBar) el.hullBar.style.width = pct(S.oxygen) + "%";
     if (el.hull) el.hull.textContent = Math.round(S.oxygen);
-    if (el.attempts) el.attempts.textContent = "محاولة " + S.attempt + "/" + S.attempts;
+    if (el.attempts) el.attempts.textContent = TR("game.attempts", "محاولة") + " " + S.attempt + "/" + S.attempts;
     if (el.progressBar) el.progressBar.style.width = pct(S.progress) + "%";
     if (el.armBar) el.armBar.style.width = Math.round(S.armPos * 100) + "%";
     if (el.score) el.score.textContent = S.score;
@@ -1161,8 +1199,14 @@
   /* the seam: a hosted leaderboard plugs in here and nowhere else */
   function submitScore(payload) {
     S.lastSubmit = payload;
-    if (window.SB_LEADERBOARD && typeof window.SB_LEADERBOARD.submit === "function") {
-      try { window.SB_LEADERBOARD.submit(payload); } catch (e) {}
+    var LB = window.SB_LEADERBOARD;
+    if (LB && typeof LB.submit === "function") {
+      try {
+        /* the submit response is the fresh top 20: no second read needed */
+        LB.submit({ score: payload.score, name: LB.name() }).then(function (board) {
+          if (!board) LB.read(20);
+        });
+      } catch (e) {}
     }
     return payload;
   }
@@ -1175,26 +1219,31 @@
     var total = runScore();
     var isBest = saveBest(total);
     submitScore({ score: total, launch: S.launchScore || 0, oxygen: Math.round(S.oxygen), hits: S.hits, kills: S.kills, samples: S.samples, attempt: S.attempt, build: BUILD, at: new Date().toISOString() });
-    if (el.resultTitle) el.resultTitle.textContent = win ? "المهمة نجحت" : (canRetry ? "خسرنا المحاولة" : "خلصت المحاولات");
+    if (el.resultTitle) el.resultTitle.textContent = win ? TR("game.resultTitleWin", "المهمة نجحت") : (canRetry ? TR("game.resultTitleLose", "خسرنا المحاولة") : TR("game.resultTitleEnd", "خلصت المحاولات"));
     if (el.resultBody) {
       el.resultBody.innerHTML =
-        '<p class="g-res-line">' + (reason || "") + "</p>" +
+        '<p class="g-res-line">' + M(reason || "") + "</p>" +
         '<div class="g-res-grid">' +
-        '<div><span>دقة الإطلاق</span><b>' + Math.round(S.launchScore || 0) + "%</b></div>" +
-        '<div><span>أكسجين باقي</span><b>' + Math.round(S.oxygen) + "%</b></div>" +
-        '<div><span>خبطات</span><b>' + S.hits + "</b></div>" +
-        '<div><span>أعداء أسقطتهم</span><b>' + S.kills + "</b></div>" +
-        '<div><span>العينة</span><b>' + (win ? mass + " جرام" : "—") + "</b></div>" +
-        '<div><span>المحاولة</span><b>' + S.attempt + "/" + S.attempts + "</b></div>" +
+        '<div><span>' + TR("game.rLaunch", "دقة الإطلاق") + "</span><b>" + Math.round(S.launchScore || 0) + "%</b></div>" +
+        '<div><span>' + TR("game.rOxygen", "أكسجين باقي") + "</span><b>" + Math.round(S.oxygen) + "%</b></div>" +
+        '<div><span>' + TR("game.rHits", "خبطات") + "</span><b>" + S.hits + "</b></div>" +
+        '<div><span>' + TR("game.rKills", "أعداء أسقطتهم") + "</span><b>" + S.kills + "</b></div>" +
+        '<div><span>' + TR("game.rSample", "العينة") + "</span><b>" + (win ? mass + (isEN() ? " g" : " جرام") : "—") + "</b></div>" +
+        '<div><span>' + TR("game.rAttempt", "المحاولة") + "</span><b>" + S.attempt + "/" + S.attempts + "</b></div>" +
         "</div>" +
-        '<p class="g-res-score">نتيجتك: <b>' + total + "</b> · أقل رقم أحسن" + (isBest ? " · أحسن نتيجة ليك" : (bestScore() !== null ? " · أحسن نتيجة: " + bestScore() : "")) + "</p>" +
-        '<p class="g-res-note">' + (win
+        '<p class="g-res-score">' + TR("game.runScore", "نتيجتك") + ": <b>" + total + "</b> · " + TR("game.lowerBetter", "أقل رقم أحسن") + (isBest ? " · " + TR("game.best", "أحسن نتيجة ليك") : (bestScore() !== null ? " · " + TR("game.bestEver", "أحسن نتيجة") + ": " + bestScore() : "")) + "</p>" +
+        '<p class="g-res-note">' + M(win
           ? "العينة الحقيقية اللي رجعت من بينو كان وزنها 121.6 جرام — أكبر من المطلوب بالضعف."
-          : (canRetry ? "المحاولة دي خلصت. جرّب تاني — الإطلاق في الوقت المناسب بيديك أكسجين ووقود أكتر." : "خلاص، المحاولات الثلاثة خلصت. ده اللي وصلت له في المهمة.")) + "</p>";
+          : (canRetry ? "المحاولة دي خلصت. جرّب تاني — الإطلاق في الوقت المناسب بيديك أكسجين ووقود أكتر." : "خلصت المحاولات. ده اللي وصلت له في المهمة.")) + "</p>";
     }
-    if (el.retry) el.retry.textContent = canRetry || win ? "جرّب تاني" : "ابدأ مهمة جديدة";
+    if (el.retry) el.retry.textContent = canRetry || win ? TR("game.retry", "جرّب تاني") : TR("game.newMission", "ابدأ مهمة جديدة");
     if (el.retry) el.retry.setAttribute("data-retry", canRetry ? "1" : "0");
     if (win) AUD.confirm(); else AUD.impact();
+    if (el.nameInput) el.nameInput.value = (window.SB_LEADERBOARD ? window.SB_LEADERBOARD.name() : "زينو");
+    if (window.SB_LEADERBOARD && !S.submittedThisRun) {
+      S.submittedThisRun = true;
+      try { window.SB_LEADERBOARD.read(20); } catch (e) {}
+    }
     if (el.result) el.result.classList.add("on");
     if (el.stageName) el.stageName.textContent = "النتيجة";
   }
@@ -1206,6 +1255,7 @@
     for (var r2 = S.enemies.length - 1; r2 >= 0; r2--) removeEnemy(S.enemies[r2]);
     for (var r3 = S.bullets.length - 1; r3 >= 0; r3--) { sceneSpace.remove(S.bullets[r3].mesh); S.bullets.splice(r3, 1); }
     S.attempt = nextAttempt || 1;
+    S.submittedThisRun = false;
     S.launchQ = 0; S.launchMissed = false; S.ignited = false; S.lastStep = -1;
     S.exploding = 0; S.dead = false; S.holding = false; S.stowed = false; S.armPos = 0;
     if (boomPts) { camS.remove(boomPts); boomPts = null; }
@@ -1218,6 +1268,14 @@
     setStage("launch");
     toast("محاولة " + S.attempt + " من " + S.attempts, 1600);
     zenoAct("wave"); say(Z.hello || "يلا نجرب تاني. ركّز على النافذة الخضرا.", 3200);
+  }
+  if (el.nameInput) {
+    el.nameInput.addEventListener("change", function () {
+      if (!window.SB_LEADERBOARD) return;
+      var n = window.SB_LEADERBOARD.setName(el.nameInput.value);
+      el.nameInput.value = n;
+      if (S.lastSubmit) window.SB_LEADERBOARD.submit({ score: S.lastSubmit.score, name: n });
+    });
   }
   bindTap(el.retry, function () {
     var again = el.retry.getAttribute("data-retry") !== "0";

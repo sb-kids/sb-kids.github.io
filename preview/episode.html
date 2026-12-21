@@ -7,11 +7,11 @@
 <title>الحلقة — SB</title>
 <meta name="description" content="صفحة الحلقة: الفيلم كامل، أهم المحطات، الأرقام الأساسية، والمصادر.">
 <meta name="theme-color" content="#070b18">
-<link rel="icon" href="assets/favicon.svg?v=509e08a9" type="image/svg+xml">
-<link rel="stylesheet" href="assets/css/sb.css?v=509e08a9">
+<link rel="icon" href="assets/favicon.svg?v=8c6f0e19" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/sb.css?v=8c6f0e19">
 <!-- sb-build:start -->
-<meta name="sb-build" content="509e08a9">
-<script>window.SB_BUILD="509e08a9";
+<meta name="sb-build" content="8c6f0e19">
+<script>window.SB_BUILD="8c6f0e19";
 (function(){try{
   if(sessionStorage.getItem("sb.build.tried")===window.SB_BUILD)return;
   fetch("build.json",{cache:"no-store"}).then(function(r){return r.json()}).then(function(b){
@@ -32,11 +32,11 @@
     <div class="bg"><img id="ep-bg" src="" alt=""></div>
     <div class="wrap">
       <nav class="crumbs" aria-label="مسار الصفحة">
-        <a href="index.html">الرئيسية</a>
+        <a href="index.html" data-i18n="nav.home">الرئيسية</a>
         <span class="sep">›</span>
-        <a href="episodes.html">الحلقات</a>
+        <a href="episodes.html" data-i18n="nav.episodes">الحلقات</a>
         <span class="sep">›</span>
-        <span class="here" data-ep-crumb>الحلقة</span>
+        <span class="here" data-ep-crumb data-i18n="episode.crumb">الحلقة</span>
       </nav>
 
       <p class="eyebrow" data-ep-eyebrow>الحلقة</p>
@@ -55,15 +55,15 @@
         </video>
         <div class="player-overlay" id="player-overlay">
           <img id="poster-img" src="" alt="">
-          <span class="play-btn" role="button" aria-label="تشغيل الفيلم"></span>
+          <span class="play-btn" role="button" aria-label="تشغيل الفيلم" data-i18n="episode.play" data-i18n-attr="aria-label"></span>
         </div>
       </div>
 
       <div class="hero-actions" style="margin-top:22px">
         <a class="btn btn-primary" id="ep-experience" href="episodes.html">
-          <span class="cta-en">Explore the Experience</span><span class="cta-sep">·</span><span>عِش التجربة</span> <span class="arw">◈</span>
+          <span class="cta-en">Explore the Experience</span><span class="cta-sep">·</span><span data-i18n="episode.explore">عِش التجربة</span> <span class="arw">◈</span>
         </a>
-        <a class="btn btn-ghost" href="episodes.html">↩ كل الحلقات</a>
+        <a class="btn btn-ghost" href="episodes.html">↩ <span data-i18n="episode.allEpisodes">كل الحلقات</span></a>
       </div>
     </div>
   </section>
@@ -72,19 +72,20 @@
     <div class="wrap">
       <div class="ep-body">
         <div>
-          <p class="eyebrow">محطات الحلقة</p>
-          <h2 style="margin-bottom:24px" id="timeline-title">أهم المحطات</h2>
+          <p class="eyebrow" data-i18n="episode.timelineEyebrow">محطات الحلقة</p>
+          <h2 style="margin-bottom:24px" id="timeline-title" data-i18n="episode.timeline">أهم المحطات</h2>
           <ol class="timeline" id="ep-timeline"></ol>
         </div>
 
         <aside>
           <div class="side-card">
-            <h3>الأرقام الأساسية</h3>
-            <p>كل رقم هنا من مصادر الحلقة نفسها.</p>
+            <h3 data-i18n="episode.facts">الأرقام الأساسية</h3>
+            <p data-i18n="episode.factsNote">كل رقم هنا من مصادر الحلقة نفسها.</p>
             <div class="facts" id="ep-facts"></div>
             <div class="sources">
-              <h4>المصادر</h4>
-              <ul id="ep-sources"></ul>
+              <h4 data-i18n="episode.sources">المصادر</h4>
+              <ul id="ep-sources" class="src-list"></ul>
+              <a class="src-all" id="ep-sources-all" href="references.html" data-i18n="refs.allSources">كل المصادر</a>
             </div>
           </div>
         </aside>
@@ -96,8 +97,8 @@
     <div class="wrap">
       <div class="section-head reveal">
         <div>
-          <p class="eyebrow">قبل ما تتفرج</p>
-          <h2>ماذا تشاهد في الحلقة</h2>
+          <p class="eyebrow" data-i18n="episode.watchEyebrow">قبل ما تتفرج</p>
+          <h2 data-i18n="episode.watchTitle">ماذا تشاهد في الحلقة</h2>
         </div>
       </div>
       <ul id="ep-watchfor"></ul>
@@ -108,10 +109,10 @@
     <div class="wrap">
       <div class="section-head reveal">
         <div>
-          <p class="eyebrow">بعد الحلقة</p>
-          <h2>حلقات تانية</h2>
+          <p class="eyebrow" data-i18n="episode.relatedEyebrow">بعد الحلقة</p>
+          <h2 data-i18n="episode.related">حلقات تانية</h2>
         </div>
-        <a class="btn btn-ghost" href="episodes.html">المكتبة <span class="arw">↗</span></a>
+        <a class="btn btn-ghost" href="episodes.html"><span data-i18n="episode.library">المكتبة</span> <span class="arw">↗</span></a>
       </div>
       <div class="grid-episodes" id="ep-related"></div>
     </div>
@@ -119,8 +120,10 @@
 </main>
 
 <div id="site-footer"></div>
-<script src="data/episodes.js?v=509e08a9"></script>
-<script src="assets/js/sb-app.js?v=509e08a9"></script>
-<script src="assets/js/sb-life.js?v=509e08a9"></script>
+<script src="data/episodes.js?v=8c6f0e19"></script>
+<script src="data/i18n.js?v=8c6f0e19"></script>
+<script src="assets/js/sb-lang.js?v=8c6f0e19"></script>
+<script src="assets/js/sb-app.js?v=8c6f0e19"></script>
+<script src="assets/js/sb-life.js?v=8c6f0e19"></script>
 </body>
 </html>

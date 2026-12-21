@@ -6,6 +6,10 @@
   var DATA = window.SB_DATA || { site: {}, episodes: [] };
   var EPISODES = DATA.episodes || [];
   var SITE = DATA.site || {};
+  var L = window.SB_LANG || { lang: "ar", t: function (k) { return k; }, field: function (o, n) { return o ? (o[n] == null ? "" : o[n]) : ""; }, list: function (o, n) { return (o && o[n]) || []; } };
+  function T(k) { return L.t(k); }
+  function F(o, n) { return L.field(o, n); }
+  function LST(o, n) { return L.list(o, n); }
 
   function qs(sel, root) { return (root || document).querySelector(sel); }
   function qsa(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
@@ -63,13 +67,16 @@
   }
 
   /* ---------------- header / footer ---------------- */
-  var NAV = [
-    { href: "index.html", label: "الرئيسية", key: "home" },
-    { href: "episodes.html", label: "الحلقات", key: "episodes" },
-    { href: "index.html#about", label: "عن SB", key: "about" }
-  ];
+  function navItems() {
+    return [
+      { href: "index.html", label: T("nav.home"), key: "home" },
+      { href: "episodes.html", label: T("nav.episodes"), key: "episodes" },
+      { href: "index.html#about", label: T("nav.about"), key: "about" }
+    ];
+  }
 
   function mountChrome(active) {
+    var NAV = navItems();
     var expList = withExperience();
     var expHref = expList.length ? expList[0].experience : null;
 
@@ -78,19 +85,20 @@
       var links = NAV.map(function (n) {
         return '<a href="' + n.href + '" class="' + (n.key === active ? "is-active" : "") + '">' + n.label + "</a>";
       }).join("");
-      if (active === "experience") links += '<a href="episodes.html" class="is-active">التجارب</a>';
-      var cta = expHref ? '<a class="nav-cta" href="' + esc(expHref) + '">عِش التجربة</a>' : "";
-      var mcta = expHref ? '<a class="nav-cta" href="' + esc(expHref) + '" style="margin-top:10px;display:block;text-align:center">عِش التجربة</a>' : "";
+      if (active === "experience") links += '<a href="episodes.html" class="is-active">' + esc(T("nav.experiences")) + "</a>";
+      var cta = expHref ? '<a class="nav-cta" href="' + esc(expHref) + '">' + esc(T("chrome.cta")) + "</a>" : "";
+      var mcta = expHref ? '<a class="nav-cta" href="' + esc(expHref) + '" style="margin-top:10px;display:block;text-align:center">' + esc(T("chrome.cta")) + "</a>" : "";
 
       host.className = "site-header";
       host.innerHTML =
         '<div class="wrap header-inner">' +
           '<a class="brand" href="index.html" aria-label="SB">' +
             '<span class="brand-mark">SB</span>' +
-            '<span class="brand-text"><span>Knowledge, played</span></span>' +
+            '<span class="brand-text"><span>' + esc(T("chrome.brand")) + "</span></span>" +
           "</a>" +
           '<nav class="nav">' + links + "</nav>" + cta +
-          '<button class="burger" aria-label="القائمة" aria-expanded="false"><span></span></button>' +
+          '<button class="lang-switch" type="button" data-lang-switch>' + esc(T("chrome.switch")) + "</button>" +
+          '<button class="burger" aria-label="' + esc(T("chrome.menu")) + '" aria-expanded="false"><span></span></button>' +
         "</div>" +
         '<nav class="mobile-nav" id="mobile-nav">' +
           '<div class="mnav-head"><button type="button" class="mnav-close" aria-label="اقفل القائمة">✕</button></div>' +
@@ -121,7 +129,7 @@
     if (fhost) {
       var epLinks = published().slice(0, 4).map(function (e) {
         return '<li><a href="episode.html?ep=' + encodeURIComponent(e.id) + '">EP ' +
-          String(e.number).padStart(2, "0") + " · " + esc(e.title) + "</a></li>";
+          String(e.number).padStart(2, "0") + " · " + esc(F(e, "title")) + "</a></li>";
       }).join("");
       fhost.className = "site-footer";
       fhost.innerHTML =
@@ -129,18 +137,19 @@
           '<div class="footer-grid">' +
             "<div>" +
               '<a class="brand" href="index.html"><span class="brand-mark">SB</span>' +
-              '<span class="brand-text"><span>Knowledge, played</span></span></a>' +
-              "<p>" + esc(SITE.tagline || "") + " — كل حلقة بتتحول لتجربة تفتحها وتستكشفها. مصادر كل حلقة مذكورة في صفحتها.</p>" +
+              '<span class="brand-text"><span>' + esc(T("chrome.brand")) + "</span></span></a>" +
+              "<p>" + esc(F(SITE, "tagline")) + " — " + esc(T("footer.tagline")) + "</p>" +
             "</div>" +
-            "<div><h5>الموقع</h5><ul>" +
-              '<li><a href="index.html">الرئيسية</a></li>' +
-              '<li><a href="episodes.html">مكتبة الحلقات</a></li>' +
-              '<li><a href="index.html#about">عن المنصة</a></li>' +
+            "<div><h5>" + esc(T("footer.site")) + "</h5><ul>" +
+              '<li><a href="index.html">' + esc(T("footer.home")) + "</a></li>" +
+              '<li><a href="episodes.html">' + esc(T("footer.library")) + "</a></li>" +
+              '<li><a href="index.html#about">' + esc(T("footer.about")) + "</a></li>" +
+              '<li><a href="references.html">' + esc(T("refs.title")) + "</a></li>" +
             "</ul></div>" +
-            "<div><h5>الحلقات</h5><ul>" + (epLinks || "<li>—</li>") + "</ul></div>" +
+            "<div><h5>" + esc(T("footer.episodes")) + "</h5><ul>" + (epLinks || "<li>—</li>") + "</ul></div>" +
           "</div>" +
-          '<div class="footer-bottom"><span>© ' + new Date().getFullYear() + " SB — نسخة أولى (v1)</span>" +
-          "<span>مصادر وصور كل حلقة موثّقة في صفحتها</span></div>" +
+          '<div class="footer-bottom"><span>© ' + new Date().getFullYear() + " " + esc(T("footer.rights")) + "</span>" +
+          "<span>" + esc(T("footer.sourcesNote")) + "</span></div>" +
         "</div>";
     }
   }
@@ -153,15 +162,15 @@
     a.href = soon ? "episodes.html" : "episode.html?ep=" + encodeURIComponent(ep.id);
     a.innerHTML =
       '<div class="cover">' +
-        '<img src="' + esc(coverOf(ep)) + '" alt="' + esc(ep.title) + '" loading="lazy">' +
+        '<img src="' + esc(coverOf(ep)) + '" alt="' + esc(F(ep, "title")) + '" loading="lazy">' +
         '<span class="num">EP ' + String(ep.number).padStart(2, "0") + "</span>" +
-        (soon ? '<span class="soon-flag">قريبًا</span>' : "") +
+        (soon ? '<span class="soon-flag">' + esc(T("card.soon")) + "</span>" : "") +
       "</div>" +
       '<div class="body">' +
-        "<h3>" + esc(ep.title) + "</h3>" +
-        "<p>" + esc(ep.short || "") + "</p>" +
-        '<div class="row"><span class="chip ' + (soon ? "soon" : "") + '">' + esc(ep.categoryLabel || "") + "</span>" +
-        "<span>" + (soon ? "قريبًا" : esc(ep.duration || "") + " · مشاهدة") + "</span></div>" +
+        "<h3>" + esc(F(ep, "title")) + "</h3>" +
+        "<p>" + esc(F(ep, "short")) + "</p>" +
+        '<div class="row"><span class="chip ' + (soon ? "soon" : "") + '">' + esc(F(ep, "categoryLabel")) + "</span>" +
+        "<span>" + (soon ? esc(T("card.soon")) : esc(F(ep, "duration")) + " · " + esc(T("card.watch"))) + "</span></div>" +
       "</div>";
     return a;
   }
@@ -233,10 +242,10 @@
       var b = document.createElement("button");
       b.type = "button";
       b.className = "read-more";
-      b.textContent = "اقرا أكتر ↓";
+      b.textContent = T("readMore.more");
       b.addEventListener("click", function () {
         var clamped = el.classList.toggle("clamp");
-        b.textContent = clamped ? "اقرا أكتر ↓" : "اقفل ↑";
+        b.textContent = clamped ? T("readMore.more") : T("readMore.less");
       });
       el.parentNode.insertBefore(b, el.nextSibling);
     });
@@ -245,13 +254,16 @@
   /* ---------------- page: home ---------------- */
   function pageHome() {
     var hero = qs("#hero-line");
-    if (hero) hero.innerHTML = esc(SITE.heroLine || "").replace("تقدر تدخله", "<em>تقدر تدخله</em>");
-    var lead = qs("#hero-lead"); if (lead) lead.textContent = SITE.heroLead || "";
+    if (hero) {
+      var line = esc(F(SITE, "heroLine"));
+      hero.innerHTML = L.lang === "ar" ? line.replace("تقدر تدخله", "<em>تقدر تدخله</em>") : line;
+    }
+    var lead = qs("#hero-lead"); if (lead) lead.textContent = F(SITE, "heroLead");
 
     var pillars = qs("#pillars");
     if (pillars) {
       pillars.innerHTML = (SITE.pillars || []).map(function (p) {
-        return '<div class="pillar reveal"><span class="ic">' + p.icon + "</span><b>" + esc(p.title) + "</b><span>" + esc(p.text) + "</span></div>";
+        return '<div class="pillar reveal"><span class="ic">' + p.icon + "</span><b>" + esc(F(p, "title")) + "</b><span>" + esc(F(p, "text")) + "</span></div>";
       }).join("");
     }
 
@@ -268,13 +280,13 @@
     var stats = qs("#hero-stats");
     if (stats) {
       var cats = {};
-      EPISODES.forEach(function (e) { if (e.categoryLabel) cats[e.categoryLabel] = 1; });
+      EPISODES.forEach(function (e) { var c = F(e, "categoryLabel"); if (c) cats[c] = 1; });
       /* the visible pillars are the site's channels; fall back to episode categories */
       var channels = (SITE.pillars && SITE.pillars.length) || Object.keys(cats).length;
       var computed = [
-        { value: String(published().length), label: "حلقة متاحة الآن" },
-        { value: String(expList.length), label: "تجربة تفاعلية" },
-        { value: String(channels), label: channels === 1 ? "محور معرفي" : "محاور معرفية" }
+        { value: String(published().length), label: T("home.stats.episodes") },
+        { value: String(expList.length), label: T("home.stats.experiences") },
+        { value: String(channels), label: channels === 1 ? T("home.stats.channel") : T("home.stats.channels") }
       ];
       stats.innerHTML = computed.map(function (s) {
         return "<div><b>" + esc(s.value) + "</b><span>" + esc(s.label) + "</span></div>";
@@ -282,15 +294,15 @@
     }
 
     if (feat) {
-      qsa("[data-featured-title]").forEach(function (n) { n.textContent = feat.title; });
+      qsa("[data-featured-title]").forEach(function (n) { n.textContent = F(feat, "title"); });
       qsa("[data-featured-link]").forEach(function (n) { n.href = "episode.html?ep=" + encodeURIComponent(feat.id); });
       var fv = qs("#featured-visual"); if (fv) fv.innerHTML = typeCoverHTML(feat);
       var feyebrow = qs("#featured-eyebrow");
-      if (feyebrow) feyebrow.textContent = "الحلقة " + String(feat.number).padStart(2, "0") + " · " + (feat.categoryLabel || "");
-      var flead = qs("#featured-lead"); if (flead) flead.textContent = feat.summary || feat.short || "";
+      if (feyebrow) feyebrow.textContent = T("home.episodeN") + " " + String(feat.number).padStart(2, "0") + " · " + F(feat, "categoryLabel");
+      var flead = qs("#featured-lead"); if (flead) flead.textContent = F(feat, "summary") || F(feat, "short");
       var fpoints = qs("#featured-points");
       if (fpoints) {
-        fpoints.innerHTML = (feat.facts || []).slice(0, 3).map(function (f) {
+        fpoints.innerHTML = LST(feat, "facts").slice(0, 3).map(function (f) {
           return "<li><strong style=\"color:#eaf3fa\">" + esc(f.value) + "</strong> — " + esc(f.label) + "</li>";
         }).join("");
       }
@@ -309,9 +321,9 @@
       } else {
         expSection.hidden = false;
         var ex = expList[0];
-        var t = qs("#experience-title"); if (t) t.textContent = "ادخل تجربة " + ex.title.split("—")[0].trim();
+        var t = qs("#experience-title"); if (t) t.textContent = T("home.expTitle") + " " + F(ex, "title").split("—")[0].trim();
         var l = qs("#experience-lead");
-        if (l) l.textContent = "بعض الحلقات بتيجي معاها تجربة تفاعلية تفتحها وتستكشفها بنفسك، مش بس تتفرج. أول تجربة متاحة على المنصة: " + ex.title + ".";
+        if (l) l.textContent = T("home.expLead") + F(ex, "title") + ".";
         var c = qs("#experience-cta"); if (c) c.href = ex.experience;
         var xv = qs("#experience-visual"); if (xv) xv.innerHTML = typeCoverHTML(ex);
       }
@@ -329,17 +341,17 @@
 
     /* categories come from the data, so a new category appears by typing it */
     var cats = [];
-    EPISODES.forEach(function (e) { if (e.categoryLabel && cats.indexOf(e.categoryLabel) < 0) cats.push(e.categoryLabel); });
+    EPISODES.forEach(function (e) { var c = F(e, "categoryLabel"); if (c && cats.indexOf(c) < 0) cats.push(c); });
     var bar = qs("#filters");
     if (bar) {
-      bar.innerHTML = '<button class="is-on" data-cat="*">الكل</button>' +
+      bar.innerHTML = '<button class="is-on" data-cat="*">' + esc(T("episodes.all")) + "</button>" +
         cats.map(function (c) { return '<button data-cat="' + esc(c) + '">' + esc(c) + "</button>"; }).join("");
       qsa("button", bar).forEach(function (b) {
         b.addEventListener("click", function () {
           qsa("button", bar).forEach(function (x) { x.classList.remove("is-on"); });
           b.classList.add("is-on");
           var c = b.getAttribute("data-cat");
-          renderGrid(grid, c === "*" ? EPISODES : EPISODES.filter(function (e) { return e.categoryLabel === c; }));
+          renderGrid(grid, c === "*" ? EPISODES : EPISODES.filter(function (e) { return F(e, "categoryLabel") === c; }));
         });
       });
     }
@@ -350,7 +362,7 @@
     var id = param("ep") || (published()[0] && published()[0].id) || (EPISODES[0] && EPISODES[0].id);
     var ep = byId(id) || EPISODES[0];
     if (!ep) return;
-    document.title = ep.title + " — SB";
+    document.title = F(ep, "title") + " — SB";
 
     var set = function (sel, val, prop) {
       qsa(sel).forEach(function (n) {
@@ -360,16 +372,16 @@
       });
     };
     set("[data-ep-number]", "EP " + String(ep.number).padStart(2, "0"));
-    set("[data-ep-title]", ep.title);
-    set("[data-ep-sub]", ep.summary || ep.short || "");
-    set("[data-ep-cat]", ep.categoryLabel || "");
-    set("[data-ep-dur]", ep.duration || "");
-    set("[data-ep-date]", ep.published || "");
+    set("[data-ep-title]", F(ep, "title"));
+    set("[data-ep-sub]", F(ep, "summary") || F(ep, "short"));
+    set("[data-ep-cat]", F(ep, "categoryLabel"));
+    set("[data-ep-dur]", F(ep, "duration"));
+    set("[data-ep-date]", F(ep, "published"));
     set("#ep-bg", coverOf(ep), "src");
     var eyebrow = qs("[data-ep-eyebrow]");
-    if (eyebrow) eyebrow.textContent = "الحلقة " + String(ep.number).padStart(2, "0") + (ep.categoryLabel ? " · " + ep.categoryLabel : "");
+    if (eyebrow) eyebrow.textContent = T("episode.eyebrow") + " " + String(ep.number).padStart(2, "0") + (F(ep, "categoryLabel") ? " · " + F(ep, "categoryLabel") : "");
     var crumb = qs("[data-ep-crumb]");
-    if (crumb) crumb.textContent = ep.title;
+    if (crumb) crumb.textContent = F(ep, "title");
     var hero = qs(".ep-hero");
     if (hero && !ep.cover) hero.classList.add("no-cover");
     setupReadMore(qs("#ep-sub"));
@@ -399,7 +411,7 @@
         if (ep.poster || ep.cover) shell.style.backgroundImage = 'url("' + (ep.poster || ep.cover) + '")';
         var note = document.createElement("div");
         note.className = "video-note";
-        note.textContent = "الفيديو هيتضاف هنا أول ما يجهز";
+        note.textContent = T("episode.noVideo");
         shell.appendChild(note);
       }
       if (overlay) {
@@ -417,32 +429,38 @@
 
     var facts = qs("#ep-facts");
     if (facts) {
-      facts.innerHTML = (ep.facts || []).map(function (f) {
+      facts.innerHTML = LST(ep, "facts").map(function (f) {
         return '<div class="fact"><b>' + esc(f.value) + "</b><span>" + esc(f.label) + "</span></div>";
       }).join("");
-      if (!ep.facts || !ep.facts.length) facts.parentNode.style.display = "none";
+      if (!LST(ep, "facts").length) facts.parentNode.style.display = "none";
     }
     var tlTitle = qs("#timeline-title");
-    if (tlTitle && ep.timelineTitle) tlTitle.textContent = ep.timelineTitle;
+    if (tlTitle) tlTitle.textContent = F(ep, "timelineTitle") || T("episode.timeline");
     var tl = qs("#ep-timeline");
     if (tl) {
-      tl.innerHTML = (ep.timeline || []).map(function (t) {
+      tl.innerHTML = LST(ep, "timeline").map(function (t) {
         return "<li><time>" + esc(t.date) + "</time><b>" + esc(t.title) + "</b><p>" + esc(t.text) + "</p></li>";
       }).join("");
       var tlSection = tl.closest("section");
-      if (tlSection && (!ep.timeline || !ep.timeline.length)) tlSection.style.display = "none";
+      if (tlSection && !LST(ep, "timeline").length) tlSection.style.display = "none";
     }
     var wf = qs("#ep-watchfor");
     if (wf) {
-      wf.innerHTML = (ep.watchFor || []).map(function (w) { return "<li>" + esc(w) + "</li>"; }).join("");
+      wf.innerHTML = LST(ep, "watchFor").map(function (w) { return "<li>" + esc(w) + "</li>"; }).join("");
       var wfSection = wf.closest("section");
-      if (wfSection && (!ep.watchFor || !ep.watchFor.length)) wfSection.style.display = "none";
+      if (wfSection && !LST(ep, "watchFor").length) wfSection.style.display = "none";
     }
     var src = qs("#ep-sources");
     if (src) {
-      src.innerHTML = (ep.sources || []).map(function (s) {
-        return '<li><a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.label) + "</a></li>";
+      var slist = ep.sources || [];
+      src.innerHTML = slist.map(function (s) {
+        var note = L.lang === "en" ? (s.noteEn || s.note || "") : (s.note || "");
+        return '<li class="src"><a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.label) + "</a>" +
+          (s.credit ? '<span class="src-credit">' + esc(s.credit) + "</span>" : "") +
+          (note ? '<span class="src-note">' + esc(note) + "</span>" : "") + "</li>";
       }).join("");
+      var all = qs("#ep-sources-all");
+      if (all) { all.href = "references.html"; all.hidden = !slist.length; }
     }
 
     var rel = qs("#ep-related");
@@ -452,15 +470,54 @@
     }
   }
 
+  /* ---------------- page: references ---------------- */
+  function pageReferences() {
+    var host = qs("#refs-episodes");
+    if (host) {
+      host.innerHTML = EPISODES.map(function (ep) {
+        var list = ep.sources || [];
+        if (!list.length) return "";
+        return '<div class="ref-block">' +
+          '<div class="ref-head"><span class="chip gold">EP ' + String(ep.number).padStart(2, "0") + "</span>" +
+          "<h3>" + esc(F(ep, "title")) + "</h3></div>" +
+          '<ul class="src-list">' + list.map(function (s) {
+            var note = L.lang === "en" ? (s.noteEn || s.note || "") : (s.note || "");
+            return '<li class="src"><a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.label) + "</a>" +
+              (s.credit ? '<span class="src-credit">' + esc(s.credit) + "</span>" : "") +
+              (note ? '<span class="src-note">' + esc(note) + "</span>" : "") + "</li>";
+          }).join("") + "</ul></div>";
+      }).join("");
+    }
+    var ch = qs("#refs-credits");
+    if (ch) {
+      ch.innerHTML = (SITE.credits || []).map(function (c) {
+        var what = L.lang === "en" ? (c.whatEn || c.what) : c.what;
+        var who = L.lang === "en" ? (c.whoEn || c.who) : c.who;
+        var lic = L.lang === "en" ? (c.licenseEn || c.license) : c.license;
+        return '<li class="credit"><div><b>' + esc(what) + "</b><span>" + esc(who) + "</span></div>" +
+          '<a href="' + esc(c.url) + '" target="_blank" rel="noopener">' + esc(lic || T("refs.openSource")) + "</a></li>";
+      }).join("");
+    }
+  }
+
   /* ---------------- boot ---------------- */
-  document.addEventListener("DOMContentLoaded", function () {
+  function render() {
     var page = document.body.getAttribute("data-page") || "home";
     mountChrome(page === "episode" ? "episodes" : page);
-    starfield();
     if (page === "home") pageHome();
     if (page === "episodes") pageEpisodes();
     if (page === "episode") pageEpisode();
+    if (page === "references") pageReferences();
+  }
+  document.addEventListener("DOMContentLoaded", function () {
+    render();
+    starfield();
     observeReveals();
+  });
+  /* switching language re-renders every string without a reload */
+  document.addEventListener("sb:lang", function () {
+    L.apply();
+    render();
   });
 
   window.SB = { data: DATA, episodes: EPISODES, byId: byId, param: param, coverOf: coverOf, qs: qs, qsa: qsa };

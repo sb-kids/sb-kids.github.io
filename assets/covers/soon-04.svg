@@ -7,7 +7,7 @@
 <stop offset="0" stop-color="#4be3d3" stop-opacity="0.55"/><stop offset="1" stop-color="#d9b26a" stop-opacity="0.18"/>
 </linearGradient>
 <linearGradient id="num" x1="0" y1="0" x2="0" y2="1">
-<stop offset="0" stop-color="#93b6e6"/><stop offset="1" stop-color="#3a5c92"/>
+<stop offset="0" stop-color="#2a3f63"/><stop offset="1" stop-color="#0b1430"/>
 </linearGradient>
 </defs>
 <rect width="800" height="500" fill="url(#bg)"/>
@@ -15,8 +15,8 @@
 <circle cx="590" cy="200" r="128" fill="none" stroke="url(#ln)" stroke-width="1.4" opacity="0.6"/>
 <circle cx="590" cy="200" r="170" fill="none" stroke="#4be3d3" stroke-width="0.8" opacity="0.16"/>
 <g transform="translate(562,172) scale(2.4)" fill="none" stroke="#4be3d3" stroke-width="1.1" opacity="0.85"><path d="M3 9l9-6 9 6"/><path d="M5 9v11h14V9"/><path d="M9 20v-6h6v6"/></g>
-<text x="56" y="300" font-family="Helvetica,Arial,sans-serif" font-size="210" font-weight="bold" fill="url(#num)" stroke="#d9b26a" stroke-opacity="0.62" stroke-width="2">04</text>
-<text x="60" y="352" font-family="Helvetica,Arial,sans-serif" font-size="17" letter-spacing="7" fill="#d9b26a" opacity="1">EPISODE 04</text>
-<text x="60" y="392" font-family="Helvetica,Arial,sans-serif" font-size="15" letter-spacing="4" fill="#cfe0f0" opacity="1">COMING SOON</text>
+<text x="56" y="300" font-family="Helvetica,Arial,sans-serif" font-size="210" font-weight="bold" fill="url(#num)" stroke="#d9b26a" stroke-opacity="0.28" stroke-width="1.6">04</text>
+<text x="60" y="352" font-family="Helvetica,Arial,sans-serif" font-size="17" letter-spacing="7" fill="#d9b26a" opacity="0.9">EPISODE 04</text>
+<text x="60" y="392" font-family="Helvetica,Arial,sans-serif" font-size="15" letter-spacing="4" fill="#7f97ad">COMING SOON</text>
 <rect x="60" y="418" width="120" height="2" fill="#4be3d3" opacity="0.5"/>
 </svg>
