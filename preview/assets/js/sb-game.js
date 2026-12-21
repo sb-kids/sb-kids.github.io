@@ -255,7 +255,36 @@
       return true;
     } catch (e) { return false; }
   }
-  function say(text, ms) {
+  /* ---------- Zeno's voice: real clips first, speech synthesis only as the fallback ---------- */
+  var CLIPS = { dir: "assets/audio/zeno/", cache: {}, cur: null, failed: {} };
+  function clip(id) {
+    if (!id || CLIPS.failed[id]) return null;
+    if (CLIPS.cache[id] !== undefined) return CLIPS.cache[id];
+    try {
+      var a = new Audio();
+      a.src = CLIPS.dir + id + ".mp3";
+      a.preload = "auto";
+      a.addEventListener("error", function () { CLIPS.failed[id] = true; CLIPS.cache[id] = null; });
+      CLIPS.cache[id] = a;
+      return a;
+    } catch (e) { CLIPS.failed[id] = true; return null; }
+  }
+  function stopClips() {
+    if (CLIPS.cur) { try { CLIPS.cur.pause(); CLIPS.cur.currentTime = 0; } catch (e) {} CLIPS.cur = null; }
+  }
+  function playClip(id) {
+    if (!SET.voice || !SET.sound) return false;
+    var a = clip(id);
+    if (!a) return false;
+    try {
+      a.currentTime = 0;
+      var pr = a.play();
+      if (pr && pr.catch) pr.catch(function () { CLIPS.cur = null; });
+      CLIPS.cur = a;
+      return true;
+    } catch (e) { return false; }
+  }
+  function say(text, ms, id) {
     text = M(text);
     if (!text || text === zLast) return;
     zLast = text;
@@ -264,7 +293,8 @@
     if (body) body.classList.add("zeno-talking");
     AUD.blip();
     if (ZENO) ZENO.speak(text);
-    var spoke = speak(text);
+    stopClips(); stopVoice();                    /* a new line always cuts the one before it */
+    var spoke = isEN() ? speak(text) : (playClip(id) || speak(text));
     S.zenoLog = S.zenoLog || [];
     S.zenoLog.push({ t: Math.round(clock), line: text.slice(0, 90), spoke: spoke, oxygen: Math.round(S.oxygen), enemies: S.enemies.length, hazards: S.hazards.length, locked: !!(S.marked && markedAlive()) });
     if (S.zenoLog.length > 40) S.zenoLog.shift();
@@ -275,6 +305,7 @@
   var input = { up: 0, down: 0, left: 0, right: 0, fire: 0 };
 
   function setStage(name) {
+    if (name !== "launch" && name !== "flight") stopClips();
     S.stage = name; S.t = 0;
     if (name === "launch" && !S.ignited) planLights();
     body.setAttribute("data-stage", name);
@@ -318,6 +349,7 @@
   }
   function paintSettings() {
     if (el.setSound) { el.setSound.textContent = SET.sound ? TR("game.on", "شغال") : TR("game.off", "مقفول"); el.setSound.setAttribute("aria-pressed", SET.sound ? "true" : "false"); }
+    if (el.setLang) el.setLang.textContent = isEN() ? "العربية" : "English";
     if (el.setVoice) { el.setVoice.textContent = SET.voice ? TR("game.on", "شغال") : TR("game.off", "مقفول"); el.setVoice.setAttribute("aria-pressed", SET.voice ? "true" : "false"); }
     if (el.setQuality) { el.setQuality.textContent = SET.quality === "low" ? TR("game.low", "منخفضة") : TR("game.high", "عالية"); el.setQuality.setAttribute("aria-pressed", SET.quality === "low" ? "false" : "true"); }
     if (el.setFull) { var fs = !!document.fullscreenElement; el.setFull.textContent = fs ? TR("game.fsOn", "شغالة") : TR("game.fsOff", "مقفولة"); el.setFull.setAttribute("aria-pressed", fs ? "true" : "false"); }
@@ -421,6 +453,15 @@
   ["up", "down", "left", "right", "fire"].forEach(function (k) { bindHold($("#g-" + k), k); });
   var fireBtn = $("#g-grab"), throwBtn = $("#g-throw"), armUp = $("#g-armup"), armDn = $("#g-armdn");
   bindHold(armUp, "armup"); bindHold(armDn, "armdn");
+  /* a tap on the arm buttons must move the arm a real step: holding still moves it smoothly,
+     but he should never have to discover that a press alone does nothing */
+  function armStep(delta) {
+    if (S.stage !== "approach") return;
+    S.armPos = Math.max(0, Math.min(1, S.armPos + delta));
+    AUD.tick(delta > 0 ? 560 : 720, 0.06, 0.08);
+  }
+  if (armDn) bindTap(armDn, function () { armStep(0.42); });
+  if (armUp) bindTap(armUp, function () { armStep(-0.42); });
   function bindTap(node, fn) {
     if (!node) return;
     node.style.touchAction = "none";
@@ -693,7 +734,7 @@
     if (el.fact && FACTS.length) el.fact.textContent = FACTS[0];
     paintChapter();
     Z = zenoPack();
-    zenoAct("wave"); say(Z.hello || "أنا زينو، وهكون معاك في المهمة. أول حاجة: العد التنازلي.", 4200);
+    zenoAct("wave"); say(Z.hello || "أنا زينو، وهكون معاك في المهمة. أول حاجة: العد التنازلي.", 4200, "hello");
     var obj = (isEN() && EP && EP.en && EP.en.game && EP.en.game.objective) || CFG.objective || ("روح لـ" + NAME + " وجيب عينة من موقع " + SITE);
     if (el.objective) el.objective.textContent = obj;
     AUD.ambient(true);
@@ -704,7 +745,7 @@
   if (el.setVoice) bindTap(el.setVoice, function () {
     SET.voice = !SET.voice; saveSet(); paintSettings();
     if (!SET.voice) stopVoice();
-    else say(isEN() ? "My voice is back." : "رجعت أتكلم تاني.", 2200);
+    else say(isEN() ? "My voice is back." : "رجعت أتكلم تاني.", 2200, "voice_back");
   });
   if (el.setSound) bindTap(el.setSound, function () {
     SET.sound = !SET.sound; saveSet();
@@ -717,7 +758,7 @@
   });
   if (el.setLang) bindTap(el.setLang, function () {
     if (window.SB_LANG && window.SB_LANG.toggle) window.SB_LANG.toggle();
-    if (el.setLang) el.setLang.textContent = isEN() ? "English" : "العربي";
+    if (el.setLang) el.setLang.textContent = isEN() ? "العربية" : "English";
   });
   document.addEventListener("sb:lang", function () {
     Z = zenoPack();
@@ -802,7 +843,7 @@
     if (S.attempt > S.attempts) { endMission(false, isEN() ? "No reaction - out of attempts" : "مفيش رد خالص — خلصت المحاولات", false); return; }
     AUD.tick(200, 0.24, 0.12); zenoAct("sulk");
     toast(isEN() ? "No reaction - attempt lost" : "مفيش رد… المحاولة دي راحت", 2400);
-    say(Z.launchMiss || "مفيش رد. ركّز على النور وجرّب تاني.", 3000);
+    say(Z.launchMiss || "مفيش رد. ركّز على النور وجرّب تاني.", 3000, "no_reaction");
     planLights();
   }
   function updateLaunch(dt) {
@@ -853,9 +894,9 @@
     AUD.init(); AUD.engine(true); AUD.ambient(true);
     var ls = typeof S.launchScore === "number" ? S.launchScore : 50;
     var rt = S.reaction || 0;
-    if (verdict === "slow") { S.fuel = 74; toast((isEN() ? "Launched late - " : "اتأخرت — ") + rt + (isEN() ? " ms, less fuel" : " مللي، وقود أقل"), 2400); zenoAct("sulk"); say(Z.launchLate || "اتأخرت شوية… الوقود أقل.", 3400); }
-    else if (verdict === "ok") { S.fuel = 86; toast((isEN() ? "Launched - " : "إطلاق — ") + rt + (isEN() ? " ms" : " مللي"), 2000); zenoAct("cheer"); say(Z.launchEarly || "إطلاق كويس. تقدر تبقى أسرع من كده.", 3400); }
-    else { S.fuel = 96; toast((isEN() ? "Fast! " : "سريع! ") + rt + (isEN() ? " ms" : " مللي"), 2000); zenoAct("cheer"); say(Z.launchPerfect || "إطلاق مثالي! ده أحسن وقود ممكن نبدأ بيه.", 3400); }
+    if (verdict === "slow") { S.fuel = 74; toast((isEN() ? "Launched late - " : "اتأخرت — ") + rt + (isEN() ? " ms, less fuel" : " مللي، وقود أقل"), 2400); zenoAct("sulk"); say(Z.launchLate || "اتأخرت شوية… الوقود أقل.", 3400, "launch_slow"); }
+    else if (verdict === "ok") { S.fuel = 86; toast((isEN() ? "Launched - " : "إطلاق — ") + rt + (isEN() ? " ms" : " مللي"), 2000); zenoAct("cheer"); say(Z.launchEarly || "إطلاق كويس. تقدر تبقى أسرع من كده.", 3400, "launch_ok"); }
+    else { S.fuel = 96; toast((isEN() ? "Fast! " : "سريع! ") + rt + (isEN() ? " ms" : " مللي"), 2000); zenoAct("cheer"); say(Z.launchPerfect || "إطلاق مثالي! ده أحسن وقود ممكن نبدأ بيه.", 3400, "launch_perfect"); }
     if (el.launch) el.launch.classList.add("used");
     S.igniteT = 0;
     var t0 = performance.now();
@@ -882,7 +923,7 @@
       if (el.timer) el.timer.textContent = "";
       if (S.attempt > S.attempts) { endMission(false, isEN() ? "Jump start - out of attempts" : "جريت قبل النور — خلصت المحاولات", false); return; }
       toast(isEN() ? "Jump start! That attempt is gone" : "جريت قبل النور! المحاولة دي راحت", 2600);
-      say(Z.falseStart || "بدري! لسه النور ما طفاش. المحاولة دي راحت.", 3200);
+      say(Z.falseStart || "بدري! لسه النور ما طفاش. المحاولة دي راحت.", 3200, "false_start");
       planLights();
       return;
     }
@@ -900,7 +941,8 @@
   /* ---------- stage 2: the flight, dodge and shoot ---------- */
   function beginFlight() {
     setStage("flight");
-    S.progress = 0; S.score = 0; S.hazards.forEach(clearHazard); S.hazards = [];
+    S.rampT = 0;
+    S.progress = 0; S.score = 0; S.rampT = 0; S.hazards.forEach(clearHazard); S.hazards = [];
     S.ship.x = 0; S.ship.y = 0; S.ship.vx = 0; S.ship.vy = 0;
     S.aim.x = 0; S.aim.y = -0.02;
     S.spawnT = 0.6; S.hitT = 0;
@@ -911,7 +953,7 @@
       : "افتح طريقك: اتجنّب الحطام واضرب الأجسام بالليزر";
     toast("الرحلة بدأت — حرّك المركبة وضرب بالليزر", 2400);
     AUD.engine(false); AUD.ambient(true);
-    say(Z.flight || "دلوقتي بينا وبين بينو مسافة. حطّ عينك على الحطام واضرب بالليزر.", 5200);
+    say(Z.flight || "دلوقتي بينا وبين بينو مسافة. حطّ عينك على الحطام واضرب بالليزر.", 5200, "flight_start");
   }
   function clearHazard(h) {
     sceneSpace.remove(h.mesh);
@@ -941,6 +983,18 @@
     camS.add(laser);
   }
 
+  /* ---------- difficulty: everything climbs with the time spent in this chapter ---------- */
+  function ramp() {
+    var t = S.rampT || 0;
+    var f = 1 + Math.min(1.5, Math.max(0, (t - 6) / 40));   /* flat for the first six seconds, then steady */
+    return {
+      t: t,
+      f: f,
+      hazardEvery: Math.max(0.34, (0.95 + Math.random() * 0.55) / f),
+      speed: (1 + 0.55 * Math.min(1, t / 60)),
+      enemyEvery: Math.max(3.2, (11 + Math.random() * 6) / f)
+    };
+  }
   function spawnHazard() {
     var kind = Math.random() < 0.62 ? "rock" : "sat";
     var mesh = W.hazard(kind);
@@ -950,7 +1004,7 @@
     var sc = (kind === "rock" ? 0.55 : 0.42) * (0.7 + Math.random() * 0.8);
     mesh.scale.setScalar(sc);
     sceneSpace.add(mesh);
-    S.hazards.push({ mesh: mesh, kind: kind, vz: 5.2 + Math.random() * 2.6, alive: true, hp: 1 });
+    S.hazards.push({ mesh: mesh, kind: kind, vz: (4.6 + Math.random() * 2.2) * ramp().speed, alive: true, hp: 1 });
   }
 
   function spawnEnemy() {
@@ -962,7 +1016,7 @@
     S.enemies.push({ mesh: m, hp: 2, state: "approach", t: 0, baseX: m.position.x, cool: 0, hitFlash: 0 });
     zenoAct("think");
     toast("مركبة غريبة! هتضرب", 1600);
-    say(Z.enemy || "مركبة غريبة جاية عليك! اضربها قبل ما تضربك.", 3200);
+    say(Z.enemy || "مركبة غريبة جاية عليك! اضربها قبل ما تضربك.", 3200, "enemy_spawn");
     AUD.tick(520, 0.1, 0.12);
   }
   function enemyBullet(from) {
@@ -1143,7 +1197,7 @@
 
   function updateEnemies(dt) {
     S.enemyT -= dt;
-    if (S.enemyT <= 0 && S.enemies.length < 2 && S.progress < 96) { spawnEnemy(); S.enemyT = 11 + Math.random() * 6; }
+    if (S.enemyT <= 0 && S.enemies.length < Math.max(2, Math.round(1 + ramp().f)) && S.progress < 96) { spawnEnemy(); S.enemyT = ramp().enemyEvery; }
     for (var i = S.enemies.length - 1; i >= 0; i--) {
       var e = S.enemies[i], m = e.mesh;
       e.t += dt;
@@ -1207,7 +1261,7 @@
       S.oxygen = Math.min(100, S.oxygen + 8);
       AUD.grab();
       toast(isEN() ? "Zeno opened the reserve" : "زينو فتح الاحتياطي", 1600);
-      say(isEN() ? "Oxygen low - I opened the reserve, 8% back." : "الأكسجين قل — فتحتلك الاحتياطي، رجعتلك 8%.", 3400);
+      say(isEN() ? "Oxygen low - I opened the reserve, 8% back." : "الأكسجين قل — فتحتلك الاحتياطي، رجعتلك 8%.", 3400, "oxygen_reserve");
     }
     /* 2. a hazard he cannot see: an arrow on the side it is really on */
     if (ZFX.warnT > 2.2) {
@@ -1221,7 +1275,7 @@
           edgeWarn(right ? "right" : "left", 1500);
           AUD.tick(760, 0.1, 0.12);
           say(right ? (isEN() ? "Watch it - something coming from your right." : "خد بالك — حاجة جاية من يمينك.")
-                    : (isEN() ? "Watch it - something coming from your left." : "خد بالك — حاجة جاية من شمالك."), 2600);
+                    : (isEN() ? "Watch it - something coming from your left." : "خد بالك — حاجة جاية من شمالك."), 2600, right ? "hazard_right" : "hazard_left");
           break;
         }
       }
@@ -1233,7 +1287,7 @@
         if (en.state === "aim" && en.t > 0.55 && !en.warnedShot) {
           en.warnedShot = true; en.t = 0; ZFX.delayT = 0;
           AUD.tick(680, 0.09, 0.1);
-          say(isEN() ? "It is aiming - I slowed it, fire now!" : "بيصوّب عليك — أخّرته، اضرب دلوقتي!", 2400);
+          say(isEN() ? "It is aiming - I slowed it, fire now!" : "بيصوّب عليك — أخّرته، اضرب دلوقتي!", 2400, "enemy_aiming");
           break;
         }
       }
@@ -1248,7 +1302,7 @@
           S.marked = { obj: e2.mesh, enemy: e2 };
           if (el.mark) el.mark.classList.add("on");
           AUD.tick(1180, 0.06, 0.1);
-          say(isEN() ? "One is off screen - I put the lock on it." : "فيه واحد بره الشاشة — قفلتلك عليه.", 2600);
+          say(isEN() ? "One is off screen - I put the lock on it." : "فيه واحد بره الشاشة — قفلتلك عليه.", 2600, "enemy_offscreen");
           break;
         }
       }
@@ -1257,6 +1311,7 @@
 
   function updateFlight(dt) {
     zenoEffects(dt);
+    S.rampT = (S.rampT || 0) + dt;
     ensureAim();
     var speed = 1.15;
     S.ship.vx += (input.right - input.left) * dt * 3.2;
@@ -1294,7 +1349,7 @@
         var hz = S.hazards[dz];
         if (hz.alive && hz.mesh.position.z > 1.2) {
           ZFX.dodgeT = 0;
-          say(isEN() ? "Nice dodge." : "عدّت من جنبك.", 1600);
+          say(isEN() ? "Nice dodge." : "عدّت من جنبك.", 1600, "dodge");
           break;
         }
       }
@@ -1302,7 +1357,7 @@
     if (AUD.thrust) AUD.thrust(Math.min(1, Math.abs(input.left - input.right) + Math.abs(input.up - input.down)));
     /* hazards */
     S.spawnT -= dt;
-    if (S.spawnT <= 0 && S.progress < 96) { spawnHazard(); S.spawnT = 0.85 + Math.random() * 0.7; }
+    if (S.spawnT <= 0 && S.progress < 96) { spawnHazard(); S.spawnT = ramp().hazardEvery; }
     for (var i = S.hazards.length - 1; i >= 0; i--) {
       var h = S.hazards[i];
       if (!h.alive) continue;
@@ -1345,9 +1400,9 @@
     S.oxygen = Math.max(0, S.oxygen - (base || 10));
     S.hitT = clock;
     AUD.impact();
-    if (S.leak >= 3) { zenoAct("cry"); say("تسريب كبير! الأكسجين بينزل بسرعة.", 3200); }
-    else if (S.leak === 2) { zenoAct("knocked"); say("خبطة تانية! التسريب زاد.", 2800); }
-    else { zenoAct("knocked"); say("خبطة! بدأ تسريب في الأكسجين.", 2800); }
+    if (S.leak >= 3) { zenoAct("cry"); say("تسريب كبير! الأكسجين بينزل بسرعة.", 3200, "hit_3"); }
+    else if (S.leak === 2) { zenoAct("knocked"); say("خبطة تانية! التسريب زاد.", 2800, "hit_2"); }
+    else { zenoAct("knocked"); say("خبطة! بدأ تسريب في الأكسجين.", 2800, "hit_1"); }
     toast("خبطة! تسريب " + S.leak + "/3", 1300);
   }
   function oxygenTick(dt) {
@@ -1359,9 +1414,9 @@
     var lvl = S.oxygen > OXY_WARN[0] ? 0 : (S.oxygen > OXY_WARN[1] ? 1 : (S.oxygen > OXY_WARN[2] ? 2 : 3));
     if (lvl !== S.stageWarn) {
       S.stageWarn = lvl;
-      if (lvl === 1) { AUD.tick(660, 0.12, 0.12); say("الأكسجين بدأ يخلص. خد بالك.", 3000); zenoAct("think"); }
-      if (lvl === 2) { AUD.tick(440, 0.2, 0.16); say("الأكسجين أقل من النص! اتجنّب أي خبطة.", 3200); zenoAct("knocked"); }
-      if (lvl === 3) { AUD.tick(300, 0.3, 0.2); say("خلصنا! أي خبطة كمان ونفرقع.", 3200); zenoAct("cry"); }
+      if (lvl === 1) { AUD.tick(660, 0.12, 0.12); say("الأكسجين بدأ يخلص. خد بالك.", 3000, "oxygen_65"); zenoAct("think"); }
+      if (lvl === 2) { AUD.tick(440, 0.2, 0.16); say("الأكسجين أقل من النص! اتجنّب أي خبطة.", 3200, "oxygen_40"); zenoAct("knocked"); }
+      if (lvl === 3) { AUD.tick(300, 0.3, 0.2); say("خلصنا! أي خبطة كمان ونفرقع.", 3200, "oxygen_20"); zenoAct("cry"); }
     }
     if (el.hullBar) el.hullBar.style.background = S.oxygen > 55 ? "" : (S.oxygen > 25 ? "linear-gradient(90deg,#ffb347,#ff7a45)" : "linear-gradient(90deg,#ff4d4d,#ff8080)");
     cockpitDim(lvl);
@@ -1560,10 +1615,10 @@
         breakApart(en.mesh, { pieces: 14, scale: 1.5, color: 0x8c3f4c, flashColor: 0xffb060 });
         removeEnemy(en); S.kills++; S.score += 25;
         toast("أسقطت مركبة معادية!", 1200);
-        say(Z.kill || "أسقطتها! المركبة دي كانت جاية تضربنا.", 2600);
+        say(Z.kill || "أسقطتها! المركبة دي كانت جاية تضربنا.", 2600, "enemy_kill");
       } else {
         toast("ضربة! المركبة اتخضّت", 900);
-        say(Z.enemyHit || "ضربتها! بس لسه فيها.", 2200);
+        say(Z.enemyHit || "ضربتها! بس لسه فيها.", 2200, "enemy_hit");
       }
       return;
     }
@@ -1576,7 +1631,7 @@
       var idx = S.hazards.indexOf(hit); if (idx >= 0) S.hazards.splice(idx, 1);
       zenoAct("laugh");
       toast(hit.kind === "rock" ? "الجسم اتفتّت!" : "القمر الصناعي اتفرقع!", 900);
-      say(hit.kind === "rock" ? (Z.hitRock || "جسم صغير اتفتّت. الأجسام دي بقايا من أول تكوّن المجموعة الشمسية.") : (Z.hitSat || "قمر صناعي. الحطام المداري بيلف الأرض بسرعة 7-8 كم/ث."), 4200);
+      say(hit.kind === "rock" ? (Z.hitRock || "جسم صغير اتفتّت. الأجسام دي بقايا من أول تكوّن المجموعة الشمسية.") : (Z.hitSat || "قمر صناعي. الحطام المداري بيلف الأرض بسرعة 7-8 كم/ث."), 4200, hit.kind === "rock" ? "hit_rock" : "hit_sat");
       return;
     }
     sparkAt(to, false);
@@ -1611,7 +1666,7 @@
       : "قرّب المركبة من موقع " + SITE + "، نزّل الذراع واسحب العينة";
     toast("وصلت " + NAME + " — ظبّط المركبة على الموقع", 2400);
     AUD.engine(false);
-    zenoAct("think"); say(Z.arrive || ("وصلنا " + NAME + ". ظبّط المركبة على موقع " + SITE + " ونزّل الذراع."), 5200);
+    zenoAct("think"); say(Z.arrive || ("وصلنا " + NAME + ". ظبّط المركبة على موقع " + SITE + " ونزّل الذراع."), 5200, "arrive");
     if (el.stageTag) el.stageTag.textContent = TR("game.stageTag", "المرحلة") + " 3";
   }
   var sampleMesh = null;
@@ -1669,14 +1724,14 @@
     /* is the site under the window centre? */
     var sp = siteScreen();
     var dx = Math.abs(sp.x), dy = Math.abs(sp.y);
-    S.aligned = dx < 0.2 && dy < 0.2;
+    S.aligned = dx < 0.3 && dy < 0.3;
     if (S.aligned !== S.wasAligned) {
       S.wasAligned = S.aligned;
       if (el.align) { el.align.textContent = S.aligned ? "الموقع تحت المركبة ✓" : "حرّك المركبة لحد ما الموقع يبقى في النص"; el.align.classList.toggle("on", S.aligned); }
       if (S.aligned) { AUD.tick(1040, 0.07, 0.12); zenoAct("nod"); }
     }
     S.reach = S.armPos;
-    var ready = S.aligned && S.armPos > 0.62 && !S.holding;
+    var ready = S.aligned && S.armPos > 0.3 && !S.holding;
     if (arm.userData.glow) arm.userData.glow.material.opacity = ready ? 0.55 + Math.sin(clock * 6) * 0.25 : 0.0;
     if (ready && !S.prompted) { S.prompted = true; toast("دوس «اسحب» عشان تاخد العينة", 1600); AUD.tick(880, 0.08, 0.16); }
     if (!ready) S.prompted = false;
@@ -1684,7 +1739,7 @@
     if (S.holding && S.armPos < 0.22 && !S.stowed) {
       S.stowed = true;
       AUD.confirm(); zenoAct("dance");
-      say(Z.stow || "اتخزنت! العينة دي فيها طين مائي وفوسفات وكربون.", 5000);
+      say(Z.stow || "اتخزنت! العينة دي فيها طين مائي وفوسفات وكربون.", 5000, "stow");
       chapterCard(2, function () { beginLab(); });
     }
     if (el.armBar) el.armBar.style.width = Math.round(S.armPos * 100) + "%";
@@ -1692,26 +1747,34 @@
     if (siteMarker.userData.beam) siteMarker.userData.beam.material.opacity = 0.2 + Math.sin(clock * 2.2) * 0.12;
   }
 
+  /* the grab is one idea: site under the ship, arm down, press. The timing window
+     only decides the bonus. A miss costs nothing, so he can always try again. */
   function grab() {
     if (S.stage !== "approach" || S.holding || S.stowed) return;
     var sp = siteScreen();
-    var inBand = S.armPos >= 0.6 && S.armPos <= 0.8;
-    if (Math.abs(sp.x) < 0.2 && Math.abs(sp.y) < 0.2 && inBand && S.windowOpen) {
+    var centred = Math.abs(sp.x) < 0.3 && Math.abs(sp.y) < 0.3;
+    var lowered = S.armPos > 0.3;
+    if (centred && lowered) {
       S.holding = true;
       sampleMesh = ensureSample();
       arm.userData.head.add(sampleMesh);
       sampleMesh.position.set(0, -0.09, 0);
-      S.score += 40; AUD.grab(); zenoAct("cheer");
-      toast("العينة في الذراع — ارفع الذراع عشان تخزّنها", 2200);
-      say(Z.grab || "إيدك على العينة! ارفع الذراع لفوق عشان نخزّنها.", 3800);
-    } else {
-      S.hull = Math.max(0, S.hull - 10);
-      AUD.impact(); zenoAct("knocked");
-      var why = !inBand ? "الذراع مش في المنطقة الخضرا — خسرنا محاولة" : (!S.windowOpen ? "فاتت النافذة — خسرنا محاولة" : "الموقع مش تحت المركبة — خسرنا محاولة");
-      toast(why, 1700);
-      say("خبطة! " + why, 3000);
-      if (S.hull <= 0) endMission(false, "الهيكل اتضرر قبل ما ناخد العينة");
+      var bonus = !!S.windowOpen;
+      S.score += bonus ? 60 : 35;
+      AUD.grab(); zenoAct("cheer");
+      toast(bonus
+        ? (isEN() ? "Perfect grab - inside the window" : "عينة مثالية! جوه النافذة")
+        : (isEN() ? "Sample in the arm - raise it to stow" : "العينة في الذراع — ارفع الذراع عشان تخزّنها"), 2200);
+      say(Z.grab || "إيدك على العينة! ارفع الذراع لفوق عشان نخزّنها.", 3800, "grab");
+      return;
     }
+    /* a miss costs nothing: one short line that says what to fix */
+    AUD.tick(420, 0.1, 0.08); zenoAct("think");
+    var why = !centred
+      ? (isEN() ? "Move until the site sits in the middle" : "حرّك لحد ما الموقع يبقى في النص")
+      : (isEN() ? "Lower the arm first, then grab" : "نزّل الذراع الأول وبعدين اسحب");
+    toast(why, 1600);
+    say(why, 2000);
   }
   function throwSample() {
     if (S.stage !== "approach") return;
@@ -1731,7 +1794,7 @@
       sampleMesh = null;
     }
     toast("رميت العينة في الفضا! ارجع جيب واحدة تانية", 1800);
-    say(Z.throwLine || "رميتها! العينة دي مادة عمرها 4.5 مليار سنة.", 3800);
+    say(Z.throwLine || "رميتها! العينة دي مادة عمرها 4.5 مليار سنة.", 3800, "throw");
   }
 
   /* ---------- chapter 3: the lab ---------- */
@@ -1762,7 +1825,7 @@
     paintLab();
     AUD.ambient(true);
     zenoAct("think");
-    say(Z.lab || "وصلنا المعمل. دوس على جهاز تحليل عشان تعرف إيه اللي جوه العينة.", 4200);
+    say(Z.lab || "وصلنا المعمل. دوس على جهاز تحليل عشان تعرف إيه اللي جوه العينة.", 4200, "lab");
   }
   function paintLab() {
     if (!el.labPanel) return;
@@ -1913,6 +1976,7 @@
     S.submittedThisRun = false;
     S.launchQ = 0; S.launchMissed = false; S.ignited = false; S.lastStep = -1;
     resetZfx();
+    S.rampT = 0;
     S.reaction = null; S.lightsOut = false; S.lights = 0; S.lightT = 0; S.windowCue = false;
     if (el.lights) { for (var lz = 0; lz < el.lights.children.length; lz++) el.lights.children[lz].classList.remove("on"); }
     if (el.timer) el.timer.textContent = "";
@@ -1926,7 +1990,7 @@
     cockpitDim(0);
     setStage("launch");
     toast("محاولة " + S.attempt + " من " + S.attempts, 1600);
-    zenoAct("wave"); say(Z.hello || "يلا نجرب تاني. ركّز على النافذة الخضرا.", 3200);
+    zenoAct("wave"); say(Z.hello || "يلا نجرب تاني. ركّز على النور وجرّب تاني.", 3200, "retry");
   }
   if (el.nameInput) {
     el.nameInput.addEventListener("change", function () {
@@ -1968,9 +2032,9 @@
         marked: !!S.marked, markedAlive: markedAlive(), launchScore: S.launchScore, runScore: runScore(), best: (function(){try{return localStorage.getItem('sb.game.best');}catch(e){return null;}})()
       };
     },
-    setStage: setStage, start: startMission, grab: grab, throwSample: throwSample,
+    ramp: ramp, voice: function () { return { cur: CLIPS.cur ? CLIPS.cur.src.split("/").pop() : null, playing: CLIPS.cur ? !CLIPS.cur.paused : false, t: CLIPS.cur ? +CLIPS.cur.currentTime.toFixed(2) : 0, cached: Object.keys(CLIPS.cache).length, failed: Object.keys(CLIPS.failed) }; }, say: say, setStage: setStage, start: startMission, grab: grab, throwSample: throwSample,
     takeHit: takeHit, restart: restartMission, runScore: runScore, markAt: markAt, clearMark: clearMark,
-    beginLab: function () { beginLab(); }, chapterCard: chapterCard, beginFlight: beginFlight, beginApproach: beginApproach, spawnEnemy: spawnEnemy, spawnHazard: spawnHazard, updateLock: updateLock,
+    beginLab: function () { beginLab(); }, chapterCard: chapterCard, removeEnemy: removeEnemy, clearHazard: clearHazard, beginFlight: beginFlight, beginApproach: beginApproach, spawnEnemy: spawnEnemy, spawnHazard: spawnHazard, updateLock: updateLock,
     paintChapter: paintChapter, loadZ: loadZ, z: function () { return Z; }, ep: function () { return EP; }, isEN: isEN,
     labPads: function () {
       var out = [], r = canvas.getBoundingClientRect();

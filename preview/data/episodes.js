@@ -204,7 +204,9 @@ window.SB_DATA = {
             stow: "Stowed! This sample holds water-bearing clay, phosphate and carbon.",
             enemy: "An alien ship is coming at you! Hit it before it hits you.",
             enemyHit: "You hit it, but it is still flying.",
-            kill: "You took it down. That one was coming for us."
+            kill: "You took it down. That one was coming for us.",
+            falseStart: "Too early! The lights were still on. That attempt is gone.",
+            launchMiss: "No reaction. Watch the lights and try again."
           }
         }
       },
@@ -218,18 +220,23 @@ window.SB_DATA = {
         site: "Nightingale",
         objective: "انطلق في الوقت المناسب، افتح طريقك في الفضا، وارجع بعينة من بينو",
         zeno: {
-          hello: "أنا زينو. أول حاجة عد تنازلي: دوس انطلاق في الوقت المناسب.",
+          hello: "أنا زينو. أول حاجة: تلات أنوار واحدة ورا التانية — دوس أول ما النور يطفي.",
           window: "دلوقتي! دوس انطلاق",
           launchPerfect: "إطلاق مثالي! كده معانا وقود كفاية للرحلة.",
-          launchEarly: "بدري شوية… المحركات اتأخرت وخسرنا وقود.",
-          launchLate: "فاتت النافذة، طلعنا بس بوقود أقل.",
+          launchEarly: "إطلاق كويس. الوقود كفاية، وتقدر تبقى أسرع من كده.",
+          launchLate: "اتأخرت شوية… المحركات حرقت وقود زيادة.",
           flight: "الطريق لبينو طويل. اضرب الحطام قبل ما يوصلك.",
           hitRock: "جسم صغير — بقايا من أول تكوّن المجموعة الشمسية.",
           hitSat: "قمر صناعي. الحطام المداري بيلف الأرض بسرعة ~7.8 كم/ث.",
           arrive: "وصلنا بينو. ظبّط المركبة على Nightingale ونزّل الذراع.",
           grab: "العينة في إيدك! ارفع الذراع عشان نخزّنها.",
           throwLine: "رميتها! المادة دي عمرها 4.5 مليار سنة.",
-          stow: "اتخزنت! العينة فيها طين مائي وفوسفات وكربون."
+          stow: "اتخزنت! العينة فيها طين مائي وفوسفات وكربون.",
+          enemy: "مركبة غريبة جاية عليك! اضربها قبل ما تضربك.",
+          enemyHit: "ضربتها! بس لسه فيها.",
+          kill: "أسقطتها! المركبة دي كانت جاية تضربنا.",
+          falseStart: "بدري! لسه النور ما طفاش. المحاولة دي راحت.",
+          launchMiss: "مفيش رد. ركّز على النور وجرّب تاني."
         },
         facts: [
           "بينو كويكب عرضه نص كيلومتر، ودورته حول نفسه 4.3 ساعة.",
@@ -248,7 +255,7 @@ window.SB_DATA = {
       categoryLabel: "الطب والأحياء",
       title: "الحلقة القادمة",
       short: "قيد الإنتاج. نفس الفكرة: فيلم قصير، وبعده تجربة تفاعلية تفتحها بنفسك.",
-      cover: "assets/covers/soon-02.svg?v=5990f7c1",
+      cover: "assets/covers/soon-02.svg?v=90d81957",
       duration: "—",
       published: "قريبًا"
     },
@@ -260,7 +267,7 @@ window.SB_DATA = {
       categoryLabel: "التكنولوجيا والذكاء الاصطناعي",
       title: "الحلقة القادمة",
       short: "قيد الإنتاج. نفس الفكرة: فيلم قصير، وبعده تجربة تفاعلية تفتحها بنفسك.",
-      cover: "assets/covers/soon-03.svg?v=5990f7c1",
+      cover: "assets/covers/soon-03.svg?v=90d81957",
       duration: "—",
       published: "قريبًا"
     },
@@ -272,7 +279,7 @@ window.SB_DATA = {
       categoryLabel: "التاريخ والحضارات",
       title: "الحلقة القادمة",
       short: "قيد الإنتاج. نفس الفكرة: فيلم قصير، وبعده تجربة تفاعلية تفتحها بنفسك.",
-      cover: "assets/covers/soon-04.svg?v=5990f7c1",
+      cover: "assets/covers/soon-04.svg?v=90d81957",
       duration: "—",
       published: "قريبًا"
     }

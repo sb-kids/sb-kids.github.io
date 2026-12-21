@@ -244,6 +244,11 @@ window.SB_I18N = {
       boardTitle: "Leaderboard", boardEyebrow: "The challenge", yourName: "Your name", boardUnit: "Reaction time (ms)",
       rChapter: "Chapter score", continue: "Continue", rReaction: "Reaction time",
       msg: {
+        "جريت قبل النور — خلصت المحاولات": "Jump start - out of attempts",
+        "مفيش رد خالص — خلصت المحاولات": "No reaction - out of attempts",
+        "اتأخرت شوية… المحركات حرقت وقود زيادة.": "A bit slow… the engines burned extra fuel.",
+        "إطلاق كويس. الوقود كفاية، وتقدر تبقى أسرع من كده.": "Good launch. Enough fuel, and you can be faster.",
+        "الأكسجين قل — فتحتلك الاحتياطي، رجعتلك 8%.": "Oxygen low - I opened the reserve, 8% back.",
         "الأكسجين خلص والمركبة انفجرت": "Oxygen ran out and the ship exploded",
         "الهيكل اتضرر قبل ما ناخد العينة": "The hull failed before we got the sample",
         "العينة اتخزنت في الكبسولة": "Sample stowed in the capsule",
