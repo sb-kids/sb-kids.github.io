@@ -48,6 +48,7 @@
     settings: $("#g-settings"), setSound: $("#g-set-sound"), setQuality: $("#g-set-quality"),
     setFull: $("#g-set-full"), setLang: $("#g-set-lang"), closeSettings: $("#g-close-settings"),
     audio: $("#g-audio"), full: $("#g-full"), armZone: $("#g-armzone"), startAudio: $("#g-start-audio"), nameInput: $("#g-name"),
+    bombs: $("#g-bombs"), laserLvl: $("#g-laserlvl"), shield: $("#g-shieldt"), bombBtn: $("#g-bomb"),
     loadPct: $("#g-loadpct"), loadNote: $("#g-loadnote"), build: $("#g-build"), startNote: $("#g-start-audio")
   };
 
@@ -92,6 +93,7 @@
   sceneSpace.fog = null;
   var camS = new THREE.PerspectiveCamera(55, 1, 0.05, 900);
   camS.position.set(0, 0, 0);
+  sceneSpace.add(camS);   /* camera children (reticle, bolts, sparks) only render if the camera is in the graph */
   sceneSpace.add(new THREE.AmbientLight(0x14202c, 0.55));
   var hemi = new THREE.HemisphereLight(0x14283c, 0x000000, 0.14); sceneSpace.add(hemi);
   var sunS = new THREE.DirectionalLight(0xfff4e2, 3.1); sunS.position.set(-1.1, 0.55, -0.4).normalize().multiplyScalar(60); sceneSpace.add(sunS);
@@ -161,6 +163,7 @@
     stage: "load", t: 0, fuel: 100, hull: 100, progress: 0, score: 0,
     oxygen: 100, leak: 0, stageWarn: 0, attempts: 3, attempt: 1, exploding: 0,
     launchScore: 0, hits: 0, kills: 0, samples: 0, enemies: [], bullets: [], enemyT: 8,
+    fx: [], pickups: [], pickT: 4, bombs: 0, laserLvl: 0, shield: 0,
     ship: { x: 0, y: 0, vx: 0, vy: 0 },
     armPos: 0, armDir: 0, holding: false, stowed: false,
     aim: { x: 0, y: -0.05 },
@@ -190,10 +193,11 @@
     zLast = text;
     if (zText) zText.textContent = text;
     if (zEl) zEl.classList.add("show");
+    if (body) body.classList.add("zeno-talking");
     AUD.blip();
     if (ZENO) ZENO.speak(text);
     clearTimeout(zTimer);
-    zTimer = setTimeout(function () { if (zEl) zEl.classList.remove("show"); zLast = ""; }, ms || 4200);
+    zTimer = setTimeout(function () { if (zEl) zEl.classList.remove("show"); if (body) body.classList.remove("zeno-talking"); zLast = ""; }, ms || 4200);
   }
   var keys = {};
   var input = { up: 0, down: 0, left: 0, right: 0, fire: 0 };
@@ -248,14 +252,20 @@
   /* ---------- audio: unlocked by the first touch anywhere, state always visible ---------- */
   var audioLive = false;
   function paintAudio() {
-    var st = AUD.ctx ? AUD.ctx.state : "none";
-    audioLive = st === "running";
+    var A = window.SB_AUDIO || {};
+    var st = A.ctx ? A.ctx.state : "none";
+    var gain = A.master ? A.master.gain.value : 0;
+    /* "on" means the player can actually hear it: running, unmuted, and a gain that is not zero */
+    audioLive = st === "running" && !A.muted && gain > 0.01;
     if (el.audio) { el.audio.textContent = audioLive ? TR("game.soundLive", "الصوت شغال") : TR("game.soundTap", "دوس لتشغيل الصوت"); el.audio.classList.toggle("live", audioLive); }
     if (el.startAudio) el.startAudio.textContent = audioLive ? TR("game.soundLive", "الصوت شغال") : TR("game.audioNote", "الصوت هيتشغل أول ما تدوس ابدأ");
   }
   function unlockAudio() {
+    /* resume inside the gesture itself: Android Chrome will not start a context
+       that was resumed after an await */
     try { AUD.init(); } catch (e) {}
     try { if (AUD.ctx && AUD.ctx.state === "suspended") AUD.ctx.resume(); } catch (e) {}
+    try { if (window.SB_AUDIO && window.SB_AUDIO.muted) { window.SB_AUDIO.setMuted(false); SET.sound = true; saveSet(); } } catch (e) {}
     setTimeout(paintAudio, 60); setTimeout(paintAudio, 400);
     paintAudio();
   }
@@ -351,6 +361,7 @@
     node.addEventListener("click", function (e) { if (!window.PointerEvent) fn(); });
   }
   bindTap(fireBtn, function () { act("grab"); });
+  bindTap($("#g-bomb"), function () { useBomb(); });
   bindTap(throwBtn, function () { act("throw"); });
   window.addEventListener("keydown", function (e) {
     if (e.key === "ArrowUp" || e.key === "w") input.up = 1;
@@ -585,7 +596,9 @@
     if (missionStarted) return;
     missionStarted = true;
     unlockAudio();
+    try { AUD.hello(); } catch (e) {}
     setTimeout(unlockAudio, 120);
+    setTimeout(function () { try { AUD.ambient(true); } catch (e) {} paintAudio(); }, 200);
     if (el.start) el.start.classList.add("gone");
     if (el.settings) el.settings.classList.remove("on");
     if (S.running) return;
@@ -772,8 +785,16 @@
   function ensureAim() {
     if (reticle) return;
     reticle = new THREE.Group();
-    var ring = new THREE.Mesh(new THREE.RingGeometry(0.055, 0.068, 40), new THREE.MeshBasicMaterial({ color: 0x4be3d3, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthTest: false }));
-    var dot = new THREE.Mesh(new THREE.CircleGeometry(0.008, 12), new THREE.MeshBasicMaterial({ color: 0xffe6a8, depthTest: false }));
+    var ring = new THREE.Mesh(new THREE.RingGeometry(0.075, 0.095, 44), new THREE.MeshBasicMaterial({ color: 0x4be3d3, transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthTest: false }));
+    var dot = new THREE.Mesh(new THREE.CircleGeometry(0.014, 14), new THREE.MeshBasicMaterial({ color: 0xffe6a8, depthTest: false }));
+    for (var tk = 0; tk < 4; tk++) {
+      var tick = new THREE.Mesh(new THREE.PlaneGeometry(0.02, 0.05), new THREE.MeshBasicMaterial({ color: 0x9ff2ff, transparent: true, opacity: 0.9, depthTest: false, side: THREE.DoubleSide }));
+      var ang2 = tk * Math.PI / 2;
+      tick.position.set(Math.cos(ang2) * 0.13, Math.sin(ang2) * 0.13, 0);
+      tick.rotation.z = ang2 + Math.PI / 2;
+      reticle.add(tick);
+    }
+    reticle.userData.ring = ring;
     reticle.add(ring); reticle.add(dot);
     reticle.position.set(0, 0, -1.2);
     reticle.renderOrder = 10;
@@ -800,7 +821,7 @@
     var m = W.enemy();
     var side = Math.random() < 0.78 ? 1 : -1;   /* Zeno sits on the left: keep the sky over there readable */
     m.position.set(side * (1.6 + Math.random() * 1.2), (Math.random() - 0.5) * 1.2, -30 - Math.random() * 4);
-    m.scale.setScalar(2.1);
+    m.scale.setScalar(2.4);
     sceneSpace.add(m);
     S.enemies.push({ mesh: m, hp: 2, state: "approach", t: 0, baseX: m.position.x, cool: 0, hitFlash: 0 });
     zenoAct("think");
@@ -819,6 +840,69 @@
     sceneSpace.remove(e.mesh);
     var i = S.enemies.indexOf(e); if (i >= 0) S.enemies.splice(i, 1);
   }
+  /* ---------- pickups: fly into them, they show up in the HUD, the bomb has a button ---------- */
+  function spawnPickup() {
+    var r = Math.random();
+    var kind = r < 0.3 ? "bomb" : (r < 0.55 ? "laser" : (r < 0.82 ? "oxygen" : "shield"));
+    var m = W.pickup(kind);
+    m.position.set((Math.random() - 0.5) * 2.6, (Math.random() - 0.5) * 1.1, -28 - Math.random() * 6);
+    m.scale.setScalar(1.4);
+    sceneSpace.add(m);
+    S.pickups.push({ mesh: m, kind: kind, vz: 4.4 + Math.random() * 1.6 });
+  }
+  function collectPickup(p) {
+    if (p.kind === "bomb") { S.bombs = Math.min(3, S.bombs + 1); toast("قنبلة! عندك " + S.bombs, 1200); }
+    else if (p.kind === "laser") { S.laserLvl = Math.min(3, S.laserLvl + 1); toast("ليزر أقوى — مستوى " + (S.laserLvl + 1), 1200); }
+    else if (p.kind === "oxygen") { S.oxygen = Math.min(100, S.oxygen + 25); toast("أكسجين +25", 1100); }
+    else { S.shield = 8; toast("درع 8 ثواني", 1200); }
+    AUD.confirm(); zenoAct("cheer");
+    sceneSpace.remove(p.mesh);
+    var i = S.pickups.indexOf(p); if (i >= 0) S.pickups.splice(i, 1);
+    paintItems();
+  }
+  function paintItems() {
+    if (el.bombs) el.bombs.textContent = S.bombs;
+    if (el.laserLvl) el.laserLvl.textContent = "L" + (S.laserLvl + 1);
+    if (el.shield) el.shield.textContent = S.shield > 0 ? Math.ceil(S.shield) + "ث" : "—";
+    if (el.bombBtn) { el.bombBtn.textContent = (isEN() ? "Bomb " : "قنبلة ") + S.bombs; el.bombBtn.classList.toggle("is-off", S.bombs <= 0); }
+  }
+  function useBomb() {
+    if (S.stage !== "flight" || S.bombs <= 0) return;
+    S.bombs--;
+    paintItems();
+    AUD.boom();
+    for (var i = S.enemies.length - 1; i >= 0; i--) {
+      var e = S.enemies[i];
+      var v = e.mesh.position.clone().project(camS);
+      sparkAt(new THREE.Vector3(v.x, v.y, -1.2), true);
+      removeEnemy(e); S.kills++; S.score += 20;
+    }
+    for (var h = S.hazards.length - 1; h >= 0; h--) {
+      var hz = S.hazards[h];
+      if (hz.mesh.position.z > -18) { hz.alive = false; clearHazard(hz); S.hazards.splice(h, 1); S.score += 5; }
+    }
+    S.shield = Math.max(S.shield, 1.5);
+    toast("قنبلة! الطريق اتفتح", 1500);
+    zenoAct("cheer");
+  }
+  function updatePickups(dt) {
+    S.pickT -= dt;
+    if (S.pickT <= 0 && S.pickups.length < 3) { spawnPickup(); S.pickT = 4.5 + Math.random() * 2.5; }
+    if (S.shield > 0) S.shield = Math.max(0, S.shield - dt);
+    for (var i = S.pickups.length - 1; i >= 0; i--) {
+      var p = S.pickups[i];
+      p.mesh.position.z += p.vz * dt;
+      p.mesh.rotation.y += dt * 1.6;
+      p.mesh.rotation.z += dt * 0.8;
+      if (p.mesh.userData.halo) p.mesh.userData.halo.material.opacity = 0.35 + Math.sin(clock * 5 + p.mesh.position.x) * 0.18;
+      var dx = Math.abs(p.mesh.position.x - S.ship.x * 6.2);
+      var dy = Math.abs(p.mesh.position.y - S.ship.y * 3.6);
+      if (p.mesh.position.z > -3.4 && dx < 1.1 && dy < 0.9) { collectPickup(p); continue; }
+      if (p.mesh.position.z > 2.5) { sceneSpace.remove(p.mesh); S.pickups.splice(i, 1); }
+    }
+    paintItems();
+  }
+
   function updateEnemies(dt) {
     S.enemyT -= dt;
     if (S.enemyT <= 0 && S.enemies.length < 2 && S.progress < 96) { spawnEnemy(); S.enemyT = 11 + Math.random() * 6; }
@@ -889,6 +973,12 @@
     S.aim.x = Math.max(-1.1, Math.min(1.1, S.aim.x));
     S.aim.y = Math.max(-0.55, Math.min(0.55, S.aim.y));
     reticle.position.set(S.aim.x, S.aim.y - 0.05, -1.2);
+    /* lock indicator: an enemy under the reticle */
+    S.lockOn = false;
+    for (var li = 0; li < S.enemies.length; li++) {
+      var lv = S.enemies[li].mesh.position.clone().project(camS);
+      if (Math.abs(lv.x - S.aim.x * 0.92) < 0.16 && Math.abs(lv.y - (S.aim.y - 0.05) * 0.92) < 0.16) { S.lockOn = true; break; }
+    }
     /* fire */
     if (input.fire && clock - (S.lastShot || 0) > 0.2) { S.lastShot = clock; shoot(); AUD.laser(); }
     if (AUD.thrust) AUD.thrust(Math.min(1, Math.abs(input.left - input.right) + Math.abs(input.up - input.down)));
@@ -912,6 +1002,8 @@
       } else if (h.mesh.position.z > 2) { h.alive = false; clearHazard(h); S.hazards.splice(i, 1); }
     }
     updateEnemies(dt);
+    updatePickups(dt);
+    updateFx(dt);
     if (laser) laser.material.opacity = Math.max(0, laser.material.opacity - dt * 6);
     if (S.progress >= 100) beginApproach();
   }
@@ -919,6 +1011,13 @@
   /* damage is a leak, not a number: every hit makes the next one worse */
   var OXY_WARN = [70, 42, 20];
   function takeHit(base) {
+    if (S.shield > 0) {
+      S.shield = 0; paintItems();
+      AUD.tick(1200, 0.12, 0.18);
+      toast("الدرع صدّها!", 1200);
+      zenoAct("nod");
+      return;
+    }
     S.hits++;
     S.leak = Math.min(3, S.leak + 1);
     S.oxygen = Math.max(0, S.oxygen - (base || 10));
@@ -992,6 +1091,56 @@
     catch (e) { console.error('endMission failed: ' + e.message); }
   }
 
+  /* ---------- what a shot looks like: bolt out, flash at the muzzle, spark where it lands ---------- */
+  var boltMat = new THREE.MeshBasicMaterial({ color: 0x9ff2ff });
+  function muzzleFlash(from) {
+    var m = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), new THREE.MeshBasicMaterial({ color: 0xd8fbff, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
+    m.position.copy(from); camS.add(m);
+    S.fx.push({ mesh: m, t: 0, dur: 0.12, kind: "flash" });
+  }
+  function boltTo(from, to, gold) {
+    var m = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 10), gold ? new THREE.MeshBasicMaterial({ color: 0xffd27a }) : boltMat);
+    m.position.copy(from); camS.add(m);
+    S.fx.push({ mesh: m, from: from.clone(), to: to.clone(), t: 0, dur: 0.16, kind: "bolt" });
+  }
+  function sparkAt(at, gold) {
+    var n = 10, pos = new Float32Array(n * 3), vel = [];
+    for (var i = 0; i < n; i++) {
+      pos[i * 3] = at.x; pos[i * 3 + 1] = at.y; pos[i * 3 + 2] = at.z;
+      vel.push(new THREE.Vector3((Math.random() - 0.5) * 0.6, (Math.random() - 0.5) * 0.6, (Math.random() - 0.5) * 0.3));
+    }
+    var geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    var pts = new THREE.Points(geo, new THREE.PointsMaterial({ color: gold ? 0xffd27a : 0x9ff2ff, size: 0.02, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false }));
+    camS.add(pts);
+    S.fx.push({ mesh: pts, vel: vel, t: 0, dur: 0.26, kind: "spark" });
+  }
+  function updateFx(dt) {
+    for (var i = S.fx.length - 1; i >= 0; i--) {
+      var f = S.fx[i];
+      f.t += dt;
+      var k = Math.min(1, f.t / f.dur);
+      if (f.kind === "bolt") {
+        f.mesh.position.lerpVectors(f.from, f.to, k);
+        f.mesh.scale.setScalar(1 - k * 0.55);
+      } else if (f.kind === "flash") {
+        f.mesh.material.opacity = 0.9 * (1 - k);
+        f.mesh.scale.setScalar(1 + k * 1.4);
+      } else if (f.kind === "spark") {
+        var a = f.mesh.geometry.attributes.position;
+        for (var j = 0; j < f.vel.length; j++) a.setXYZ(j, a.getX(j) + f.vel[j].x * 0.05, a.getY(j) + f.vel[j].y * 0.05, a.getZ(j) + f.vel[j].z * 0.05);
+        a.needsUpdate = true;
+        f.mesh.material.opacity = 1 - k;
+      }
+      if (f.t >= f.dur) { camS.remove(f.mesh); S.fx.splice(i, 1); }
+    }
+    if (reticle && reticle.userData.ring) {
+      var lock = S.lockOn;
+      reticle.userData.ring.material.color.setHex(lock ? 0xffd27a : 0x4be3d3);
+      reticle.scale.setScalar(lock ? 1.25 : 1);
+    }
+  }
+
   function shoot() {
     ensureAim();
     var a = new THREE.Vector3(S.aim.x, S.aim.y - 0.05, -1.2);
@@ -999,14 +1148,19 @@
     p.setXYZ(0, 0.02, -0.45, -1.5); p.setXYZ(1, a.x, a.y, a.z); p.needsUpdate = true;
     laser.material.opacity = 0.95;
     S.shotCount = (S.shotCount || 0) + 1;
+    var from = new THREE.Vector3(0.02, -0.45, -1.3);
+    var to = new THREE.Vector3(S.aim.x, S.aim.y - 0.05, -1.2);
+    muzzleFlash(from);
+    boltTo(from, to, false);
     /* an enemy first: it is the thing that shoots back */
     for (var ei = S.enemies.length - 1; ei >= 0; ei--) {
       var en = S.enemies[ei];
       var ev = en.mesh.position.clone().project(camS);
       var ed = Math.hypot(ev.x - a.x * 0.92, (ev.y - a.y * 0.92) * 0.8);
       if (ed < 0.3) {
-        en.hp--; en.hitFlash = 0.22; en.state = "retreat"; en.t = 0;
+        en.hp -= 1 + (S.laserLvl || 0); en.hitFlash = 0.22; en.state = "retreat"; en.t = 0;
         AUD.impact(); zenoAct("cheer");
+        sparkAt(to, true);
         if (en.hp <= 0) {
           removeEnemy(en); S.kills++; S.score += 25; AUD.boom();
           toast("أسقطت مركبة معادية!", 1200);
@@ -1026,6 +1180,7 @@
       var dist = Math.hypot((v.x - a.x * 0.92), (v.y - a.y * 0.92) * 0.8);
       if (dist < best) { best = dist; hit = h; }
     }
+    if (!hit) sparkAt(to, false);
     if (hit) {
       hit.alive = false;
       S.score += hit.kind === "rock" ? 10 : 15;
@@ -1055,6 +1210,8 @@
     S.hazards.forEach(clearHazard); S.hazards = [];
     for (var q2 = S.enemies.length - 1; q2 >= 0; q2--) removeEnemy(S.enemies[q2]);
     for (var q3 = S.bullets.length - 1; q3 >= 0; q3--) { sceneSpace.remove(S.bullets[q3].mesh); S.bullets.splice(q3, 1); }
+    for (var q4 = S.pickups.length - 1; q4 >= 0; q4--) { sceneSpace.remove(S.pickups[q4].mesh); S.pickups.splice(q4, 1); }
+    for (var q5 = S.fx.length - 1; q5 >= 0; q5--) { camS.remove(S.fx[q5].mesh); S.fx.splice(q5, 1); }
     if (reticle) reticle.visible = false;
     if (laser) laser.material.opacity = 0;
     if (el.objective) el.objective.textContent = "قرّب المركبة من موقع " + SITE + "، نزّل الذراع واسحب العينة";
@@ -1254,6 +1411,8 @@
     S.hazards.forEach(clearHazard); S.hazards = [];
     for (var r2 = S.enemies.length - 1; r2 >= 0; r2--) removeEnemy(S.enemies[r2]);
     for (var r3 = S.bullets.length - 1; r3 >= 0; r3--) { sceneSpace.remove(S.bullets[r3].mesh); S.bullets.splice(r3, 1); }
+    for (var r4 = S.pickups.length - 1; r4 >= 0; r4--) { sceneSpace.remove(S.pickups[r4].mesh); S.pickups.splice(r4, 1); }
+    S.bombs = 0; S.laserLvl = 0; S.shield = 0; paintItems();
     S.attempt = nextAttempt || 1;
     S.submittedThisRun = false;
     S.launchQ = 0; S.launchMissed = false; S.ignited = false; S.lastStep = -1;
@@ -1296,7 +1455,8 @@
         fuel: Math.round(S.fuel), progress: Math.round(S.progress), score: S.score,
         fullscreen: !!document.fullscreenElement,
         oxygen: Math.round(S.oxygen), leak: S.leak, attempt: S.attempt, attempts: S.attempts,
-        exploding: !!S.exploding, enemies: S.enemies.length, bullets: S.bullets.length, kills: S.kills, launchScore: S.launchScore, runScore: runScore(), best: (function(){try{return localStorage.getItem('sb.game.best');}catch(e){return null;}})()
+        exploding: !!S.exploding, enemies: S.enemies.length, bullets: S.bullets.length, kills: S.kills,
+        pickups: S.pickups.length, bombs: S.bombs, laserLvl: S.laserLvl, shield: +S.shield.toFixed(1), fx: S.fx.length, launchScore: S.launchScore, runScore: runScore(), best: (function(){try{return localStorage.getItem('sb.game.best');}catch(e){return null;}})()
       };
     },
     setStage: setStage, start: startMission, grab: grab, throwSample: throwSample,

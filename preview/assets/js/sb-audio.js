@@ -34,6 +34,16 @@
     return { o: o, g: g };
   }
 
+  /* the first tap has to make a sound on its own */
+  A.hello = function () {
+    if (!A.ctx || !A.master) return;
+    var t = now();
+    [523.25, 659.25, 783.99].forEach(function (f, i) {
+      var n = osc("sine", f, t + i * 0.07, 0.16);
+      env(n.g, t + i * 0.07, 0.01, 0.14, 0.22);
+    });
+  };
+
   /* short UI tick */
   A.tick = function (freq, dur, vol) {
     if (!A.ctx) return;
@@ -123,9 +133,13 @@
     A.roar.lp.frequency.setTargetAtTime(320 + level * 500, t, 0.1);
   };
   /* quiet bed so space is never silent */
+  /* the running drone is kept on A._amb: A.ambient is this function, so using the
+     same name for the state made the guard `!A.ambient` always false and the
+     ambience never started */
+  A._amb = null;
   A.ambient = function (on) {
     if (!A.ctx) return;
-    if (on && !A.ambient) {
+    if (on && !A._amb) {
       var t = now(), g = A.ctx.createGain(); g.gain.value = 0.0001;
       g.connect(A.master);
       var a = A.ctx.createOscillator(), b = A.ctx.createOscillator();
@@ -136,12 +150,12 @@
       lfo.connect(lg); lg.connect(b.frequency);
       a.connect(g); b.connect(g); a.start(t); b.start(t); lfo.start(t);
       g.gain.setTargetAtTime(0.05, t, 1.2);
-      A.ambient = { g: g, a: a, b: b, lfo: lfo };
-    } else if (!on && A.ambient) {
-      var t2 = now(), s = A.ambient;
+      A._amb = { g: g, a: a, b: b, lfo: lfo };
+    } else if (!on && A._amb) {
+      var t2 = now(), s = A._amb;
       s.g.gain.setTargetAtTime(0.0001, t2, 0.8);
       setTimeout(function () { try { s.a.stop(); s.b.stop(); s.lfo.stop(); } catch (e) {} }, 2200);
-      A.ambient = null;
+      A._amb = null;
     }
   };
   window.SB_AUDIO = A;

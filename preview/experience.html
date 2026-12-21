@@ -7,12 +7,12 @@
 <title>مهمة بينو — العبها — SB</title>
 <meta name="description" content="لعبة مهمة OSIRIS-REx: عد تنازلي وإطلاق، رحلة بين الحطام، وبعدها اقتراب من كويكب بينو وجمع العينة بذراع TAGSAM.">
 <meta name="theme-color" content="#02030a">
-<link rel="icon" href="assets/favicon.svg?v=8c6f0e19" type="image/svg+xml">
-<link rel="stylesheet" href="assets/css/sb.css?v=8c6f0e19">
-<link rel="stylesheet" href="assets/css/sb-game.css?v=8c6f0e19">
+<link rel="icon" href="assets/favicon.svg?v=58c86b8d" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/sb.css?v=58c86b8d">
+<link rel="stylesheet" href="assets/css/sb-game.css?v=58c86b8d">
 <!-- sb-build:start -->
-<meta name="sb-build" content="8c6f0e19">
-<script>window.SB_BUILD="8c6f0e19";
+<meta name="sb-build" content="58c86b8d">
+<script>window.SB_BUILD="58c86b8d";
 (function(){try{
   if(sessionStorage.getItem("sb.build.tried")===window.SB_BUILD)return;
   fetch("build.json",{cache:"no-store"}).then(function(r){return r.json()}).then(function(b){
@@ -60,6 +60,7 @@
   <div class="g-gauge"><span><span data-i18n="game.oxygen">أكسجين</span> <b id="g-hull">100</b></span><div class="g-bar"><i id="g-hullbar"></i></div></div>
   <div class="g-gauge"><span data-i18n="game.progress">مسار</span><div class="g-bar"><i id="g-progressbar"></i></div></div>
   <div class="g-gauge"><span data-i18n="game.arm">ذراع</span><div class="g-bar g-bar-arm"><b id="g-armzone"></b><i id="g-armbar"></i></div></div>
+  <div class="g-items"><span class="g-item">💣 <b id="g-bombs">0</b></span><span class="g-item">⚡ <b id="g-laserlvl">L1</b></span><span class="g-item">🛡 <b id="g-shieldt">—</b></span></div>
   <p id="g-fact">بينو كويكب عرضه نص كيلومتر.</p>
 </div>
 
@@ -70,7 +71,7 @@
     <button id="g-right" aria-label="يمين" data-i18n="game.right" data-i18n-attr="aria-label">▶</button>
     <button id="g-down" aria-label="تحت" data-i18n="game.down" data-i18n-attr="aria-label">▼</button>
   </div>
-  <button id="g-fire" data-i18n="game.laser">ليزر</button>
+  <div class="g-actions"><button id="g-fire" data-i18n="game.laser">ليزر</button><button id="g-bomb" class="g-bomb is-off">قنبلة 0</button></div>
   <div class="g-pad g-pad-arm">
     <button id="g-armup" data-i18n="game.armUp">ذراع ↑</button>
     <button id="g-armdn" data-i18n="game.armDown">ذراع ↓</button>
@@ -119,18 +120,18 @@
   </div>
 </div>
 
-<script src="assets/vendor/three.min.js?v=8c6f0e19"></script>
-<script src="assets/vendor/DRACOLoader.js?v=8c6f0e19"></script>
-<script src="assets/vendor/GLTFLoader.js?v=8c6f0e19"></script>
-<script src="assets/js/sb-textures.js?v=8c6f0e19"></script>
-<script src="assets/js/sb-world.js?v=8c6f0e19"></script>
-<script src="data/i18n.js?v=8c6f0e19"></script>
-<script src="assets/js/sb-lang.js?v=8c6f0e19"></script>
-<script src="data/episodes.js?v=8c6f0e19"></script>
-<script src="assets/js/sb-audio.js?v=8c6f0e19"></script>
-<script src="assets/js/sb-zeno.js?v=8c6f0e19"></script>
-<script src="assets/js/sb-leaderboard.js?v=8c6f0e19"></script>
-<script src="assets/js/sb-game.js?v=8c6f0e19"></script>
-<script src="assets/js/sb-life.js?v=8c6f0e19"></script>
+<script src="assets/vendor/three.min.js?v=58c86b8d"></script>
+<script src="assets/vendor/DRACOLoader.js?v=58c86b8d"></script>
+<script src="assets/vendor/GLTFLoader.js?v=58c86b8d"></script>
+<script src="assets/js/sb-textures.js?v=58c86b8d"></script>
+<script src="assets/js/sb-world.js?v=58c86b8d"></script>
+<script src="data/i18n.js?v=58c86b8d"></script>
+<script src="assets/js/sb-lang.js?v=58c86b8d"></script>
+<script src="data/episodes.js?v=58c86b8d"></script>
+<script src="assets/js/sb-audio.js?v=58c86b8d"></script>
+<script src="assets/js/sb-zeno.js?v=58c86b8d"></script>
+<script src="assets/js/sb-leaderboard.js?v=58c86b8d"></script>
+<script src="assets/js/sb-game.js?v=58c86b8d"></script>
+<script src="assets/js/sb-life.js?v=58c86b8d"></script>
 </body>
 </html>

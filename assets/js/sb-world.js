@@ -743,35 +743,68 @@
 
   /* ---------- an enemy: a pilot inside a ship, not a floating target ---------- */
   SB.enemy = function () {
+    /* built along +Z with the nose at +Z, which is the direction the player's
+       camera looks from: the pilot faces him, the engines trail behind */
     var g = new THREE.Group();
-    var hull = new THREE.MeshStandardMaterial({ color: 0x8c3f4c, roughness: 0.45, metalness: 0.6, emissive: 0x4a1119, emissiveIntensity: 0.7 });
+    var hull = new THREE.MeshStandardMaterial({ color: 0x6e2b36, roughness: 0.55, metalness: 0.5, emissive: 0x2a0a10, emissiveIntensity: 0.35 });
     var trim = new THREE.MeshStandardMaterial({ color: 0xd8b46a, roughness: 0.3, metalness: 0.9 });
-    var body = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.9, 12), hull);
-    body.rotation.x = -Math.PI / 2; g.add(body);
-    for (var s = -1; s <= 1; s += 2) {
-      var wing = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.05, 0.26), hull);
-      wing.position.set(s * 0.36, 0, 0.08); wing.rotation.z = s * 0.22; g.add(wing);
-      var tip = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.03, 0.22), trim);
-      tip.position.set(s * 0.66, s * -0.08, 0.08); g.add(tip);
+    var body = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.3, 0.8, 14), hull);
+    body.rotation.x = Math.PI / 2; g.add(body);          /* narrow end at +Z */
+    var nose = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.34, 14), hull);
+    nose.rotation.x = Math.PI / 2; nose.position.z = 0.57; g.add(nose);
+    for (var s2 = -1; s2 <= 1; s2 += 2) {
+      var wing = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.05, 0.24), hull);
+      wing.position.set(s2 * 0.4, -0.02, -0.12); wing.rotation.z = s2 * 0.16; g.add(wing);
+      var tip = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.04, 0.2), trim);
+      tip.position.set(s2 * 0.72, s2 * -0.1, -0.12); g.add(tip);
     }
-    /* canopy + the pilot you can see through it */
-    var glassMat = new THREE.MeshStandardMaterial({ color: 0x8fd8ff, roughness: 0.08, metalness: 0.2, transparent: true, opacity: 0.34, envMapIntensity: 1.2 });
+    /* canopy and the pilot behind it, on the side that faces the player */
+    var glassMat = new THREE.MeshStandardMaterial({ color: 0x8fd8ff, roughness: 0.08, metalness: 0.2, transparent: true, opacity: 0.32 });
     var canopy = new THREE.Mesh(new THREE.SphereGeometry(0.17, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2), glassMat);
-    canopy.position.set(0, 0.1, 0.1); canopy.scale.set(1, 0.9, 1.3); g.add(canopy);
-    var pilotMat = new THREE.MeshStandardMaterial({ color: 0x7ad6a0, roughness: 0.7, emissive: 0x1d5c3a, emissiveIntensity: 0.5 });
+    canopy.position.set(0, 0.13, 0.12); canopy.scale.set(1, 0.85, 1.2); g.add(canopy);
+    var pilotMat = new THREE.MeshStandardMaterial({ color: 0x7ad6a0, roughness: 0.7, emissive: 0x1d5c3a, emissiveIntensity: 0.55 });
     var head = new THREE.Mesh(new THREE.SphereGeometry(0.095, 14, 12), pilotMat);
-    head.position.set(0, 0.14, 0.12); g.add(head);
+    head.position.set(0, 0.19, 0.16); g.add(head);
     var eyeMat = new THREE.MeshBasicMaterial({ color: 0xffe06a });
     for (var e = -1; e <= 1; e += 2) {
-      var eye = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 6), eyeMat);
-      eye.position.set(e * 0.03, 0.155, 0.19); g.add(eye);
+      var eye = new THREE.Mesh(new THREE.SphereGeometry(0.02, 8, 6), eyeMat);
+      eye.position.set(e * 0.035, 0.2, 0.24); g.add(eye);
     }
-    var engine = new THREE.Mesh(new THREE.CircleGeometry(0.07, 12), new THREE.MeshBasicMaterial({ color: 0xff7a4d }));
-    engine.position.set(0, 0, 0.46); g.add(engine);
-    /* the telegraph: a red ring that lights before it fires */
+    var engine = new THREE.Mesh(new THREE.CircleGeometry(0.09, 14), new THREE.MeshBasicMaterial({ color: 0xff7a4d }));
+    engine.position.set(0, 0, -0.42); engine.rotation.y = Math.PI; g.add(engine);
     var warn = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.38, 24), new THREE.MeshBasicMaterial({ color: 0xff4d4d, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false }));
     warn.position.set(0, 0, 0.1); g.add(warn);
     g.userData = { warn: warn, engine: engine, spin: new THREE.Vector3(0, 0.6, 0), pilot: head };
+    return g;
+  };
+
+  SB.pickup = function (kind) {
+    var g = new THREE.Group();
+    var col = { bomb: 0xffb15a, laser: 0x4be3d3, oxygen: 0x9fe9ff, shield: 0xc9a0ff }[kind] || 0xffffff;
+    var core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.16, 0), new THREE.MeshStandardMaterial({
+      color: col, roughness: 0.35, metalness: 0.5, emissive: col, emissiveIntensity: 0.85, flatShading: true
+    }));
+    g.add(core);
+    var halo = new THREE.Mesh(new THREE.RingGeometry(0.22, 0.3, 28), new THREE.MeshBasicMaterial({
+      color: col, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending
+    }));
+    halo.rotation.x = -Math.PI / 2; g.add(halo);
+    /* a small glyph so the kind reads without text */
+    var glyphMat = new THREE.MeshBasicMaterial({ color: 0x061018 });
+    if (kind === "bomb") {
+      var ring = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.03, 8, 18), glyphMat);
+      ring.rotation.x = Math.PI / 2; ring.position.z = 0.15; g.add(ring);
+    } else if (kind === "laser") {
+      var bar = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.16, 0.02), glyphMat);
+      bar.position.z = 0.16; g.add(bar);
+    } else if (kind === "oxygen") {
+      var c1 = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.04, 0.02), glyphMat); c1.position.z = 0.16; g.add(c1);
+      var c2 = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.14, 0.02), glyphMat); c2.position.z = 0.16; g.add(c2);
+    } else {
+      var hex = new THREE.Mesh(new THREE.RingGeometry(0.07, 0.1, 6), glyphMat);
+      hex.position.z = 0.16; g.add(hex);
+    }
+    g.userData = { core: core, halo: halo, kind: kind };
     return g;
   };
 
