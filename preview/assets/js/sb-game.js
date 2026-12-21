@@ -284,7 +284,9 @@
     node.style.touchAction = "none";
     function down(e) {
       if (e && e.cancelable) e.preventDefault();
-      if (e) e.stopPropagation();
+      /* the touch fallback below passes a Touch, which has no stopPropagation:
+         without this guard the whole handler dies before it sets the input */
+      if (e && e.stopPropagation) e.stopPropagation();
       unlockAudio();
       held[key] = e && e.pointerId != null ? e.pointerId : "t";
       try { if (e && e.pointerId != null && node.setPointerCapture) node.setPointerCapture(e.pointerId); } catch (err) {}
@@ -293,6 +295,7 @@
     }
     function up(e) {
       if (e && e.cancelable) e.preventDefault();
+      if (e && e.stopPropagation) e.stopPropagation();
       input[key] = 0; node.classList.remove("on"); held[key] = null;
     }
     node.addEventListener("pointerdown", down, { passive: false });
