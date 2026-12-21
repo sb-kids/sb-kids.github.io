@@ -6,8 +6,22 @@
 <title>الحلقة — SB</title>
 <meta name="description" content="صفحة الحلقة: الفيلم كامل، أهم المحطات، الأرقام الأساسية، والمصادر.">
 <meta name="theme-color" content="#070b18">
-<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/css/sb.css">
+<link rel="icon" href="assets/favicon.svg?v=475c7376" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/sb.css?v=475c7376">
+<!-- sb-build:start -->
+<meta name="sb-build" content="475c7376">
+<script>window.SB_BUILD="475c7376";
+(function(){try{
+  if(sessionStorage.getItem("sb.build.tried")===window.SB_BUILD)return;
+  fetch("build.json",{cache:"no-store"}).then(function(r){return r.json()}).then(function(b){
+    if(!b||!b.version||b.version===window.SB_BUILD)return;
+    sessionStorage.setItem("sb.build.tried",b.version);
+    var u=location.pathname+location.search.replace(/([?&])v=[^&]*/,"$1").replace(/[?&]$/,"");
+    location.replace(u+(u.indexOf("?")>-1?"&":"?")+"v="+b.version);
+  }).catch(function(){});
+}catch(e){}})();
+</script>
+<!-- sb-build:end -->
 </head>
 <body data-page="episode">
 <div id="site-header"></div>
@@ -104,8 +118,8 @@
 </main>
 
 <div id="site-footer"></div>
-<script src="data/episodes.js"></script>
-<script src="assets/js/sb-app.js"></script>
-<script src="assets/js/sb-life.js"></script>
+<script src="data/episodes.js?v=475c7376"></script>
+<script src="assets/js/sb-app.js?v=475c7376"></script>
+<script src="assets/js/sb-life.js?v=475c7376"></script>
 </body>
 </html>
