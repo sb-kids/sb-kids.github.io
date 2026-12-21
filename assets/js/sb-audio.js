@@ -2,7 +2,7 @@
    no sound files. Starts only after the first user gesture (browser rule). */
 (function () {
   "use strict";
-  var A = { ctx: null, master: null, muted: false, ambient: null, roar: null };
+  var A = { ctx: null, master: null, muted: false, ambient: null, roar: null, level: 0.72, ducked: false };
   try { A.muted = localStorage.getItem("sb.game.muted") === "1"; } catch (e) {}
 
   A.init = function () {
@@ -11,13 +11,13 @@
     if (!C) return;
     A.ctx = new C();
     A.master = A.ctx.createGain();
-    A.master.gain.value = A.muted ? 0 : 0.55;
+    A.master.gain.value = A.muted ? 0 : A.level;
     A.master.connect(A.ctx.destination);
   };
   A.setMuted = function (m) {
     A.muted = !!m;
     try { localStorage.setItem("sb.game.muted", m ? "1" : "0"); } catch (e) {}
-    if (A.master) A.master.gain.setTargetAtTime(m ? 0 : 0.55, A.ctx.currentTime, 0.05);
+    if (A.master) A.master.gain.setTargetAtTime(m ? 0 : (A.ducked ? A.level * 0.4 : A.level), A.ctx.currentTime, 0.05);
     return A.muted;
   };
   function now() { return A.ctx ? A.ctx.currentTime : 0; }
@@ -157,6 +157,12 @@
       setTimeout(function () { try { s.a.stop(); s.b.stop(); s.lfo.stop(); } catch (e) {} }, 2200);
       A._amb = null;
     }
+  };
+  /* Zeno talking: pull the bed down so the narration sits clearly above it on a phone speaker */
+  A.duck = function (on) {
+    A.ducked = !!on;
+    if (!A.ctx || !A.master || A.muted) return;
+    A.master.gain.setTargetAtTime(on ? A.level * 0.4 : A.level, A.ctx.currentTime, 0.08);
   };
   window.SB_AUDIO = A;
 })();

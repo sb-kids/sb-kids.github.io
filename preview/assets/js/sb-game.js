@@ -270,7 +270,12 @@
     } catch (e) { CLIPS.failed[id] = true; return null; }
   }
   function stopClips() {
-    if (CLIPS.cur) { try { CLIPS.cur.pause(); CLIPS.cur.currentTime = 0; } catch (e) {} CLIPS.cur = null; }
+    if (CLIPS.cur) {
+      try { CLIPS.cur.pause(); CLIPS.cur.currentTime = 0; } catch (e) {}
+      CLIPS.cur = null;
+    }
+    var RA = window.SB_AUDIO || {};
+    if (typeof RA.duck === "function") { try { RA.duck(false); } catch (e) {} }
   }
   function playClip(id) {
     if (!SET.voice || !SET.sound) return false;
@@ -278,6 +283,10 @@
     if (!a) return false;
     try {
       a.currentTime = 0;
+      a.volume = 1;
+      var RA = window.SB_AUDIO || {};
+      if (typeof RA.duck === "function") { try { RA.duck(true); } catch (e) {} }
+      a.onended = function () { if (CLIPS.cur === a) { CLIPS.cur = null; if (typeof RA.duck === "function") RA.duck(false); } };
       var pr = a.play();
       if (pr && pr.catch) pr.catch(function () { CLIPS.cur = null; });
       CLIPS.cur = a;
@@ -1773,8 +1782,7 @@
     var why = !centred
       ? (isEN() ? "Move until the site sits in the middle" : "حرّك لحد ما الموقع يبقى في النص")
       : (isEN() ? "Lower the arm first, then grab" : "نزّل الذراع الأول وبعدين اسحب");
-    toast(why, 1600);
-    say(isEN() ? "Not lined up yet. Move to the middle and lower the arm." : "لسه مش مظبوط. قرّب من النص، ونزّل الدراع.", 2400, "arm_miss");
+    say(isEN() ? "Not lined up yet. Move to the middle and lower the arm." : "لسه مش مظبوط. قرّب من النص، ونزّل الدراع.", 2600, "arm_miss");
   }
   function throwSample() {
     if (S.stage !== "approach") return;
