@@ -40,16 +40,16 @@
     objective: $("#g-objective"), fact: $("#g-fact"), fuel: $("#g-fuel"), fuelBar: $("#g-fuelbar"),
     hull: $("#g-hull"), hullBar: $("#g-hullbar"), attempts: $("#g-attempts"), progress: $("#g-progress"), progressBar: $("#g-progressbar"),
     arm: $("#g-arm"), armBar: $("#g-armbar"), align: $("#g-align"), toast: $("#g-toast"), ring: $("#g-ring"),
-    ringArc: $("#g-ring-arc"), launch: $("#g-launch"), timer: $("#g-timer"),
+    ringArc: $("#g-ring-arc"), launch: $("#g-launch"), timer: $("#g-timer"), lights: $("#g-lights"),
     result: $("#g-result"), resultTitle: $("#g-result-title"), resultBody: $("#g-result-body"),
     retry: $("#g-retry"), back: $("#g-back"), rotate: $("#g-rotate"), flash: $("#g-flash"),
     fire: $("#g-fire"), score: $("#g-score"), stageTag: $("#g-stagetag"),
     start: $("#g-start"), play: $("#g-play"), openSettings: $("#g-open-settings"),
-    settings: $("#g-settings"), setSound: $("#g-set-sound"), setQuality: $("#g-set-quality"),
+    settings: $("#g-settings"), setSound: $("#g-set-sound"), setQuality: $("#g-set-quality"), setVoice: $("#g-set-voice"),
     setFull: $("#g-set-full"), setLang: $("#g-set-lang"), closeSettings: $("#g-close-settings"),
     audio: $("#g-audio"), full: $("#g-full"), armZone: $("#g-armzone"), startAudio: $("#g-start-audio"), nameInput: $("#g-name"),
     bombs: $("#g-bombs"), laserLvl: $("#g-laserlvl"), shield: $("#g-shieldt"), bombBtn: $("#g-bomb"), mark: $("#g-mark"),
-    chapter: $("#g-chapter"), chapterName: $("#g-chaptername"),
+    chapter: $("#g-chapter"), chapterName: $("#g-chaptername"), edge: $("#g-edge"),
     boardWrap: document.querySelector("[data-board-wrap]"), labPanel: $("#g-lab"),
     loadPct: $("#g-loadpct"), loadNote: $("#g-loadnote"), build: $("#g-build"), startNote: $("#g-start-audio")
   };
@@ -227,6 +227,34 @@
   var ZENO = window.SB_ZENO;
   var zEl = $("#g-zeno"), zText = $("#g-zeno-text"), zTimer = null, zLast = "";
   function zenoAct(name) { if (ZENO) ZENO.play(name); }
+  var VOICE = { last: null, ok: null };
+  function voiceFor(lang) {
+    var syn = window.speechSynthesis;
+    if (!syn || !syn.getVoices) return null;
+    var vs = syn.getVoices() || [];
+    var want = lang === "en" ? /^en/i : /^ar/i;
+    for (var i = 0; i < vs.length; i++) if (want.test(vs[i].lang || "")) return vs[i];
+    return null;
+  }
+  function stopVoice() {
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+    VOICE.last = null;
+  }
+  function speak(text) {
+    if (!SET.voice || !text) return false;
+    var syn = window.speechSynthesis;
+    if (!syn || typeof window.SpeechSynthesisUtterance !== "function") return false;
+    try {
+      var v = voiceFor(isEN() ? "en" : "ar");
+      if (!v) return false;                       /* no voice in this language: stay quiet, never speak the wrong one */
+      syn.cancel();                               /* a new line cuts the one before it */
+      var u = new SpeechSynthesisUtterance(text);
+      u.voice = v; u.lang = v.lang; u.rate = 1.06; u.pitch = 1.5; u.volume = 0.95;
+      u.onstart = function () { VOICE.last = text; };
+      syn.speak(u);
+      return true;
+    } catch (e) { return false; }
+  }
   function say(text, ms) {
     text = M(text);
     if (!text || text === zLast) return;
@@ -236,6 +264,10 @@
     if (body) body.classList.add("zeno-talking");
     AUD.blip();
     if (ZENO) ZENO.speak(text);
+    var spoke = speak(text);
+    S.zenoLog = S.zenoLog || [];
+    S.zenoLog.push({ t: Math.round(clock), line: text.slice(0, 90), spoke: spoke, oxygen: Math.round(S.oxygen), enemies: S.enemies.length, hazards: S.hazards.length, locked: !!(S.marked && markedAlive()) });
+    if (S.zenoLog.length > 40) S.zenoLog.shift();
     clearTimeout(zTimer);
     zTimer = setTimeout(function () { if (zEl) zEl.classList.remove("show"); if (body) body.classList.remove("zeno-talking"); zLast = ""; }, ms || 4200);
   }
@@ -244,6 +276,7 @@
 
   function setStage(name) {
     S.stage = name; S.t = 0;
+    if (name === "launch" && !S.ignited) planLights();
     body.setAttribute("data-stage", name);
     var names = { lab: TR("game.stage5", "المعمل"), load: "تحميل", launch: TR("game.stage1", "الإطلاق"), flight: TR("game.stage2", "الرحلة"), approach: TR("game.stage3", "الاقتراب"), result: TR("game.stage4", "النتيجة") };
     if (el.stageName) el.stageName.textContent = names[name] || "";
@@ -271,8 +304,8 @@
   window.addEventListener("orientationchange", function () { setTimeout(resize, 220); });
 
   /* ---------- settings that persist ---------- */
-  var SET = { sound: true, quality: "high" };
-  try { var raw = localStorage.getItem("sb.game.settings"); if (raw) { var j = JSON.parse(raw); if (j && typeof j === "object") { SET.sound = j.sound !== false; SET.quality = j.quality === "low" ? "low" : "high"; } } } catch (e) {}
+  var SET = { sound: true, voice: true, quality: "high" };
+  try { var raw = localStorage.getItem("sb.game.settings"); if (raw) { var j = JSON.parse(raw); if (j && typeof j === "object") { SET.sound = j.sound !== false; SET.voice = j.voice !== false; SET.quality = j.quality === "low" ? "low" : "high"; } } } catch (e) {}
   function saveSet() { try { localStorage.setItem("sb.game.settings", JSON.stringify(SET)); } catch (e) {} }
   function applyQuality() {
     var pr = SET.quality === "low" ? 1 : Math.min(window.devicePixelRatio || 1, 2);
@@ -285,6 +318,7 @@
   }
   function paintSettings() {
     if (el.setSound) { el.setSound.textContent = SET.sound ? TR("game.on", "شغال") : TR("game.off", "مقفول"); el.setSound.setAttribute("aria-pressed", SET.sound ? "true" : "false"); }
+    if (el.setVoice) { el.setVoice.textContent = SET.voice ? TR("game.on", "شغال") : TR("game.off", "مقفول"); el.setVoice.setAttribute("aria-pressed", SET.voice ? "true" : "false"); }
     if (el.setQuality) { el.setQuality.textContent = SET.quality === "low" ? TR("game.low", "منخفضة") : TR("game.high", "عالية"); el.setQuality.setAttribute("aria-pressed", SET.quality === "low" ? "false" : "true"); }
     if (el.setFull) { var fs = !!document.fullscreenElement; el.setFull.textContent = fs ? TR("game.fsOn", "شغالة") : TR("game.fsOff", "مقفولة"); el.setFull.setAttribute("aria-pressed", fs ? "true" : "false"); }
   }
@@ -667,6 +701,11 @@
   if (el.play) bindTap(el.play, startMission);
   if (el.openSettings) bindTap(el.openSettings, function () { if (el.settings) el.settings.classList.add("on"); paintSettings(); });
   if (el.closeSettings) bindTap(el.closeSettings, function () { if (el.settings) el.settings.classList.remove("on"); });
+  if (el.setVoice) bindTap(el.setVoice, function () {
+    SET.voice = !SET.voice; saveSet(); paintSettings();
+    if (!SET.voice) stopVoice();
+    else say(isEN() ? "My voice is back." : "رجعت أتكلم تاني.", 2200);
+  });
   if (el.setSound) bindTap(el.setSound, function () {
     SET.sound = !SET.sound; saveSet();
     if (AUD.setMuted) AUD.setMuted(!SET.sound);
@@ -744,25 +783,42 @@
   }
 
   /* ---------- stage 1: countdown on the pad ---------- */
+  /* ---------- F1 start: three lights on an uneven rhythm, then the lights go out ---------- */
+  function planLights() {
+    S.lightPlan = [0.75 + Math.random() * 0.85, 0.5 + Math.random() * 0.95, 0.6 + Math.random() * 0.95];
+    S.lightGap = 0.45 + Math.random() * 1.15;
+    S.lightT = 0; S.lights = 0; S.lightsOut = false; S.reaction = null; S.t0 = 0;
+    if (el.timer) el.timer.textContent = "";
+    paintLights();
+  }
+  function paintLights() {
+    if (!el.lights) return;
+    var dots = el.lights.children;
+    for (var i = 0; i < dots.length; i++) dots[i].classList.toggle("on", !S.lightsOut && i < S.lights);
+  }
+  function launchMiss() {
+    S.attempt++;
+    if (el.timer) el.timer.textContent = "";
+    if (S.attempt > S.attempts) { endMission(false, isEN() ? "No reaction - out of attempts" : "مفيش رد خالص — خلصت المحاولات", false); return; }
+    AUD.tick(200, 0.24, 0.12); zenoAct("sulk");
+    toast(isEN() ? "No reaction - attempt lost" : "مفيش رد… المحاولة دي راحت", 2400);
+    say(Z.launchMiss || "مفيش رد. ركّز على النور وجرّب تاني.", 3000);
+    planLights();
+  }
   function updateLaunch(dt) {
-    if (S.launchQ < 1) {
-      S.launchQ = Math.min(1, S.launchQ + dt / 4.6);
-      if (el.ringArc) {
-        var len = 2 * Math.PI * 46;
-        el.ringArc.style.strokeDasharray = len;
-        el.ringArc.style.strokeDashoffset = len * (1 - S.launchQ);
+    if (!S.ignited && !S.lightsOut) {
+      S.lightT += dt;
+      var cum = 0, n = 0;
+      for (var li = 0; li < S.lightPlan.length; li++) { cum += S.lightPlan[li]; if (S.lightT >= cum) n = li + 1; }
+      if (n !== S.lights) { S.lights = n; paintLights(); AUD.countdown(n); }
+      if (S.lightT >= cum + S.lightGap) {
+        S.lightsOut = true; paintLights(); S.t0 = performance.now();
+        AUD.tick(1240, 0.07, 0.1);
+        if (el.timer) el.timer.textContent = isEN() ? "GO" : "دلوقتي";
+        toast(isEN() ? "Lights out - press!" : "النور طفي — دوس!", 900);
       }
-      if (el.timer) el.timer.textContent = Math.max(0, (4.6 * (1 - S.launchQ))).toFixed(1);
-      var step = Math.floor(S.launchQ * 9);
-      if (step !== S.lastStep) { S.lastStep = step; AUD.countdown(step); }
-      if (S.launchQ >= 0.6 && !S.windowCue) { S.windowCue = true; AUD.window(); say(Z.window || "دلوقتي! دوس انطلاق", 2600); }
-      if (S.launchQ >= 1 && !S.ignited && !S.launchMissed) {
-        S.launchMissed = true;
-        if (el.launch) { el.launch.textContent = "جرّب تاني"; el.launch.classList.remove("used"); }
-        toast("فاتت النافذة — مفيش إطلاق", 2400);
-        zenoAct("sulk"); say(Z.launchMiss || "فاتت النافذة. دوس انطلاق جوه المنطقة الخضرا.", 3800);
-        AUD.tick(220, 0.2, 0.1);
-      }
+    } else if (!S.ignited && S.lightsOut && !S.reaction) {
+      if (performance.now() - S.t0 > 4000) launchMiss();
     }
     if (S.ignited) {
       var rise = Math.min(1, S.igniteT / 2.4);
@@ -796,9 +852,10 @@
     S.launchVerdict = verdict;
     AUD.init(); AUD.engine(true); AUD.ambient(true);
     var ls = typeof S.launchScore === "number" ? S.launchScore : 50;
-    if (verdict === "early") { S.fuel = 70 + Math.round(ls * 0.08); S.hull = 100; toast("بدري! دقة الإطلاق " + ls + "% — خسرت وقود", 2200); zenoAct("sulk"); say(Z.launchEarly || "بدري شوية… خسرنا وقود. المرة الجاية استنى الإشارة.", 3800); }
-    else if (verdict === "late") { S.fuel = 82; toast("فاتت النافذة… الإطلاق اتحرق", 2200); zenoAct("sulk"); say(Z.launchLate || "فاتتنا النافذة، بس طلعنا. الوقود أقل.", 3800); }
-    else { S.fuel = 88 + Math.round(ls * 0.12); toast("إطلاق! دقة " + ls + "%", 2000); zenoAct("cheer"); say(Z.launchPerfect || "إطلاق مثالي! ده أحسن وقود ممكن نبدأ بيه.", 3800); }
+    var rt = S.reaction || 0;
+    if (verdict === "slow") { S.fuel = 74; toast((isEN() ? "Launched late - " : "اتأخرت — ") + rt + (isEN() ? " ms, less fuel" : " مللي، وقود أقل"), 2400); zenoAct("sulk"); say(Z.launchLate || "اتأخرت شوية… الوقود أقل.", 3400); }
+    else if (verdict === "ok") { S.fuel = 86; toast((isEN() ? "Launched - " : "إطلاق — ") + rt + (isEN() ? " ms" : " مللي"), 2000); zenoAct("cheer"); say(Z.launchEarly || "إطلاق كويس. تقدر تبقى أسرع من كده.", 3400); }
+    else { S.fuel = 96; toast((isEN() ? "Fast! " : "سريع! ") + rt + (isEN() ? " ms" : " مللي"), 2000); zenoAct("cheer"); say(Z.launchPerfect || "إطلاق مثالي! ده أحسن وقود ممكن نبدأ بيه.", 3400); }
     if (el.launch) el.launch.classList.add("used");
     S.igniteT = 0;
     var t0 = performance.now();
@@ -807,19 +864,37 @@
       if (S.igniteT < 3.2) requestAnimationFrame(rise);
     })();
   }
+  function bestReaction() {
+    try { var b = localStorage.getItem("sb.game.bestReaction"); return b ? parseInt(b, 10) : null; } catch (e) { return null; }
+  }
+  function saveReaction(ms) {
+    try {
+      var b = bestReaction();
+      if (b === null || ms < b) { localStorage.setItem("sb.game.bestReaction", String(ms)); return true; }
+    } catch (e) {}
+    return false;
+  }
   if (el.launch) bindTap(el.launch, function () {
     if (S.stage !== "launch" || S.ignited) return;
-    if (S.launchMissed) {                      /* a spent window: try again, it costs an attempt */
-      S.launchMissed = false; S.launchQ = 0; S.lastStep = -1;
-      if (el.launch) el.launch.textContent = "انطلاق";
-      toast("محاولة جديدة", 1200);
+    if (!S.lightsOut) {                        /* jump start: the attempt is spent */
+      S.attempt++;
+      AUD.tick(170, 0.26, 0.14); zenoAct("sulk");
+      if (el.timer) el.timer.textContent = "";
+      if (S.attempt > S.attempts) { endMission(false, isEN() ? "Jump start - out of attempts" : "جريت قبل النور — خلصت المحاولات", false); return; }
+      toast(isEN() ? "Jump start! That attempt is gone" : "جريت قبل النور! المحاولة دي راحت", 2600);
+      say(Z.falseStart || "بدري! لسه النور ما طفاش. المحاولة دي راحت.", 3200);
+      planLights();
       return;
     }
-    var q = S.launchQ;
-    var acc = Math.max(0, Math.min(100, Math.round(100 - Math.abs(q - 0.72) * 520)));
-    S.launchScore = acc;
-    var v = q < 0.6 ? "early" : (q > 0.84 ? "late" : "perfect");
-    ignite(v, acc);
+    if (S.reaction) return;
+    var ms = Math.round(performance.now() - S.t0);
+    S.reaction = ms;
+    S.launchScore = Math.max(0, Math.min(100, Math.round(100 - Math.max(0, ms - 180) / 5)));
+    if (el.timer) el.timer.textContent = ms + (isEN() ? " ms" : " مللي");
+    toast((isEN() ? "Reaction " : "وقت رد فعلك ") + ms + (isEN() ? " ms" : " مللي"), 2600);
+    saveReaction(ms);
+    var v = ms <= 260 ? "perfect" : (ms <= 430 ? "ok" : "slow");
+    ignite(v, S.launchScore);
   });
 
   /* ---------- stage 2: the flight, dodge and shoot ---------- */
@@ -943,6 +1018,36 @@
     S.marked = null; S.markPoint = null;
     if (el.mark) el.mark.classList.remove("on");
   }
+  /* ---------- auto-lock: the game picks the target, he never taps ---------- */
+  function lockCandidates() {
+    var list = targetList(), out = [];
+    for (var i = 0; i < list.length; i++) {
+      var t = list[i];
+      var wp = new THREE.Vector3();
+      t.obj.getWorldPosition(wp);
+      if (wp.z > -2) continue;                       /* must be in front of the ship */
+      var pv = wp.clone().project(camS);
+      if (pv.z > 1) continue;                        /* behind the camera */
+      if (Math.abs(pv.x) > 0.6 || Math.abs(pv.y) > 0.55) continue;  /* inside the firing cone */
+      var dist = Math.sqrt(wp.x * wp.x + wp.y * wp.y + wp.z * wp.z);
+      var centred = Math.abs(pv.x) * 2 + Math.abs(pv.y);
+      out.push({ t: t, score: dist + centred * 8 + (t.enemy ? -2.5 : 0) });
+    }
+    out.sort(function (a, b) { return a.score - b.score; });
+    return out;
+  }
+  function updateLock() {
+    if (S.stage !== "flight") { if (S.marked) clearMark(false); return; }
+    var cands = lockCandidates();
+    var best = cands.length ? cands[0].t : null;
+    if (!best) { if (S.marked) { clearMark(false); if (el.mark) el.mark.classList.remove("on"); } S.lockOn = false; return; }
+    if (!S.marked || S.marked.obj !== best.obj) {
+      S.marked = best;
+      if (el.mark) el.mark.classList.add("on");
+      AUD.tick(1180, 0.05, 0.09);
+    }
+    S.lockOn = true;
+  }
   function markedAlive() {
     if (!S.marked) return false;
     if (S.marked.enemy) return S.enemies.indexOf(S.marked.enemy) >= 0;
@@ -967,8 +1072,7 @@
     canvas.addEventListener("pointerdown", function (e) {
       if (typeof e.preventDefault === "function") e.preventDefault();
       unlockAudio();
-      if (S.stage === "flight") markAt(e.clientX, e.clientY);
-      else if (S.stage === "lab") labTap(e.clientX, e.clientY);
+      if (S.stage === "lab") labTap(e.clientX, e.clientY);
     }, { passive: false });
   }
 
@@ -1084,7 +1188,75 @@
     }
   }
 
+  /* ---------- Zeno as part of play: every line is tied to a real state change ---------- */
+  var ZFX = { treatUsed: false, warnT: 0, delayT: 0, offT: 0, dodgeT: 0 };
+  function resetZfx() { ZFX = { treatUsed: false, warnT: 0, delayT: 0, offT: 0, dodgeT: 0 }; }
+  function edgeWarn(side, ms) {
+    if (!el.edge) return;
+    el.edge.setAttribute("data-side", side);
+    el.edge.classList.add("on");
+    clearTimeout(edgeWarn._t);
+    edgeWarn._t = setTimeout(function () { if (el.edge) el.edge.classList.remove("on"); }, ms || 1200);
+  }
+  function zenoEffects(dt) {
+    if (S.stage !== "flight") return;
+    ZFX.warnT += dt; ZFX.delayT += dt; ZFX.offT += dt; ZFX.dodgeT += dt;
+    /* 1. oxygen reserve: once, and only when the gauge is really low */
+    if (!ZFX.treatUsed && S.oxygen < 45 && S.oxygen > 10) {
+      ZFX.treatUsed = true;
+      S.oxygen = Math.min(100, S.oxygen + 8);
+      AUD.grab();
+      toast(isEN() ? "Zeno opened the reserve" : "زينو فتح الاحتياطي", 1600);
+      say(isEN() ? "Oxygen low - I opened the reserve, 8% back." : "الأكسجين قل — فتحتلك الاحتياطي، رجعتلك 8%.", 3400);
+    }
+    /* 2. a hazard he cannot see: an arrow on the side it is really on */
+    if (ZFX.warnT > 2.2) {
+      for (var i = 0; i < S.hazards.length; i++) {
+        var h = S.hazards[i];
+        if (!h.alive || h.warned) continue;
+        var hp2 = new THREE.Vector3(); h.mesh.getWorldPosition(hp2); hp2.project(camS);
+        if (hp2.z < 1 && Math.abs(hp2.x) > 0.85) {
+          h.warned = true; ZFX.warnT = 0;
+          var right = hp2.x > 0;
+          edgeWarn(right ? "right" : "left", 1500);
+          AUD.tick(760, 0.1, 0.12);
+          say(right ? (isEN() ? "Watch it - something coming from your right." : "خد بالك — حاجة جاية من يمينك.")
+                    : (isEN() ? "Watch it - something coming from your left." : "خد بالك — حاجة جاية من شمالك."), 2600);
+          break;
+        }
+      }
+    }
+    /* 3. an enemy about to fire: he really delays the shot */
+    if (ZFX.delayT > 1.5) {
+      for (var j = 0; j < S.enemies.length; j++) {
+        var en = S.enemies[j];
+        if (en.state === "aim" && en.t > 0.55 && !en.warnedShot) {
+          en.warnedShot = true; en.t = 0; ZFX.delayT = 0;
+          AUD.tick(680, 0.09, 0.1);
+          say(isEN() ? "It is aiming - I slowed it, fire now!" : "بيصوّب عليك — أخّرته، اضرب دلوقتي!", 2400);
+          break;
+        }
+      }
+    }
+    /* 4. an enemy out of the cone: he really puts the lock on it */
+    if (ZFX.offT > 2.5) {
+      for (var k = 0; k < S.enemies.length; k++) {
+        var e2 = S.enemies[k];
+        var p2 = new THREE.Vector3(); e2.mesh.getWorldPosition(p2); p2.project(camS);
+        if (p2.z < 1 && (Math.abs(p2.x) > 0.7 || Math.abs(p2.y) > 0.6)) {
+          ZFX.offT = 0;
+          S.marked = { obj: e2.mesh, enemy: e2 };
+          if (el.mark) el.mark.classList.add("on");
+          AUD.tick(1180, 0.06, 0.1);
+          say(isEN() ? "One is off screen - I put the lock on it." : "فيه واحد بره الشاشة — قفلتلك عليه.", 2600);
+          break;
+        }
+      }
+    }
+  }
+
   function updateFlight(dt) {
+    zenoEffects(dt);
     ensureAim();
     var speed = 1.15;
     S.ship.vx += (input.right - input.left) * dt * 3.2;
@@ -1106,15 +1278,27 @@
     S.aim.y += (input.up - input.down) * dt * 0.5;
     S.aim.x = Math.max(-1.1, Math.min(1.1, S.aim.x));
     S.aim.y = Math.max(-0.55, Math.min(0.55, S.aim.y));
-    reticle.position.set(S.aim.x, S.aim.y - 0.05, -1.2);
-    /* lock indicator: an enemy under the reticle */
-    S.lockOn = false;
-    for (var li = 0; li < S.enemies.length; li++) {
-      var lv = S.enemies[li].mesh.position.clone().project(camS);
-      if (Math.abs(lv.x - S.aim.x * 0.92) < 0.16 && Math.abs(lv.y - (S.aim.y - 0.05) * 0.92) < 0.16) { S.lockOn = true; break; }
+    updateLock();
+    if (S.marked && markedAlive()) {
+      var lpv = new THREE.Vector3();
+      S.marked.obj.getWorldPosition(lpv); lpv.project(camS);
+      reticle.position.set(lpv.x, lpv.y, -1.2);     /* the reticle snaps onto the locked target */
+    } else {
+      reticle.position.set(S.aim.x, S.aim.y - 0.05, -1.2);
     }
     /* fire */
     if (input.fire && clock - (S.lastShot || 0) > 0.2) { S.lastShot = clock; shoot(); AUD.laser(); }
+    /* a clean dodge, said only when a hazard has really gone past him */
+    if (ZFX.dodgeT > 5) {
+      for (var dz = 0; dz < S.hazards.length; dz++) {
+        var hz = S.hazards[dz];
+        if (hz.alive && hz.mesh.position.z > 1.2) {
+          ZFX.dodgeT = 0;
+          say(isEN() ? "Nice dodge." : "عدّت من جنبك.", 1600);
+          break;
+        }
+      }
+    }
     if (AUD.thrust) AUD.thrust(Math.min(1, Math.abs(input.left - input.right) + Math.abs(input.up - input.down)));
     /* hazards */
     S.spawnT -= dt;
@@ -1283,9 +1467,11 @@
       if (f.t >= f.dur) { camS.remove(f.mesh); S.fx.splice(i, 1); }
     }
     if (reticle && reticle.userData.ring) {
-      var lock = S.lockOn;
-      reticle.userData.ring.material.color.setHex(lock ? 0xffd27a : 0x4be3d3);
-      reticle.scale.setScalar(lock ? 1.25 : 1);
+      var lock = !!(S.marked && markedAlive());
+      reticle.userData.ring.material.color.setHex(lock ? 0xffd27a : 0x2b6f7d);
+      reticle.userData.ring.material.opacity = lock ? 1 : 0.45;
+      if (reticle.userData.dot) reticle.userData.dot.material.opacity = lock ? 1 : 0.35;
+      reticle.scale.setScalar(lock ? 1.28 : 0.82);
     }
   }
 
@@ -1360,6 +1546,16 @@
       en.hp -= 1 + (S.laserLvl || 0); en.hitFlash = 0.22; en.state = "retreat"; en.t = 0;
       AUD.impact(); zenoAct("cheer");
       sparkAt(to, true);
+      if (en.hp > 0) {
+        /* first hit: it breaks open, shrinks and darkens, so the next one reads as the finisher */
+        en.mesh.scale.multiplyScalar(0.82);
+        en.mesh.traverse(function (o) {
+          if (o.material && o.material.color) { o.material = o.material.clone(); o.material.color.multiplyScalar(0.6); }
+        });
+        breakApart(en.mesh, { pieces: 5, scale: 0.8, color: 0x8c3f4c, flashColor: 0xffb060 });
+        sparkAt(to, true);
+        AUD.impact();
+      }
       if (en.hp <= 0) {
         breakApart(en.mesh, { pieces: 14, scale: 1.5, color: 0x8c3f4c, flashColor: 0xffb060 });
         removeEnemy(en); S.kills++; S.score += 25;
@@ -1624,6 +1820,7 @@
         '<p class="g-res-line">' + (isEN() ? info.objEn : info.objAr) + "</p>" +
         '<div class="g-res-grid">' +
         "<div><span>" + TR("game.rChapter", "نتيجة الفصل") + "</span><b>" + S.chapterScores[n - 1] + "</b></div>" +
+        "<div><span>" + TR("game.rReaction", "وقت رد الفعل") + "</span><b>" + (S.reaction ? S.reaction + (isEN() ? " ms" : " مللي") : "—") + "</b></div>" +
         "<div><span>" + TR("game.rOxygen", "أكسجين باقي") + "</span><b>" + Math.round(S.oxygen) + "%</b></div>" +
         "<div><span>" + TR("game.rKills", "أعداء أسقطتهم") + "</span><b>" + S.kills + "</b></div>" +
         "<div><span>" + TR("game.rHits", "خبطات") + "</span><b>" + S.hits + "</b></div>" +
@@ -1638,8 +1835,10 @@
 
   /* ---------- result ---------- */
   function runScore() {
-    /* lower is better, as Basel asked: penalties only, minus what he collected */
-    var p = (100 - (S.launchScore || 0)) + (100 - S.oxygen) + (100 - S.fuel) + S.hits * 8 + (S.attempt - 1) * 40 - S.samples * 30;
+    /* lower is better and the reaction time is the backbone of it, so the board
+       number still means "how fast were you" once the mission penalties are in */
+    var rt = S.reaction || 1200;
+    var p = rt + (100 - S.oxygen) * 2 + (100 - S.fuel) + S.hits * 60 + (S.attempt - 1) * 150 - S.samples * 40;
     return Math.max(0, Math.round(p));
   }
   function bestScore() {
@@ -1671,13 +1870,14 @@
     if (win) S.samples++;
     var total = runScore();
     var isBest = saveBest(total);
-    submitScore({ score: total, launch: S.launchScore || 0, oxygen: Math.round(S.oxygen), hits: S.hits, kills: S.kills, samples: S.samples, attempt: S.attempt, build: BUILD, at: new Date().toISOString() });
+    /* the board records the reaction time itself: milliseconds, lowest wins */
+    submitScore({ score: S.reaction || 0, reaction: S.reaction || 0, mission: total, oxygen: Math.round(S.oxygen), hits: S.hits, kills: S.kills, samples: S.samples, attempt: S.attempt, build: BUILD, at: new Date().toISOString() });
     if (el.resultTitle) el.resultTitle.textContent = win ? TR("game.resultTitleWin", "المهمة نجحت") : (canRetry ? TR("game.resultTitleLose", "خسرنا المحاولة") : TR("game.resultTitleEnd", "خلصت المحاولات"));
     if (el.resultBody) {
       el.resultBody.innerHTML =
         '<p class="g-res-line">' + M(reason || "") + "</p>" +
         '<div class="g-res-grid">' +
-        '<div><span>' + TR("game.rLaunch", "دقة الإطلاق") + "</span><b>" + Math.round(S.launchScore || 0) + "%</b></div>" +
+        '<div><span>' + TR("game.rReaction", "وقت رد الفعل") + "</span><b>" + (S.reaction ? S.reaction + (isEN() ? " ms" : " مللي") : "—") + "</b></div>" +
         '<div><span>' + TR("game.rOxygen", "أكسجين باقي") + "</span><b>" + Math.round(S.oxygen) + "%</b></div>" +
         '<div><span>' + TR("game.rHits", "خبطات") + "</span><b>" + S.hits + "</b></div>" +
         '<div><span>' + TR("game.rKills", "أعداء أسقطتهم") + "</span><b>" + S.kills + "</b></div>" +
@@ -1685,7 +1885,7 @@
         '<div><span>' + TR("game.rAttempt", "المحاولة") + "</span><b>" + S.attempt + "/" + S.attempts + "</b></div>" +
         "</div>" +
         '<p class="g-res-score">' + TR("game.runScore", "نتيجتك") + ": <b>" + total + "</b> · " + TR("game.lowerBetter", "أقل رقم أحسن") + (isBest ? " · " + TR("game.best", "أحسن نتيجة ليك") : (bestScore() !== null ? " · " + TR("game.bestEver", "أحسن نتيجة") + ": " + bestScore() : "")) + "</p>" +
-        '<p class="g-res-note">' + M(win
+        '<p class="g-res-note">' + (bestReaction() !== null ? (isEN() ? "Your best reaction: " : "أسرع رد فعل ليك: ") + bestReaction() + (isEN() ? " ms" : " مللي") + " · " : "") + M(win
           ? "العينة الحقيقية اللي رجعت من بينو كان وزنها 121.6 جرام — أكبر من المطلوب بالضعف."
           : (canRetry ? "المحاولة دي خلصت. جرّب تاني — الإطلاق في الوقت المناسب بيديك أكسجين ووقود أكتر." : "خلصت المحاولات. ده اللي وصلت له في المهمة.")) + "</p>";
     }
@@ -1712,6 +1912,10 @@
     S.attempt = nextAttempt || 1;
     S.submittedThisRun = false;
     S.launchQ = 0; S.launchMissed = false; S.ignited = false; S.lastStep = -1;
+    resetZfx();
+    S.reaction = null; S.lightsOut = false; S.lights = 0; S.lightT = 0; S.windowCue = false;
+    if (el.lights) { for (var lz = 0; lz < el.lights.children.length; lz++) el.lights.children[lz].classList.remove("on"); }
+    if (el.timer) el.timer.textContent = "";
     S.exploding = 0; S.dead = false; S.holding = false; S.stowed = false; S.armPos = 0;
     if (boomPts) { camS.remove(boomPts); boomPts = null; }
     if (sampleMesh) { arm.userData.head.remove(sampleMesh); sampleMesh = null; }
@@ -1766,7 +1970,7 @@
     },
     setStage: setStage, start: startMission, grab: grab, throwSample: throwSample,
     takeHit: takeHit, restart: restartMission, runScore: runScore, markAt: markAt, clearMark: clearMark,
-    beginLab: function () { beginLab(); }, chapterCard: chapterCard, beginFlight: beginFlight, beginApproach: beginApproach,
+    beginLab: function () { beginLab(); }, chapterCard: chapterCard, beginFlight: beginFlight, beginApproach: beginApproach, spawnEnemy: spawnEnemy, spawnHazard: spawnHazard, updateLock: updateLock,
     paintChapter: paintChapter, loadZ: loadZ, z: function () { return Z; }, ep: function () { return EP; }, isEN: isEN,
     labPads: function () {
       var out = [], r = canvas.getBoundingClientRect();

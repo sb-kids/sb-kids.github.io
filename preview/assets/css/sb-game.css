@@ -315,3 +315,67 @@ body[data-stage="lab"] .g-lab { display: flex; }
   #g-hud .g-score b { font-size: 12px; }
   #g-hud #g-objective { font-size: 11px; line-height: 1.25; }
 }
+
+/* ---------- F1 start: three lights, then the reaction ---------- */
+#g-lights { display: flex; gap: 14px; justify-content: center; margin: 0 0 10px; }
+#g-lights i { width: 34px; height: 34px; border-radius: 50%; background: #241012; border: 2px solid #4a2222;
+  box-shadow: inset 0 0 14px rgba(0,0,0,.75); transition: background .08s, box-shadow .08s; }
+#g-lights i.on { background: radial-gradient(circle at 40% 34%, #ffb08a, #e6331c 58%, #7d0d06);
+  box-shadow: 0 0 26px rgba(255,70,40,.85); }
+#g-timer { min-height: 30px; font: 700 24px/1.1 "Cairo", sans-serif; color: #9fe9ff; margin-bottom: 8px; }
+
+/* ---------- Zeno lives in a thin strip on the console, never over the window ---------- */
+#g-zeno {
+  position: fixed !important; left: 50% !important; right: auto !important;
+  top: auto !important; bottom: 1px !important; transform: translateX(-50%) !important;
+  display: flex; align-items: center; justify-content: center;
+  max-width: min(64vw, 560px); height: 18px; padding: 0 12px; margin: 0;
+  background: linear-gradient(90deg, rgba(4,12,20,0), rgba(4,12,20,.66) 9%, rgba(4,12,20,.66) 91%, rgba(4,12,20,0));
+  border: 0; border-radius: 0; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 23;
+}
+#g-zeno.show { opacity: 1; }
+#g-zeno .g-zeno-ava, #g-zeno .g-zeno-name { display: none !important; }
+#g-zeno .g-zeno-body { background: none !important; border: 0 !important; padding: 0 !important; backdrop-filter: none !important; border-radius: 0 !important; min-width: 0; }
+#g-zeno-text { margin: 0; font-size: 10px; line-height: 18px; color: #cfeaf7; max-height: 18px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+
+/* ---------- a real pointer to the danger Zeno is warning about ---------- */
+#g-edge { position: fixed; top: 46%; z-index: 24; opacity: 0; transition: opacity .18s; pointer-events: none; }
+#g-edge[data-side="left"] { left: 8px; }
+#g-edge[data-side="right"] { right: 8px; transform: translateY(-50%) scaleX(-1); }
+#g-edge[data-side="left"] { transform: translateY(-50%); }
+#g-edge.on { opacity: 1; }
+#g-edge i { display: block; width: 0; height: 0; border: 15px solid transparent; border-left-color: #ffb060;
+  filter: drop-shadow(0 0 9px rgba(255,150,60,.85)); animation: g-edge-pulse .7s ease-in-out infinite alternate; }
+@keyframes g-edge-pulse { from { opacity: .55; } to { opacity: 1; } }
+
+@media (max-height: 400px) {
+  #g-lights i { width: 26px; height: 26px; }
+  #g-timer { font-size: 19px; min-height: 24px; }
+  #g-zeno { height: 16px; max-width: 60vw; }
+  #g-zeno-text { font-size: 9.5px; line-height: 16px; max-height: 16px; }
+}
+
+/* the console strip and Zeno's line must not touch */
+@media (max-height: 430px) {
+  #g-strip { bottom: 24px; }
+  #g-zeno { bottom: 0; height: 17px; }
+  #g-zeno-text { line-height: 17px; max-height: 17px; }
+}
+
+/* ---------- launch screen: the lights, the timer, the button and the hint stack up from the bottom ---------- */
+#g-launchwrap { bottom: 12px; display: none; flex-direction: column; align-items: center; gap: 8px; width: max-content; }
+body[data-stage="launch"] #g-launchwrap { display: flex; }
+#g-lights { margin: 0; }
+#g-timer { position: static; transform: none; margin: 0; min-height: 26px; }
+#g-launch { position: static; transform: none; margin: 0; min-width: 150px; height: 54px; }
+.g-launch-hint { position: static; transform: none; width: auto; max-width: 78vw; margin: 0; }
+/* Zeno's strip sits under the HUD while the rocket is on the pad: no window there to cover */
+body[data-stage="launch"] #g-zeno { top: 54px !important; bottom: auto !important; }
+@media (max-height: 430px) {
+  #g-launchwrap { bottom: 8px; gap: 6px; }
+  #g-lights i { width: 26px; height: 26px; }
+  #g-timer { font-size: 19px; min-height: 22px; }
+  #g-launch { height: 48px; min-width: 140px; font-size: 16px; }
+  .g-launch-hint { font-size: 10px; }
+}

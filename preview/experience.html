@@ -7,12 +7,12 @@
 <title>مهمة بينو — العبها — SB</title>
 <meta name="description" content="لعبة مهمة OSIRIS-REx: عد تنازلي وإطلاق، رحلة بين الحطام، وبعدها اقتراب من كويكب بينو وجمع العينة بذراع TAGSAM.">
 <meta name="theme-color" content="#02030a">
-<link rel="icon" href="assets/favicon.svg?v=ecf987e1" type="image/svg+xml">
-<link rel="stylesheet" href="assets/css/sb.css?v=ecf987e1">
-<link rel="stylesheet" href="assets/css/sb-game.css?v=ecf987e1">
+<link rel="icon" href="assets/favicon.svg?v=5990f7c1" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/sb.css?v=5990f7c1">
+<link rel="stylesheet" href="assets/css/sb-game.css?v=5990f7c1">
 <!-- sb-build:start -->
-<meta name="sb-build" content="ecf987e1">
-<script>window.SB_BUILD="ecf987e1";
+<meta name="sb-build" content="5990f7c1">
+<script>window.SB_BUILD="5990f7c1";
 (function(){try{
   if(sessionStorage.getItem("sb.build.tried")===window.SB_BUILD)return;
   fetch("build.json",{cache:"no-store"}).then(function(r){return r.json()}).then(function(b){
@@ -41,18 +41,15 @@
 </header>
 
 <div id="g-launchwrap">
-  <svg id="g-ring" viewBox="0 0 100 100" aria-hidden="true">
-    <circle class="g-ring-bg" cx="50" cy="50" r="46"/>
-    <circle id="g-ring-arc" cx="50" cy="50" r="46"/>
-    <circle class="g-ring-zone" cx="50" cy="50" r="46"/>
-  </svg>
-  <div id="g-timer">4.6</div>
-  <button id="g-launch" data-i18n="game.launch">انطلاق</button>
-  <p class="g-launch-hint" data-i18n="game.hint">دوس «انطلاق» لما المؤشر يدخل المنطقة الخضرا</p>
+  <div id="g-lights" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div id="g-timer"></div>
+  <button id="g-launch" data-i18n="game.launch">انطلق</button>
+  <p class="g-launch-hint" data-i18n="game.hint">تلات أنوار واحدة ورا التانية… دوس أول ما النور يطفي</p>
 </div>
 
 <div id="g-zeno"><div class="g-zeno-ava" aria-hidden="true"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="#0d2230" stroke="#4be3d3" stroke-width="1.4"/><circle cx="20" cy="17" r="7.5" fill="#3aa7d8"/><circle cx="17" cy="16" r="1.7" fill="#0b1a26"/><circle cx="23" cy="16" r="1.7" fill="#0b1a26"/><path d="M15 22c2 2 8 2 10 0" stroke="#0b1a26" stroke-width="1.4" fill="none" stroke-linecap="round"/><path d="M16 10l-2-4M24 10l2-4" stroke="#3aa7d8" stroke-width="1.4" stroke-linecap="round"/><circle cx="13.6" cy="5.6" r="1.8" fill="#ffd98a"/><circle cx="26.4" cy="5.6" r="1.8" fill="#ffd98a"/></svg></div><div class="g-zeno-body"><span class="g-zeno-name" data-i18n="game.zenoName">زينو</span><p id="g-zeno-text"></p></div></div>
 <div id="g-toast"></div>
+<div id="g-edge" aria-hidden="true"><i></i></div>
 <ul id="g-lab" class="g-lab"></ul>
 <div id="g-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <p id="g-align" data-i18n="game.alignOff">حرّك المركبة لحد ما الموقع يبقى في النص</p>
@@ -87,7 +84,7 @@
     <h2 id="g-result-title">المهمة نجحت</h2>
     <div id="g-result-body"></div>
     <div class="g-lb" data-board-wrap hidden>
-      <div class="g-lb-head"><b data-i18n="game.boardTitle">لوحة الصدارة</b><span data-i18n="game.lowerBetter">أقل رقم أحسن</span></div>
+      <div class="g-lb-head"><b data-i18n="game.boardTitle">لوحة الصدارة</b><span data-i18n="game.boardUnit">وقت رد الفعل (مللي ثانية)</span></div>
       <label class="g-lb-name"><span data-i18n="game.yourName">اسمك</span><input id="g-name" maxlength="16" autocomplete="nickname" placeholder="زينو"></label>
       <ol class="g-lb-list" data-board></ol>
     </div>
@@ -115,6 +112,7 @@
     <h2 data-i18n="game.settings">الإعدادات</h2>
     <label class="g-set-row"><span data-i18n="game.sound">الصوت</span><button id="g-set-sound" class="g-set-toggle" aria-pressed="true">شغال</button></label>
     <label class="g-set-row"><span data-i18n="game.quality">جودة الرسم</span><button id="g-set-quality" class="g-set-toggle" aria-pressed="true">عالية</button></label>
+    <label class="g-set-row"><span data-i18n="game.voice">صوت زينو</span><button id="g-set-voice" class="g-set-toggle" aria-pressed="true">شغال</button></label>
     <label class="g-set-row"><span data-i18n="game.fullscreen">الشاشة الكاملة</span><button id="g-set-full" class="g-set-toggle" aria-pressed="false">مقفولة</button></label>
     <p class="g-set-build" id="g-build">build</p>
     <label class="g-set-row"><span data-i18n="game.language">اللغة</span><button id="g-set-lang" class="g-set-toggle" aria-pressed="false">العربي</button></label>
@@ -122,18 +120,18 @@
   </div>
 </div>
 
-<script src="assets/vendor/three.min.js?v=ecf987e1"></script>
-<script src="assets/vendor/DRACOLoader.js?v=ecf987e1"></script>
-<script src="assets/vendor/GLTFLoader.js?v=ecf987e1"></script>
-<script src="assets/js/sb-textures.js?v=ecf987e1"></script>
-<script src="assets/js/sb-world.js?v=ecf987e1"></script>
-<script src="data/i18n.js?v=ecf987e1"></script>
-<script src="assets/js/sb-lang.js?v=ecf987e1"></script>
-<script src="data/episodes.js?v=ecf987e1"></script>
-<script src="assets/js/sb-audio.js?v=ecf987e1"></script>
-<script src="assets/js/sb-zeno.js?v=ecf987e1"></script>
-<script src="assets/js/sb-leaderboard.js?v=ecf987e1"></script>
-<script src="assets/js/sb-game.js?v=ecf987e1"></script>
-<script src="assets/js/sb-life.js?v=ecf987e1"></script>
+<script src="assets/vendor/three.min.js?v=5990f7c1"></script>
+<script src="assets/vendor/DRACOLoader.js?v=5990f7c1"></script>
+<script src="assets/vendor/GLTFLoader.js?v=5990f7c1"></script>
+<script src="assets/js/sb-textures.js?v=5990f7c1"></script>
+<script src="assets/js/sb-world.js?v=5990f7c1"></script>
+<script src="data/i18n.js?v=5990f7c1"></script>
+<script src="assets/js/sb-lang.js?v=5990f7c1"></script>
+<script src="data/episodes.js?v=5990f7c1"></script>
+<script src="assets/js/sb-audio.js?v=5990f7c1"></script>
+<script src="assets/js/sb-zeno.js?v=5990f7c1"></script>
+<script src="assets/js/sb-leaderboard.js?v=5990f7c1"></script>
+<script src="assets/js/sb-game.js?v=5990f7c1"></script>
+<script src="assets/js/sb-life.js?v=5990f7c1"></script>
 </body>
 </html>
