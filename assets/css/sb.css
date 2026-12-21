@@ -724,9 +724,10 @@ body[data-page="experience"]{padding-bottom:0}
 }
 .sb-bubble[hidden]{display:none}
 .sb-close{
-  position:absolute;top:6px;inset-inline-start:6px;width:44px;height:44px;border-radius:50%;
-  border:1px solid rgba(150,200,230,.26);background:rgba(150,200,230,.1);color:#dbe8f3;
-  font-size:20px;line-height:1;cursor:pointer;display:grid;place-items:center
+  position:absolute;top:-52px;inset-inline-start:0;width:44px;height:44px;border-radius:50%;
+  border:1px solid rgba(150,200,230,.3);background:rgba(11,21,40,.96);color:#e8f4ff;
+  font-size:20px;line-height:1;cursor:pointer;display:grid;place-items:center;
+  box-shadow:0 12px 30px -16px #000
 }
 .sb-close:hover{background:rgba(150,200,230,.2);color:#fff}
 .sb-tip{margin:0 0 10px;font-size:15.5px;line-height:1.7;font-weight:600;color:#eaf6ff}
