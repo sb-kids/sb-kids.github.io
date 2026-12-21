@@ -49,7 +49,8 @@
     setFull: $("#g-set-full"), setLang: $("#g-set-lang"), closeSettings: $("#g-close-settings"),
     audio: $("#g-audio"), full: $("#g-full"), armZone: $("#g-armzone"), startAudio: $("#g-start-audio"), nameInput: $("#g-name"),
     bombs: $("#g-bombs"), laserLvl: $("#g-laserlvl"), shield: $("#g-shieldt"), bombBtn: $("#g-bomb"), mark: $("#g-mark"),
-    chapter: $("#g-chapter"), chapterName: $("#g-chaptername"), labPanel: $("#g-lab"),
+    chapter: $("#g-chapter"), chapterName: $("#g-chaptername"),
+    boardWrap: document.querySelector("[data-board-wrap]"), labPanel: $("#g-lab"),
     loadPct: $("#g-loadpct"), loadNote: $("#g-loadnote"), build: $("#g-build"), startNote: $("#g-start-audio")
   };
 
@@ -202,6 +203,7 @@
     try { localStorage.setItem("sb.game.progress", JSON.stringify({ chapter: S.chapter, scores: S.chapterScores, labDone: S.labDone, labRead: S.labRead || {} })); } catch (e) {}
   }
   function paintChapter() {
+    loadZ();
     if (el.chapter) el.chapter.textContent = (isEN() ? "Ch " : "فصل ") + S.chapter + "/3";
     if (el.chapterName) el.chapterName.textContent = isEN() ? chapterInfo(S.chapter).en : chapterInfo(S.chapter).ar;
     var info = chapterInfo(S.chapter);
@@ -216,7 +218,8 @@
     window: function () { sfx("window"); }, countdown: function (n) { sfx("countdown", n); }, thrust: function (v) { sfx("thrust", v); },
     ctx: null, muted: false };
   Object.defineProperty(AUD, "ctx", { get: function () { return RAW_AUD.ctx || null; } });
-  var Z = (CFG.zeno || {});
+  var Z = {};
+  function loadZ() { Z = zenoPack(); }
   function zenoPack() {
     if (isEN() && EP && EP.en && EP.en.game && EP.en.game.zeno) return EP.en.game.zeno;
     return CFG.zeno || {};
@@ -638,6 +641,7 @@
     setTimeout(function () { try { AUD.ambient(true); } catch (e) {} paintAudio(); }, 200);
     if (el.start) el.start.classList.add("gone");
     loadProgress();
+    loadZ();
     paintChapter();
     if (S.chapter === 3 && missionStarted) { if (el.play) el.play.disabled = false; beginLab(); return; }
     if (S.chapter === 2) { setStage("approach"); beginApproach(); }
@@ -827,7 +831,9 @@
     S.spawnT = 0.6; S.hitT = 0;
     bennuGroup.visible = false;
     if (earth) { earth.visible = true; earth.position.set(-3.2, 0.9, -26); earth.scale.setScalar(1); }
-    if (el.objective) el.objective.textContent = "افتح طريقك: دodge الحطام وضرب الأجسام بالليزر";
+    if (el.objective) el.objective.textContent = isEN()
+      ? "Clear a path: dodge the debris and hit the objects with the laser"
+      : "افتح طريقك: اتجنّب الحطام واضرب الأجسام بالليزر";
     toast("الرحلة بدأت — حرّك المركبة وضرب بالليزر", 2400);
     AUD.engine(false); AUD.ambient(true);
     say(Z.flight || "دلوقتي بينا وبين بينو مسافة. حطّ عينك على الحطام واضرب بالليزر.", 5200);
@@ -1135,7 +1141,7 @@
     updateFx(dt);
     if (laser) laser.material.opacity = Math.max(0, laser.material.opacity - dt * 6);
     if (S.progress >= 100) {
-      if (S.chapter === 1) chapterCard(1, function () { S.chapter = 2; saveProgress(); beginApproach(); });
+      if (S.chapter === 1) chapterCard(1, function () { S.chapter = 2; saveProgress(); paintChapter(); beginApproach(); });
       else beginApproach();
     }
   }
@@ -1404,11 +1410,13 @@
     clearMark(false);
     if (reticle) reticle.visible = false;
     if (laser) laser.material.opacity = 0;
-    if (el.objective) el.objective.textContent = "قرّب المركبة من موقع " + SITE + "، نزّل الذراع واسحب العينة";
+    if (el.objective) el.objective.textContent = isEN()
+      ? "Bring the ship to " + SITE + ", lower the arm and pull the sample"
+      : "قرّب المركبة من موقع " + SITE + "، نزّل الذراع واسحب العينة";
     toast("وصلت " + NAME + " — ظبّط المركبة على الموقع", 2400);
     AUD.engine(false);
     zenoAct("think"); say(Z.arrive || ("وصلنا " + NAME + ". ظبّط المركبة على موقع " + SITE + " ونزّل الذراع."), 5200);
-    if (el.stageTag) el.stageTag.textContent = "المرحلة 3";
+    if (el.stageTag) el.stageTag.textContent = TR("game.stageTag", "المرحلة") + " 3";
   }
   var sampleMesh = null;
   function ensureSample() {
@@ -1623,6 +1631,7 @@
         '<p class="g-res-note">' + (isEN() ? "Chapter " + (n + 1) + " comes next." : "الفصل اللي بعده: " + chapterInfo(n + 1).ar) + "</p>";
     }
     if (el.retry) { el.retry.textContent = TR("game.continue", "كمّل"); el.retry.setAttribute("data-next", "1"); }
+    if (el.boardWrap) el.boardWrap.hidden = true;
     if (el.result) el.result.classList.add("on");
     AUD.confirm();
   }
@@ -1757,7 +1766,8 @@
     },
     setStage: setStage, start: startMission, grab: grab, throwSample: throwSample,
     takeHit: takeHit, restart: restartMission, runScore: runScore, markAt: markAt, clearMark: clearMark,
-    beginLab: function () { beginLab(); },
+    beginLab: function () { beginLab(); }, chapterCard: chapterCard, beginFlight: beginFlight, beginApproach: beginApproach,
+    paintChapter: paintChapter, loadZ: loadZ, z: function () { return Z; }, ep: function () { return EP; }, isEN: isEN,
     labPads: function () {
       var out = [], r = canvas.getBoundingClientRect();
       (lab.userData.pads || []).forEach(function (p) {
