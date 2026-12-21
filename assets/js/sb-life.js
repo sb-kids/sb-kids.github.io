@@ -417,7 +417,8 @@
   var bubble = qs("#sb-bubble", mascot);
   var tipEl = qs("#sb-tip", mascot);
 
-  if (store.get("sb.mascot.hidden") === "1") {
+  /* a full-screen page can opt out of the dock with <body data-no-mascot> */
+  if (store.get("sb.mascot.hidden") === "1" || document.body.hasAttribute("data-no-mascot")) {
     mascot.style.display = "none";
     document.documentElement.classList.add("sb-no-dock");
   }
@@ -462,13 +463,15 @@
     return TIPS[page] || "";
   }
   var openingLine = setTip();
-  if (openingLine && store.get("sb.tips.muted") !== "1") {
-    expand();
-    slimTimer = window.setTimeout(collapse, 6000);
-  } else {
-    tipEl.textContent = "";
-    mascot.classList.add("is-quiet");   /* nothing to say on this page: no empty line either */
-    collapse();
+  if (mascot.style.display !== "none") {
+    if (openingLine && store.get("sb.tips.muted") !== "1") {
+      expand();
+      slimTimer = window.setTimeout(collapse, 6000);
+    } else {
+      tipEl.textContent = "";
+      mascot.classList.add("is-quiet");   /* nothing to say on this page: no empty line either */
+      collapse();
+    }
   }
 
   /* The quick actions live in a sheet that rises from the dock, over a scrim.

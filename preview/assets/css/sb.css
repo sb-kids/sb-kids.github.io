@@ -12,14 +12,22 @@
   --ease:cubic-bezier(.22,.61,.36,1);
   --font-ar:'Cairo',system-ui,-apple-system,'Segoe UI',sans-serif;
   --font-en:'Grotesk','Cairo',system-ui,sans-serif;
+  --sb-dock:96px;              /* height of Zeno's dock strip when he has a line to show */
+  --sb-dock-slim:72px;         /* and when he is just standing there */
 }
+@media (min-width:761px){:root{--sb-dock:110px;--sb-dock-slim:84px}}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
 body{
   margin:0;background:var(--cosmic);color:var(--ink);
   font-family:var(--font-ar);font-weight:400;line-height:1.85;font-size:18px;
   overflow-x:hidden;
+  /* the dock strip is the last thing on the page: this keeps the footer clear of it,
+     so nothing is ever hidden behind it at the end of the scroll */
+  padding-bottom:calc(var(--sb-dock) + 6px);
 }
+.sb-no-dock body{padding-bottom:0}
+html.sb-slim body{padding-bottom:calc(var(--sb-dock-slim) + 6px)}  /* the strip shrank, so the page gets the height back */
 body::before{
   content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;
   background:
@@ -135,6 +143,12 @@ h2{font-size:clamp(27px,3.8vw,42px)}
 .card-ep .cover img{width:100%;height:100%;object-fit:cover;transition:transform .7s var(--ease)}
 .card-ep:hover .cover img{transform:scale(1.05)}
 .card-ep .cover::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(8,14,28,.92) 2%,rgba(8,14,28,.1) 58%,transparent)}
+.card-ep.is-soon .cover::after{background:linear-gradient(to top,rgba(8,14,28,.82) 2%,rgba(8,14,28,.05) 60%,transparent)}
+.card-ep .soon-flag{
+  position:absolute;bottom:12px;inset-inline-end:14px;z-index:2;
+  font-size:14px;font-weight:700;letter-spacing:.02em;padding:7px 14px;border-radius:var(--radius-pill);
+  background:rgba(240,198,122,.94);color:#241a06;border:1px solid rgba(255,255,255,.25)
+}
 .card-ep .num{
   position:absolute;top:14px;inset-inline-start:14px;z-index:2;
   font-family:var(--font-en);font-size:13px;font-weight:700;letter-spacing:.1em;
@@ -251,15 +265,16 @@ h2{font-size:clamp(27px,3.8vw,42px)}
 .sources{margin-top:26px;border-top:1px solid var(--line);padding-top:18px}
 .sources h4{font-size:15px;color:#cbdae8;font-weight:700;margin:0 0 10px}
 .sources ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
-.sources a{font-size:14.5px;color:#b6cde0;border-bottom:1px dashed rgba(182,205,224,.35);display:inline-block;max-width:100%;overflow-wrap:anywhere;min-height:32px}
+.sources a{font-size:14.5px;color:#b6cde0;border-bottom:1px dashed rgba(182,205,224,.35);display:inline-flex;align-items:center;max-width:100%;overflow-wrap:anywhere;min-height:44px;padding:6px 0}
 .sources a:hover{color:var(--cyan)}
 #ep-watchfor{list-style:none;padding:0;margin:0;display:grid;gap:12px;max-width:70ch}
 #ep-watchfor li{display:flex;gap:12px;align-items:flex-start;padding:16px 18px;border-radius:var(--radius-sm);border:1px solid var(--line);background:rgba(14,26,54,.6);color:#d6e4f0;font-size:16px}
 #ep-watchfor li::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--gold);margin-top:10px;flex:0 0 9px;box-shadow:0 0 10px var(--gold-soft)}
 
 /* read more */
-.clamp{position:relative;overflow:hidden;max-height:5.6em}
-.clamp::after{content:"";position:absolute;inset-inline:0;bottom:0;height:2.4em;background:linear-gradient(to top,var(--cosmic),transparent)}
+.clamp{position:relative;overflow:hidden;line-height:1.85;max-height:5.55em;
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}  /* ends on a whole line, with an ellipsis */
+.clamp::after{display:none}  /* the ellipsis ends it cleanly; the fade read as text cut mid-line */
 .read-more{display:inline-flex;align-items:center;gap:8px;min-height:48px;margin-top:8px;padding:0 20px;border-radius:var(--radius-pill);
   background:rgba(92,230,214,.12);border:1px solid rgba(92,230,214,.36);color:#c8fff8;font-weight:700;font-size:15.5px;cursor:pointer}
 
@@ -273,7 +288,10 @@ h2{font-size:clamp(27px,3.8vw,42px)}
 .filters button.is-on{background:rgba(92,230,214,.2);border-color:rgba(92,230,214,.6);color:#d8fffb}
 
 /* ---------- experience lab ---------- */
-.lab{position:relative;min-height:100svh;padding-top:82px;display:flex;flex-direction:column}
+.lab{position:relative;min-height:calc(100svh - var(--sb-dock));padding-top:82px;display:flex;flex-direction:column}
+/* the experience page measures itself against the dock, so its HUD can never
+   end up under the strip: the scene stops where the dock begins */
+body[data-page="experience"]{padding-bottom:0}
 #scene{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:0;touch-action:none}
 .lab-ui{position:relative;z-index:2;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;flex:1;padding:clamp(14px,2.4vw,26px)}
 .lab-ui > *{pointer-events:auto}
@@ -340,10 +358,12 @@ h2{font-size:clamp(27px,3.8vw,42px)}
   .burger{display:flex}
   .header-inner{height:74px}
   .mobile-nav{
-    display:block;position:fixed;inset-inline:0;top:74px;z-index:55;
-    background:rgba(7,11,24,.98);backdrop-filter:blur(18px);border-bottom:1px solid var(--line);
-    padding:16px 20px 26px;transform:translateY(-12px);opacity:0;pointer-events:none;transition:.3s var(--ease)
+    display:block;position:fixed;inset-inline:0;top:74px;bottom:0;z-index:70;overflow-y:auto;
+    background:rgba(7,11,24,.99);backdrop-filter:blur(18px);border-bottom:1px solid var(--line);
+    padding:12px 20px calc(26px + var(--sb-dock));transform:translateY(-12px);opacity:0;pointer-events:none;transition:.3s var(--ease)
   }
+  .mnav-head{display:flex;align-items:center;justify-content:flex-end;margin-bottom:6px}
+  .mnav-close{width:52px;height:52px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.07);color:#fff;font-size:24px;line-height:1;cursor:pointer;display:grid;place-items:center}
   .mobile-nav.open{transform:none;opacity:1;pointer-events:auto}
   .mobile-nav a{display:flex;align-items:center;min-height:56px;padding:0 8px;font-size:19px;font-weight:600;border-bottom:1px solid rgba(150,200,230,.12)}
   .hero{min-height:auto;padding-top:112px;padding-bottom:52px}
@@ -354,11 +374,15 @@ h2{font-size:clamp(27px,3.8vw,42px)}
   .grid-episodes{grid-template-columns:1fr}
   .ep-hero{padding-top:104px}
   .ep-body{gap:26px}
-  .lab-panel{max-width:none}
-  .lab-panel p{font-size:15.5px}
+  .lab-panel{max-width:none;padding:16px;max-height:44svh;overflow:auto}
+  .lab-panel p{font-size:15px;line-height:1.7}
+  .lab-panel h3{font-size:19px}
+  .lab-ui{padding:12px}
   .footer-grid{grid-template-columns:1fr}
-  .stage-bar{overflow-x:auto;flex-wrap:nowrap;padding-bottom:8px;-webkit-overflow-scrolling:touch}
-  .stage-bar button{white-space:nowrap;flex:0 0 auto}
+  .stage-bar{overflow-x:auto;flex-wrap:nowrap;padding-bottom:8px;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;
+    mask-image:linear-gradient(to left,#000 calc(100% - 34px),transparent 100%);
+    -webkit-mask-image:linear-gradient(to left,#000 calc(100% - 34px),transparent 100%)}
+  .stage-bar button{white-space:nowrap;flex:0 0 auto;scroll-snap-align:center}
   .play-btn{width:88px;height:88px}
 }
 
@@ -395,25 +419,41 @@ h2{font-size:clamp(27px,3.8vw,42px)}
   animation:sb-burst .7s cubic-bezier(.2,.7,.3,1) forwards
 }
 
-/* ---- mascot: Zeno ---- */
+/* ---- mascot: Zeno, docked ----
+   Zeno lives in a dock strip pinned to the foot of the page and never floats over
+   the page's own words. The strip is a real surface with its own height, body
+   carries the same padding (see the body rule), and the tip line sits inside the
+   strip, so the character and his words always have space of their own. */
 .sb-mascot{
-  position:fixed;right:18px;bottom:18px;z-index:80;
-  display:flex;flex-direction:column;align-items:flex-end;gap:12px;
-  pointer-events:none;direction:ltr
-}
-.sb-mascot.is-lab{right:auto;left:18px;align-items:flex-start}
-.sb-mascot.sb-top{top:18px;bottom:auto;flex-direction:column-reverse}
-.sb-mascot.sb-top .sb-bubble::after{
-  top:-8px;bottom:auto;right:auto;left:30px;border:0;
-  border-left:1px solid rgba(92,230,214,.42);border-top:1px solid rgba(92,230,214,.42);
-  border-radius:4px 0 0 0
+  position:fixed;inset-inline:0;bottom:0;z-index:80;
+  display:flex;flex-direction:row;align-items:center;justify-content:flex-end;gap:14px;
+  min-height:var(--sb-dock);
+  padding:8px max(16px,calc((100vw - var(--max))/2)) calc(8px + env(safe-area-inset-bottom,0px));
+  background:#070b18;                     /* solid: nothing bleeds through the dock */
+  border-top:1px solid rgba(150,200,230,.22);
+  box-shadow:0 -26px 54px -38px #000;
+  direction:ltr;
+  transition:min-height .35s var(--ease),padding .35s var(--ease)
 }
 .sb-mascot > *{pointer-events:auto}
+/* slim: just Zeno at the foot of the page, no line, no reserved height */
+.sb-mascot.is-slim{min-height:var(--sb-dock-slim);padding-top:4px;padding-bottom:calc(4px + env(safe-area-inset-bottom,0px))}
+.sb-mascot.is-slim .sb-tipbar{display:none}
+.sb-mascot.is-slim .sb-figure{width:50px;height:63px}
+@media (min-width:761px){.sb-mascot.is-slim .sb-figure{width:58px;height:73px}}
+html.sb-slim .sb-bubble{bottom:calc(var(--sb-dock-slim) + 14px)}
+.sb-tipbar{flex:1 1 auto;min-width:0;display:flex;align-items:center;justify-content:flex-end;gap:10px}
+.sb-tipbar .sb-tip{
+  margin:0;direction:rtl;text-align:right;color:#e9f5ff;font-weight:600;
+  font-size:15px;line-height:1.45;
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden
+}
+.sb-mascot.is-quiet .sb-tipbar{display:none}
 .sb-figure{
-  width:88px;height:110px;padding:0;border:0;background:none;cursor:pointer;
+  width:74px;height:93px;padding:0;border:0;background:none;cursor:pointer;flex:0 0 auto;
   border-radius:22px;display:grid;place-items:center;
   filter:drop-shadow(0 10px 22px rgba(0,0,0,.5)) drop-shadow(0 0 14px rgba(92,230,214,.22));
-  transition:transform .25s var(--ease)
+  transition:transform .25s var(--ease),width .35s var(--ease),height .35s var(--ease)
 }
 .sb-figure:hover{transform:translateY(-3px) scale(1.04)}
 .sb-figure:focus-visible{outline:3px solid var(--gold);outline-offset:4px}
@@ -623,16 +663,10 @@ h2{font-size:clamp(27px,3.8vw,42px)}
 
 /* ---- phones ---- */
 @media (max-width:560px){
-  .sb-mascot{right:12px;bottom:12px;gap:9px}
-  .sb-mascot.sb-top{top:auto;bottom:10px;flex-direction:column}
-  .sb-mascot.sb-top .sb-bubble::after{
-    top:auto;bottom:-8px;left:auto;right:30px;border:0;
-    border-right:1px solid rgba(92,230,214,.42);border-bottom:1px solid rgba(92,230,214,.42);
-    border-radius:0 0 4px 0
-  }
-  .sb-figure{width:64px;height:80px;opacity:.95}
-  .sb-bubble{width:248px;padding:13px 14px 12px;border-radius:20px}
-  .sb-tip{font-size:15px}
+  .sb-mascot{gap:10px;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px))}
+  .sb-figure{width:62px;height:78px;opacity:.97}
+  .sb-tipbar .sb-tip{font-size:14px;line-height:1.45}
+  .sb-bubble{padding:13px 14px 12px;border-radius:20px;inset-inline:10px;width:calc(100vw - 20px)}
   .sb-act{min-height:48px;font-size:15.5px}
   .sb-blob{filter:blur(42px);opacity:.42}
   .sb-glow{display:none}
@@ -681,21 +715,30 @@ h2{font-size:clamp(27px,3.8vw,42px)}
 @keyframes sb-puff{0%{opacity:0;transform:scale(.6) translateY(6px)}
   25%{opacity:1;transform:scale(1) translateY(0)}100%{opacity:0;transform:scale(1.25) translateY(-14px)}}
 
-/* ---- speech bubble + quick actions ---- */
+/* ---- quick actions: a sheet that rises from the dock ----
+   It opens over a scrim, inside its own panel, so it never lands on the page's
+   links or footer text. Close it with the X, the scrim, Escape or a second tap. */
+.sb-scrim{
+  position:fixed;inset:0;z-index:78;background:rgba(4,8,16,.62);
+  opacity:0;pointer-events:none;transition:opacity .22s var(--ease)
+}
+.sb-scrim.is-on{opacity:1;pointer-events:auto}
 .sb-bubble{
-  position:relative;width:274px;max-width:calc(100vw - 40px);
-  background:linear-gradient(160deg,rgba(18,34,64,.98),rgba(9,17,34,.98));
+  position:fixed;z-index:81;inset-inline:14px;bottom:calc(var(--sb-dock) + 14px);
+  margin-inline-start:auto;width:min(400px,calc(100vw - 28px));
+  background:linear-gradient(160deg,rgba(18,34,64,.99),rgba(9,17,34,.99));
   border:1px solid rgba(92,230,214,.42);border-radius:22px;
   padding:15px 16px 14px;box-shadow:0 26px 60px -26px #000,0 0 0 1px rgba(0,0,0,.2);
   animation:sb-pop .26s var(--ease);direction:rtl;text-align:right
 }
 .sb-bubble[hidden]{display:none}
-.sb-bubble::after{
-  content:"";position:absolute;bottom:-8px;right:30px;width:15px;height:15px;
-  background:rgba(11,21,40,.98);border-right:1px solid rgba(92,230,214,.42);
-  border-bottom:1px solid rgba(92,230,214,.42);transform:rotate(45deg);border-radius:0 0 4px 0
+.sb-close{
+  position:absolute;top:-52px;inset-inline-start:0;width:44px;height:44px;border-radius:50%;
+  border:1px solid rgba(150,200,230,.3);background:rgba(11,21,40,.96);color:#e8f4ff;
+  font-size:20px;line-height:1;cursor:pointer;display:grid;place-items:center;
+  box-shadow:0 12px 30px -16px #000
 }
-.sb-mascot.is-lab .sb-bubble::after{right:auto;left:30px}
+.sb-close:hover{background:rgba(150,200,230,.2);color:#fff}
 .sb-tip{margin:0 0 10px;font-size:15.5px;line-height:1.7;font-weight:600;color:#eaf6ff}
 .sb-menu{display:grid;gap:8px}
 .sb-act{
