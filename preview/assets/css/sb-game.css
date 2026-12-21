@@ -136,7 +136,14 @@ body[data-page="experience"] .sb-mascot { display: none !important; }
 
 /* ---------- front door ---------- */
 #g-start { position: fixed; inset: 0; z-index: 58; display: grid; place-items: center; padding: 20px;
-  background: radial-gradient(70% 70% at 50% 30%, #0a1b2b, #02030a 72%); text-align: center; }
+  background: #02030a url("../covers/bennu-game-ar.png") center 14%/cover no-repeat; text-align: center; }
+#g-start::before { content: ""; position: absolute; inset: 0; background: radial-gradient(80% 90% at 50% 55%, rgba(2,3,10,.30), rgba(2,3,10,.72) 78%); pointer-events: none; }
+html[lang="en"] #g-start { background-image: url("../covers/bennu-game-en.png"); }
+#g-start .g-start-card { position: relative; }
+#g-start .g-start-kicker, #g-start .g-start-title, #g-start .g-start-sub { display: none; }
+#g-start .g-start-card { max-width: 320px; margin-top: 24vh; padding: 18px 16px 14px; border-radius: 26px;
+  background: linear-gradient(180deg, rgba(6,14,24,.72), rgba(4,9,16,.88)); backdrop-filter: blur(6px);
+  box-shadow: 0 20px 50px rgba(0,0,0,.55); }
 #g-start.gone { display: none; }
 .g-start-card { max-width: 380px; }
 .g-start-kicker { margin: 0 0 6px; font-size: 11px; letter-spacing: .16em; color: #d9b26a; }
@@ -256,3 +263,28 @@ html[dir="ltr"] .nav-cta { margin-inline-start: 8px; }
   #g-zeno-text { font-size: 10px; line-height: 1.25; max-height: 26px; }
   #g-zeno .g-zeno-name { font-size: 9px; }
 }
+
+/* ---------- the marker he places himself ---------- */
+#g-mark { position: fixed; left: 0; top: 0; z-index: 23; width: 74px; height: 74px; display: none; pointer-events: none; }
+#g-mark.on { display: block; }
+#g-mark i { position: absolute; width: 18px; height: 18px; border: 2px solid #ffd27a; }
+#g-mark i:nth-child(1) { left: 0; top: 0; border-right: 0; border-bottom: 0; }
+#g-mark i:nth-child(2) { right: 0; top: 0; border-left: 0; border-bottom: 0; }
+#g-mark i:nth-child(3) { left: 0; bottom: 0; border-right: 0; border-top: 0; }
+#g-mark i:nth-child(4) { right: 0; bottom: 0; border-left: 0; border-top: 0; }
+#g-mark::after { content: ""; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: #ffd27a; box-shadow: 0 0 8px rgba(255,210,122,.8); }
+
+/* ---------- chapters ---------- */
+.g-chapter { display: inline-block; font-size: 9px; letter-spacing: .08em; color: #04222a; background: #d9b26a; border-radius: 8px; padding: 1px 6px; margin-inline-end: 6px; font-weight: 700; }
+.g-chaptername { font-size: 10px; color: #9fb6c8; font-weight: 600; }
+#g-stagetag { display: none; }
+
+/* ---------- lab ---------- */
+.g-lab { position: fixed; left: 14px; top: 64px; z-index: 24; list-style: none; margin: 0; padding: 0; display: none; flex-direction: column; gap: 8px; max-width: min(42vw, 330px); }
+body[data-stage="lab"] .g-lab { display: flex; }
+.g-lab li { background: rgba(6,16,26,.86); border: 1px solid rgba(90,150,180,.22); border-radius: 12px; padding: 7px 10px; }
+.g-lab li b { display: block; font-size: 11px; color: #9fe9ff; margin-bottom: 2px; }
+.g-lab li span { font-size: 10px; line-height: 1.5; color: #8ea6ba; }
+.g-lab li.done { border-color: rgba(75,227,211,.55); }
+.g-lab li.done b { color: #9ff4e6; }
+.g-lab li.done span { color: #cfe9f7; }

@@ -55,7 +55,14 @@
       '<rect x="60" y="418" width="120" height="2" fill="#4be3d3" opacity="0.5"/></svg>';
     return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
   }
-  function coverOf(ep) { return ep && ep.cover ? ep.cover : placeholderCover(ep || {}); }
+  function coverOf(ep) {
+    if (ep && ep.cover) {
+      var en = document.documentElement.lang === "en";
+      if (ep.cover.indexOf("bennu-game-card.png") !== -1 && en) return "assets/covers/bennu-game-card-en.png";
+      return ep.cover;
+    }
+    return placeholderCover(ep || {});
+  }
 
   /* Typographic cover for the shared surfaces: no topic imagery, works for
      any episode, any category. */

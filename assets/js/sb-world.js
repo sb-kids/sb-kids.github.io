@@ -778,6 +778,52 @@
     return g;
   };
 
+
+  /* ---------- the lab: the capsule on a bench, three instruments to read ---------- */
+  SB.lab = function () {
+    var g = new THREE.Group();
+    var benchMat = new THREE.MeshStandardMaterial({ color: 0x1b2430, roughness: 0.75, metalness: 0.25 });
+    var metal = new THREE.MeshStandardMaterial({ color: 0xcfd8e2, roughness: 0.3, metalness: 0.85 });
+    var bench = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.16, 1.8), benchMat);
+    bench.position.y = -0.9; g.add(bench);
+    var back = new THREE.Mesh(new THREE.BoxGeometry(3.6, 1.6, 0.12), benchMat);
+    back.position.set(0, 0.0, -1.0); g.add(back);
+
+    /* the returned capsule, open, on the bench */
+    var capsule = new THREE.Group();
+    var body = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.3, 0.34, 24), metal);
+    capsule.add(body);
+    var lid = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.06, 24), metal);
+    lid.position.set(0.42, 0.2, 0); lid.rotation.z = 0.5; capsule.add(lid);
+    var soil = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.05, 24), new THREE.MeshStandardMaterial({ color: 0x5a5148, roughness: 1 }));
+    soil.position.y = 0.16; capsule.add(soil);
+    capsule.position.set(-1.15, -0.66, 0.12);
+    g.add(capsule);
+    g.userData.capsule = capsule;
+
+    /* three instruments, each a lit pad with its own colour */
+    var defs = [
+      { key: "carbon", color: 0x4be3d3, x: -0.82 },
+      { key: "clay", color: 0x6fa8ff, x: 0 },
+      { key: "phos", color: 0xffc46b, x: 0.82 }
+    ];
+    var pads = [];
+    defs.forEach(function (d) {
+      var pad = new THREE.Group();
+      var ring = new THREE.Mesh(new THREE.RingGeometry(0.24, 0.3, 30), new THREE.MeshBasicMaterial({ color: d.color, transparent: true, opacity: 0.75, side: THREE.DoubleSide }));
+      ring.rotation.x = -Math.PI / 2; pad.add(ring);
+      var plate = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.05, 24), new THREE.MeshStandardMaterial({ color: 0x243244, roughness: 0.5, metalness: 0.5, emissive: d.color, emissiveIntensity: 0.25 }));
+      plate.position.y = -0.02; pad.add(plate);
+      var column = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.5, 0.06), metal);
+      column.position.set(0, 0.3, -0.22); pad.add(column);
+      pad.position.set(d.x, -0.78, 0.25);
+      pad.userData = { key: d.key, color: d.color, ring: ring, done: false };
+      g.add(pad); pads.push(pad);
+    });
+    g.userData.pads = pads;
+    return g;
+  };
+
   SB.pickup = function (kind) {
     var g = new THREE.Group();
     var col = { bomb: 0xffb15a, laser: 0x4be3d3, oxygen: 0x9fe9ff, shield: 0xc9a0ff }[kind] || 0xffffff;

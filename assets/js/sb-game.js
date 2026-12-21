@@ -48,7 +48,8 @@
     settings: $("#g-settings"), setSound: $("#g-set-sound"), setQuality: $("#g-set-quality"),
     setFull: $("#g-set-full"), setLang: $("#g-set-lang"), closeSettings: $("#g-close-settings"),
     audio: $("#g-audio"), full: $("#g-full"), armZone: $("#g-armzone"), startAudio: $("#g-start-audio"), nameInput: $("#g-name"),
-    bombs: $("#g-bombs"), laserLvl: $("#g-laserlvl"), shield: $("#g-shieldt"), bombBtn: $("#g-bomb"),
+    bombs: $("#g-bombs"), laserLvl: $("#g-laserlvl"), shield: $("#g-shieldt"), bombBtn: $("#g-bomb"), mark: $("#g-mark"),
+    chapter: $("#g-chapter"), chapterName: $("#g-chaptername"), labPanel: $("#g-lab"),
     loadPct: $("#g-loadpct"), loadNote: $("#g-loadnote"), build: $("#g-build"), startNote: $("#g-start-audio")
   };
 
@@ -100,6 +101,18 @@
   /* one hard sun, a real terminator, and almost nothing on the shadow side */
   var fill = new THREE.DirectionalLight(0x1a3550, 0.12); fill.position.set(1, -0.35, 0.9); sceneSpace.add(fill);
   var space = W.space(sceneSpace);
+
+  var sceneLab = new THREE.Scene();
+  sceneLab.fog = null;
+  var camL = new THREE.PerspectiveCamera(48, 1, 0.05, 200);
+  camL.position.set(0, 0.15, 3.4);
+  camL.lookAt(0, -0.35, 0);
+  sceneLab.add(camL);
+  sceneLab.add(new THREE.AmbientLight(0x2a3d52, 0.9));
+  var labKey = new THREE.DirectionalLight(0xdff0ff, 1.5); labKey.position.set(1.6, 3.2, 3.4); sceneLab.add(labKey);
+  var labRim = new THREE.PointLight(0x4be3d3, 0.7, 8); labRim.position.set(-2.2, 0.4, 1.6); sceneLab.add(labRim);
+  var lab = W.lab();
+  sceneLab.add(lab);
 
   var cockpit = W.cockpit();
   sceneSpace.add(cockpit.group);
@@ -164,12 +177,36 @@
     oxygen: 100, leak: 0, stageWarn: 0, attempts: 3, attempt: 1, exploding: 0,
     launchScore: 0, hits: 0, kills: 0, samples: 0, enemies: [], bullets: [], enemyT: 8,
     fx: [], pickups: [], pickT: 4, bombs: 0, laserLvl: 0, shield: 0,
+    marked: null, markPoint: null, chapter: 1, chapterScores: [], labDone: 0, labRead: {}, pendingNext: null,
     ship: { x: 0, y: 0, vx: 0, vy: 0 },
     armPos: 0, armDir: 0, holding: false, stowed: false,
     aim: { x: 0, y: -0.05 },
     launchQ: 0, launchVerdict: "", hazards: [], shots: [], spawnT: 0, hitT: 0,
     quality: 1, frames: 0, frameT: 0, running: false
   };
+  var CHAPTERS = [
+    { n: 1, ar: "الإطلاق", en: "Launch", objAr: "انطلق من سطح بينو في الوقت المناسب، وافتح طريقك في الفضا", objEn: "Launch from Bennu's surface on time and clear your path through space" },
+    { n: 2, ar: "العينة والرجوع", en: "Sample and return", objAr: "ظبّط المركبة على موقع Nightingale، نزّل الذراع، وخُد العينة", objEn: "Line up on Nightingale, lower the arm and take the sample" },
+    { n: 3, ar: "المعمل", en: "The lab", objAr: "افحص العينة: الكربون، طين الماء، والفوسفات", objEn: "Analyse the sample: carbon, water-bearing clay and phosphate" }
+  ];
+  function chapterInfo(n) { for (var i = 0; i < CHAPTERS.length; i++) if (CHAPTERS[i].n === n) return CHAPTERS[i]; return CHAPTERS[0]; }
+  function loadProgress() {
+    try {
+      var raw = localStorage.getItem("sb.game.progress");
+      if (!raw) return;
+      var pr = JSON.parse(raw);
+      if (pr && pr.chapter >= 1 && pr.chapter <= 3) { S.chapter = pr.chapter; S.chapterScores = pr.scores || []; S.labDone = pr.labDone || 0; S.labRead = pr.labRead || {}; }
+    } catch (e) {}
+  }
+  function saveProgress() {
+    try { localStorage.setItem("sb.game.progress", JSON.stringify({ chapter: S.chapter, scores: S.chapterScores, labDone: S.labDone, labRead: S.labRead || {} })); } catch (e) {}
+  }
+  function paintChapter() {
+    if (el.chapter) el.chapter.textContent = (isEN() ? "Ch " : "فصل ") + S.chapter + "/3";
+    if (el.chapterName) el.chapterName.textContent = isEN() ? chapterInfo(S.chapter).en : chapterInfo(S.chapter).ar;
+    var info = chapterInfo(S.chapter);
+    if (el.objective) el.objective.textContent = isEN() ? info.objEn : info.objAr;
+  }
   var RAW_AUD = window.SB_AUDIO || {};
   function sfx(name, a) { try { if (RAW_AUD && typeof RAW_AUD[name] === "function") RAW_AUD[name](a); } catch (e) {} }
   var AUD = { init: function () { sfx("init"); }, setMuted: function (m) { sfx("setMuted", m); }, tick: function (f, d, v) { sfx("tick", f, d, v); },
@@ -205,7 +242,7 @@
   function setStage(name) {
     S.stage = name; S.t = 0;
     body.setAttribute("data-stage", name);
-    var names = { load: "تحميل", launch: TR("game.stage1", "الإطلاق"), flight: TR("game.stage2", "الرحلة"), approach: TR("game.stage3", "الاقتراب"), result: TR("game.stage4", "النتيجة") };
+    var names = { lab: TR("game.stage5", "المعمل"), load: "تحميل", launch: TR("game.stage1", "الإطلاق"), flight: TR("game.stage2", "الرحلة"), approach: TR("game.stage3", "الاقتراب"), result: TR("game.stage4", "النتيجة") };
     if (el.stageName) el.stageName.textContent = names[name] || "";
     if (el.stageTag) el.stageTag.textContent = name === "approach" ? TR("game.stageTag", "المرحلة") + " 3" : TR("game.stageTag", "المرحلة") + (name === "flight" ? " 2" : " 1");
   }
@@ -600,6 +637,10 @@
     setTimeout(unlockAudio, 120);
     setTimeout(function () { try { AUD.ambient(true); } catch (e) {} paintAudio(); }, 200);
     if (el.start) el.start.classList.add("gone");
+    loadProgress();
+    paintChapter();
+    if (S.chapter === 3 && missionStarted) { if (el.play) el.play.disabled = false; beginLab(); return; }
+    if (S.chapter === 2) { setStage("approach"); beginApproach(); }
     if (el.settings) el.settings.classList.remove("on");
     if (S.running) return;
     S.running = true;
@@ -612,6 +653,7 @@
       if (el.fact && FACTS.length) el.fact.textContent = FACTS[Math.floor(Math.random() * FACTS.length)];
     }, 7000);
     if (el.fact && FACTS.length) el.fact.textContent = FACTS[0];
+    paintChapter();
     Z = zenoPack();
     zenoAct("wave"); say(Z.hello || "أنا زينو، وهكون معاك في المهمة. أول حاجة: العد التنازلي.", 4200);
     var obj = (isEN() && EP && EP.en && EP.en.game && EP.en.game.objective) || CFG.objective || ("روح لـ" + NAME + " وجيب عينة من موقع " + SITE);
@@ -660,6 +702,7 @@
       if (S.stage === "launch") updateLaunch(dt);
       else if (S.stage === "flight") { updateFlight(dt); oxygenTick(dt); }
       else if (S.stage === "approach") { updateApproach(dt); oxygenTick(dt); }
+      else if (S.stage === "lab") { updateLab(dt); }
       render();
       hud();
     } catch (err) {
@@ -671,7 +714,19 @@
 
   function render() {
     if (S.stage === "launch") renderer.render(sceneGround, camG);
+    else if (S.stage === "lab") renderer.render(sceneLab, camL);
     else renderer.render(sceneSpace, camS);
+  }
+  function updateLab(dt) {
+    if (!lab) return;
+    var pads = lab.userData.pads || [];
+    for (var i = 0; i < pads.length; i++) {
+      var p = pads[i];
+      var base = p.userData.done ? 0.85 : 0.55;
+      p.userData.ring.material.opacity = base + Math.sin(clock * 3 + i) * 0.2;
+      p.rotation.y = Math.sin(clock * 0.6 + i) * 0.05;
+    }
+    if (lab.userData.capsule) lab.userData.capsule.rotation.y += dt * 0.15;
   }
 
   function hud() {
@@ -840,6 +895,77 @@
     sceneSpace.remove(e.mesh);
     var i = S.enemies.indexOf(e); if (i >= 0) S.enemies.splice(i, 1);
   }
+  /* ---------- manual targeting: he taps the thing he wants, the laser goes there ---------- */
+  function targetList() {
+    var list = [];
+    for (var i = 0; i < S.enemies.length; i++) list.push({ obj: S.enemies[i].mesh, enemy: S.enemies[i] });
+    for (var h = 0; h < S.hazards.length; h++) if (S.hazards[h].alive) list.push({ obj: S.hazards[h].mesh, hazard: S.hazards[h] });
+    return list;
+  }
+  function rootOf(obj, objs) {
+    var o = obj;
+    while (o && objs.indexOf(o) < 0) o = o.parent;
+    return o;
+  }
+  function markAt(clientX, clientY) {
+    if (S.stage !== "flight") return;
+    var rect = canvas.getBoundingClientRect();
+    var nx = ((clientX - rect.left) / rect.width) * 2 - 1;
+    var ny = -((clientY - rect.top) / rect.height) * 2 + 1;
+    var ray = new THREE.Raycaster();
+    ray.setFromCamera(new THREE.Vector2(nx, ny), camS);
+    var list = targetList();
+    var objs = list.map(function (t) { return t.obj; });
+    var hits = objs.length ? ray.intersectObjects(objs, true) : [];
+    if (!hits.length) { clearMark(true); return; }
+    var root = rootOf(hits[0].object, objs);
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].obj === root) {
+        S.marked = list[i];
+        S.markPoint = new THREE.Vector3(nx, ny, -1.2);
+        AUD.tick(1180, 0.08, 0.16);
+        zenoAct("nod");
+        toast(list[i].enemy ? "قفلت على المركبة" : "قفلت على الجسم", 1000);
+        if (el.mark) el.mark.classList.add("on");
+        return;
+      }
+    }
+    clearMark(true);
+  }
+  function clearMark(announce) {
+    if (S.marked && announce) toast("الهدف خرج من القفل", 1200);
+    S.marked = null; S.markPoint = null;
+    if (el.mark) el.mark.classList.remove("on");
+  }
+  function markedAlive() {
+    if (!S.marked) return false;
+    if (S.marked.enemy) return S.enemies.indexOf(S.marked.enemy) >= 0;
+    if (S.marked.hazard) return S.hazards.indexOf(S.marked.hazard) >= 0 && S.marked.hazard.alive;
+    return false;
+  }
+  function paintMark() {
+    if (!el.mark) return;
+    if (!S.marked || !markedAlive()) { if (S.marked && !markedAlive()) clearMark(true); el.mark.classList.remove("on"); return; }
+    var pos = new THREE.Vector3();
+    S.marked.obj.getWorldPosition(pos);
+    var v = pos.clone().project(camS);
+    if (v.z > 1) { el.mark.classList.remove("on"); return; }
+    var rect = canvas.getBoundingClientRect();
+    var x = rect.left + (v.x * 0.5 + 0.5) * rect.width;
+    var y = rect.top + (-v.y * 0.5 + 0.5) * rect.height;
+    el.mark.style.transform = "translate(-50%,-50%) translate(" + Math.round(x) + "px," + Math.round(y) + "px)";
+    el.mark.classList.add("on");
+  }
+  if (canvas) {
+    canvas.style.touchAction = "none";
+    canvas.addEventListener("pointerdown", function (e) {
+      if (typeof e.preventDefault === "function") e.preventDefault();
+      unlockAudio();
+      if (S.stage === "flight") markAt(e.clientX, e.clientY);
+      else if (S.stage === "lab") labTap(e.clientX, e.clientY);
+    }, { passive: false });
+  }
+
   /* ---------- pickups: fly into them, they show up in the HUD, the bomb has a button ---------- */
   function spawnPickup() {
     var r = Math.random();
@@ -873,13 +999,15 @@
     AUD.boom();
     for (var i = S.enemies.length - 1; i >= 0; i--) {
       var e = S.enemies[i];
-      var v = e.mesh.position.clone().project(camS);
-      sparkAt(new THREE.Vector3(v.x, v.y, -1.2), true);
+      breakApart(e.mesh, { pieces: 14, scale: 1.6, color: 0x8c3f4c, flashColor: 0xffb060 });
       removeEnemy(e); S.kills++; S.score += 20;
     }
     for (var h = S.hazards.length - 1; h >= 0; h--) {
       var hz = S.hazards[h];
-      if (hz.mesh.position.z > -18) { hz.alive = false; clearHazard(hz); S.hazards.splice(h, 1); S.score += 5; }
+      if (hz.mesh.position.z > -18) {
+        breakApart(hz.mesh, { pieces: 10, scale: 1.1, color: hz.kind === "rock" ? 0x8a8175 : 0xc9a45c });
+        hz.alive = false; clearHazard(hz); S.hazards.splice(h, 1); S.score += 5;
+      }
     }
     S.shield = Math.max(S.shield, 1.5);
     toast("قنبلة! الطريق اتفتح", 1500);
@@ -1002,10 +1130,14 @@
       } else if (h.mesh.position.z > 2) { h.alive = false; clearHazard(h); S.hazards.splice(i, 1); }
     }
     updateEnemies(dt);
+    paintMark();
     updatePickups(dt);
     updateFx(dt);
     if (laser) laser.material.opacity = Math.max(0, laser.material.opacity - dt * 6);
-    if (S.progress >= 100) beginApproach();
+    if (S.progress >= 100) {
+      if (S.chapter === 1) chapterCard(1, function () { S.chapter = 2; saveProgress(); beginApproach(); });
+      else beginApproach();
+    }
   }
 
   /* damage is a leak, not a number: every hit makes the next one worse */
@@ -1126,6 +1258,16 @@
       } else if (f.kind === "flash") {
         f.mesh.material.opacity = 0.9 * (1 - k);
         f.mesh.scale.setScalar(1 + k * 1.4);
+      } else if (f.kind === "blast") {
+        f.mesh.scale.setScalar(1 + k * 3.4);
+        f.mesh.material.opacity = 0.95 * (1 - k);
+      } else if (f.kind === "debris") {
+        f.mesh.position.addScaledVector(f.vel, dt);
+        f.vel.y -= 1.6 * dt;
+        f.mesh.rotation.x += f.spin.x * dt;
+        f.mesh.rotation.y += f.spin.y * dt;
+        f.mesh.rotation.z += f.spin.z * dt;
+        f.mesh.scale.setScalar(Math.max(0.01, 1 - k * 0.7));
       } else if (f.kind === "spark") {
         var a = f.mesh.geometry.attributes.position;
         for (var j = 0; j < f.vel.length; j++) a.setXYZ(j, a.getX(j) + f.vel[j].x * 0.05, a.getY(j) + f.vel[j].y * 0.05, a.getZ(j) + f.vel[j].z * 0.05);
@@ -1141,6 +1283,38 @@
     }
   }
 
+  /* ---------- destruction: pieces fly off, flash, debris falls ---------- */
+  var debrisMat = null;
+  function breakApart(obj, opts) {
+    opts = opts || {};
+    if (!obj) return;
+    var pos = new THREE.Vector3();
+    obj.getWorldPosition(pos);
+    var col = opts.color || 0xb9a98e;
+    if (!debrisMat) debrisMat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.9, metalness: 0.15, flatShading: true });
+    var n = opts.pieces || 12;
+    var scale = opts.scale || 1;
+    for (var i = 0; i < n; i++) {
+      var piece = new THREE.Mesh(new THREE.IcosahedronGeometry(0.035 * scale * (0.6 + Math.random()), 0), debrisMat);
+      piece.position.copy(pos);
+      piece.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6);
+      sceneSpace.add(piece);
+      S.fx.push({
+        mesh: piece, t: 0, dur: 1.1 + Math.random() * 0.5, kind: "debris",
+        vel: new THREE.Vector3((Math.random() - 0.5) * 3.2 * scale, (Math.random() - 0.5) * 2.6 * scale, (Math.random() - 0.5) * 2.2 * scale),
+        spin: new THREE.Vector3((Math.random() - 0.5) * 6, (Math.random() - 0.5) * 6, (Math.random() - 0.5) * 6)
+      });
+    }
+    /* the flash at the point of destruction */
+    var flash = new THREE.Mesh(new THREE.SphereGeometry(0.18 * scale, 14, 10), new THREE.MeshBasicMaterial({
+      color: opts.flashColor || 0xffd8a0, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false
+    }));
+    flash.position.copy(pos);
+    sceneSpace.add(flash);
+    S.fx.push({ mesh: flash, t: 0, dur: 0.34, kind: "blast" });
+    AUD.boom();
+  }
+
   function shoot() {
     ensureAim();
     var a = new THREE.Vector3(S.aim.x, S.aim.y - 0.05, -1.2);
@@ -1149,48 +1323,63 @@
     laser.material.opacity = 0.95;
     S.shotCount = (S.shotCount || 0) + 1;
     var from = new THREE.Vector3(0.02, -0.45, -1.3);
-    var to = new THREE.Vector3(S.aim.x, S.aim.y - 0.05, -1.2);
+    var to = new THREE.Vector3(aimX, aimY, -1.2);
     muzzleFlash(from);
     boltTo(from, to, false);
-    /* an enemy first: it is the thing that shoots back */
-    for (var ei = S.enemies.length - 1; ei >= 0; ei--) {
-      var en = S.enemies[ei];
-      var ev = en.mesh.position.clone().project(camS);
-      var ed = Math.hypot(ev.x - a.x * 0.92, (ev.y - a.y * 0.92) * 0.8);
-      if (ed < 0.3) {
-        en.hp -= 1 + (S.laserLvl || 0); en.hitFlash = 0.22; en.state = "retreat"; en.t = 0;
-        AUD.impact(); zenoAct("cheer");
-        sparkAt(to, true);
-        if (en.hp <= 0) {
-          removeEnemy(en); S.kills++; S.score += 25; AUD.boom();
-          toast("أسقطت مركبة معادية!", 1200);
-          say(Z.kill || "أسقطتها! المركبة دي كانت جاية تضربنا.", 2600);
-        } else {
-          toast("ضربة! المركبة اتخضّت", 900);
-          say(Z.enemyHit || "ضربتها! بس لسه فيها.", 2200);
-        }
-        return;
+    /* the shot travels along the aim ray: only what is on that line, in front
+       of the camera, can be hit. No screen-space guessing, no hits behind him. */
+    var aimX = S.aim.x, aimY = S.aim.y - 0.05;
+    if (S.marked && markedAlive()) {
+      var mp = new THREE.Vector3();
+      S.marked.obj.getWorldPosition(mp);
+      var mv = mp.clone().project(camS);
+      if (mv.z < 1) { aimX = mv.x; aimY = mv.y; }
+    }
+    var ray = new THREE.Raycaster();
+    ray.setFromCamera(new THREE.Vector2(aimX, aimY), camS);
+    ray.far = 200;
+    var targets = [];
+    for (var ei = 0; ei < S.enemies.length; ei++) targets.push({ obj: S.enemies[ei].mesh, enemy: S.enemies[ei] });
+    for (var hi = 0; hi < S.hazards.length; hi++) { if (S.hazards[hi].alive) targets.push({ obj: S.hazards[hi].mesh, hazard: S.hazards[hi] }); }
+    var objs = targets.map(function (t) { return t.obj; });
+    var hits = objs.length ? ray.intersectObjects(objs, true) : [];
+    var firstHit = null, firstEntry = null;
+    if (hits.length) {
+      var rootObj = hits[0].object;
+      while (rootObj && objs.indexOf(rootObj) < 0) rootObj = rootObj.parent;
+      for (var ti = 0; ti < targets.length; ti++) if (targets[ti].obj === rootObj) { firstHit = hits[0]; firstEntry = targets[ti]; break; }
+    }
+    if (firstEntry && firstEntry.enemy) {
+      var en = firstEntry.enemy;
+      en.hp -= 1 + (S.laserLvl || 0); en.hitFlash = 0.22; en.state = "retreat"; en.t = 0;
+      AUD.impact(); zenoAct("cheer");
+      sparkAt(to, true);
+      if (en.hp <= 0) {
+        breakApart(en.mesh, { pieces: 14, scale: 1.5, color: 0x8c3f4c, flashColor: 0xffb060 });
+        removeEnemy(en); S.kills++; S.score += 25;
+        toast("أسقطت مركبة معادية!", 1200);
+        say(Z.kill || "أسقطتها! المركبة دي كانت جاية تضربنا.", 2600);
+      } else {
+        toast("ضربة! المركبة اتخضّت", 900);
+        say(Z.enemyHit || "ضربتها! بس لسه فيها.", 2200);
       }
+      return;
     }
-    var hit = null, best = 0.34;
-    for (var i = 0; i < S.hazards.length; i++) {
-      var h = S.hazards[i];
-      if (!h.alive) continue;
-      var v = h.mesh.position.clone().project(camS);
-      var dist = Math.hypot((v.x - a.x * 0.92), (v.y - a.y * 0.92) * 0.8);
-      if (dist < best) { best = dist; hit = h; }
-    }
-    if (!hit) sparkAt(to, false);
-    if (hit) {
+    if (firstEntry && firstEntry.hazard) {
+      var hit = firstEntry.hazard;
       hit.alive = false;
       S.score += hit.kind === "rock" ? 10 : 15;
-      sceneSpace.remove(hit.mesh);
+      breakApart(hit.mesh, { pieces: hit.kind === "rock" ? 12 : 9, scale: hit.kind === "rock" ? 1.2 : 1.0, color: hit.kind === "rock" ? 0x8a8175 : 0xc9a45c });
+      clearHazard(hit);
       var idx = S.hazards.indexOf(hit); if (idx >= 0) S.hazards.splice(idx, 1);
-      AUD.boom(); zenoAct("laugh");
-      toast(hit.kind === "rock" ? "ضربة على جسم صغير" : "قمر صناعي متضرر", 900);
+      zenoAct("laugh");
+      toast(hit.kind === "rock" ? "الجسم اتفتّت!" : "القمر الصناعي اتفرقع!", 900);
       say(hit.kind === "rock" ? (Z.hitRock || "جسم صغير اتفتّت. الأجسام دي بقايا من أول تكوّن المجموعة الشمسية.") : (Z.hitSat || "قمر صناعي. الحطام المداري بيلف الأرض بسرعة 7-8 كم/ث."), 4200);
+      return;
     }
+    sparkAt(to, false);
   }
+
   /* ---------- stage 3: approach and sampling ---------- */
   function beginApproach() {
     setStage("approach");
@@ -1212,6 +1401,7 @@
     for (var q3 = S.bullets.length - 1; q3 >= 0; q3--) { sceneSpace.remove(S.bullets[q3].mesh); S.bullets.splice(q3, 1); }
     for (var q4 = S.pickups.length - 1; q4 >= 0; q4--) { sceneSpace.remove(S.pickups[q4].mesh); S.pickups.splice(q4, 1); }
     for (var q5 = S.fx.length - 1; q5 >= 0; q5--) { camS.remove(S.fx[q5].mesh); S.fx.splice(q5, 1); }
+    clearMark(false);
     if (reticle) reticle.visible = false;
     if (laser) laser.material.opacity = 0;
     if (el.objective) el.objective.textContent = "قرّب المركبة من موقع " + SITE + "، نزّل الذراع واسحب العينة";
@@ -1291,7 +1481,7 @@
       S.stowed = true;
       AUD.confirm(); zenoAct("dance");
       say(Z.stow || "اتخزنت! العينة دي فيها طين مائي وفوسفات وكربون.", 5000);
-      endMission(true, "العينة اتخزنت في الكبسولة");
+      chapterCard(2, function () { beginLab(); });
     }
     if (el.armBar) el.armBar.style.width = Math.round(S.armPos * 100) + "%";
     if (siteMarker.userData.ring) siteMarker.userData.ring.material.opacity = 0.6 + Math.sin(clock * 3.4) * 0.3;
@@ -1338,6 +1528,103 @@
     }
     toast("رميت العينة في الفضا! ارجع جيب واحدة تانية", 1800);
     say(Z.throwLine || "رميتها! العينة دي مادة عمرها 4.5 مليار سنة.", 3800);
+  }
+
+  /* ---------- chapter 3: the lab ---------- */
+  var LAB_FACTS = {
+    carbon: {
+      ar: "كربون غني: العينة فيها كربون أكثر من أي عينة كويكب قبلها، وبعضه في جزيئات عضوية.",
+      en: "Carbon-rich: the sample holds more carbon than any asteroid sample before it, some of it in organic molecules.",
+      shortAr: "كربون عضوي", shortEn: "Organic carbon"
+    },
+    clay: {
+      ar: "طين فيه ماء: معادن طينية متحجرة فيها ماء، وده دليل على ماء سائل كان على الجسم الأصلي.",
+      en: "Water-bearing clay: hydrated clay minerals, evidence of liquid water on the parent body.",
+      shortAr: "طين مائي", shortEn: "Water-bearing clay"
+    },
+    phos: {
+      ar: "فوسفات: حبيبات فوسفات مش متوقعة، وده يرجّح وجود بيئة مائية قديمة.",
+      en: "Phosphate: unexpected phosphate grains, pointing to an ancient watery environment.",
+      shortAr: "فوسفات", shortEn: "Phosphate"
+    }
+  };
+  function beginLab() {
+    setStage("lab");
+    S.chapter = 3; saveProgress(); paintChapter();
+    if (bennuGroup) bennuGroup.visible = false;
+    if (earth) earth.visible = false;
+    lab.children.forEach(function (c) { if (c.userData && c.userData.pads) c.userData.pads.forEach(function (p) { p.userData.done = false; }); });
+    S.labDone = 0; saveProgress();
+    paintLab();
+    AUD.ambient(true);
+    zenoAct("think");
+    say(Z.lab || "وصلنا المعمل. دوس على جهاز تحليل عشان تعرف إيه اللي جوه العينة.", 4200);
+  }
+  function paintLab() {
+    if (!el.labPanel) return;
+    el.labPanel.innerHTML = ["carbon", "clay", "phos"].map(function (k) {
+      var f = LAB_FACTS[k], done = (S.labRead && S.labRead[k]);
+      return '<li class="' + (done ? "done" : "") + '"><b>' + (isEN() ? f.shortEn : f.shortAr) + "</b><span>" + (done ? (isEN() ? f.en : f.ar) : (isEN() ? "not analysed yet" : "لسه ما اتحللش")) + "</span></li>";
+    }).join("");
+  }
+  function analysePad(pad) {
+    if (S.stage !== "lab") return;
+    var key = pad.userData.key;
+    S.labRead = S.labRead || {};
+    if (S.labRead[key]) return;
+    S.labRead[key] = true;
+    S.labDone = Object.keys(S.labRead).length;
+    pad.userData.ring.material.opacity = 1;
+    pad.userData.done = true;
+    AUD.confirm(); zenoAct("cheer");
+    var f = LAB_FACTS[key];
+    toast(isEN() ? f.shortEn + " ✓" : f.shortAr + " ✓", 1600);
+    say(isEN() ? f.en : f.ar, 5200);
+    paintLab();
+    saveProgress();
+    if (S.labDone >= 3) setTimeout(function () { endMission(true, isEN() ? "The capsule is analysed: carbon, water-bearing clay and phosphate." : "العينة اتحللت: كربون، طين فيه ماء، وفوسفات."); }, 1400);
+  }
+  function labTap(clientX, clientY) {
+    var rect = canvas.getBoundingClientRect();
+    var nx = ((clientX - rect.left) / rect.width) * 2 - 1;
+    var ny = -((clientY - rect.top) / rect.height) * 2 + 1;
+    var ray = new THREE.Raycaster();
+    ray.setFromCamera(new THREE.Vector2(nx, ny), camL);
+    var pads = [];
+    lab.traverse(function (o) { if (o.userData && o.userData.pads) pads = o.userData.pads; });
+    var hits = ray.intersectObjects(pads, true);
+    if (!hits.length) return;
+    var root = hits[0].object;
+    while (root && pads.indexOf(root) < 0) root = root.parent;
+    if (root) analysePad(root);
+  }
+
+  /* ---------- chapter cards: each chapter has its own objective, score and result ---------- */
+  function chapterScore() {
+    var base = Math.round((S.oxygen + S.fuel) / 2) - S.hits * 6 + S.kills * 4 + S.score * 0.4;
+    return Math.max(0, base);
+  }
+  function chapterCard(n, next) {
+    S.chapterScores[n - 1] = chapterScore();
+    saveProgress();
+    S.pendingNext = next;
+    setStage("result");
+    if (el.resultTitle) el.resultTitle.textContent = (isEN() ? "Chapter " : "خلص الفصل ") + n + (isEN() ? " done" : "");
+    var info = chapterInfo(n);
+    if (el.resultBody) {
+      el.resultBody.innerHTML =
+        '<p class="g-res-line">' + (isEN() ? info.objEn : info.objAr) + "</p>" +
+        '<div class="g-res-grid">' +
+        "<div><span>" + TR("game.rChapter", "نتيجة الفصل") + "</span><b>" + S.chapterScores[n - 1] + "</b></div>" +
+        "<div><span>" + TR("game.rOxygen", "أكسجين باقي") + "</span><b>" + Math.round(S.oxygen) + "%</b></div>" +
+        "<div><span>" + TR("game.rKills", "أعداء أسقطتهم") + "</span><b>" + S.kills + "</b></div>" +
+        "<div><span>" + TR("game.rHits", "خبطات") + "</span><b>" + S.hits + "</b></div>" +
+        "</div>" +
+        '<p class="g-res-note">' + (isEN() ? "Chapter " + (n + 1) + " comes next." : "الفصل اللي بعده: " + chapterInfo(n + 1).ar) + "</p>";
+    }
+    if (el.retry) { el.retry.textContent = TR("game.continue", "كمّل"); el.retry.setAttribute("data-next", "1"); }
+    if (el.result) el.result.classList.add("on");
+    AUD.confirm();
   }
 
   /* ---------- result ---------- */
@@ -1412,7 +1699,7 @@
     for (var r2 = S.enemies.length - 1; r2 >= 0; r2--) removeEnemy(S.enemies[r2]);
     for (var r3 = S.bullets.length - 1; r3 >= 0; r3--) { sceneSpace.remove(S.bullets[r3].mesh); S.bullets.splice(r3, 1); }
     for (var r4 = S.pickups.length - 1; r4 >= 0; r4--) { sceneSpace.remove(S.pickups[r4].mesh); S.pickups.splice(r4, 1); }
-    S.bombs = 0; S.laserLvl = 0; S.shield = 0; paintItems();
+    S.bombs = 0; S.laserLvl = 0; S.shield = 0; paintItems(); clearMark(false);
     S.attempt = nextAttempt || 1;
     S.submittedThisRun = false;
     S.launchQ = 0; S.launchMissed = false; S.ignited = false; S.lastStep = -1;
@@ -1437,6 +1724,14 @@
     });
   }
   bindTap(el.retry, function () {
+    if (el.retry.getAttribute("data-next") === "1" && S.pendingNext) {
+      var next = S.pendingNext;
+      S.pendingNext = null;
+      el.retry.removeAttribute("data-next");
+      if (el.result) el.result.classList.remove("on");
+      next();
+      return;
+    }
     var again = el.retry.getAttribute("data-retry") !== "0";
     if (again) restartMission(S.attempt + 1 <= S.attempts ? S.attempt + 1 : 1);
     else restartMission(1);
@@ -1456,11 +1751,21 @@
         fullscreen: !!document.fullscreenElement,
         oxygen: Math.round(S.oxygen), leak: S.leak, attempt: S.attempt, attempts: S.attempts,
         exploding: !!S.exploding, enemies: S.enemies.length, bullets: S.bullets.length, kills: S.kills,
-        pickups: S.pickups.length, bombs: S.bombs, laserLvl: S.laserLvl, shield: +S.shield.toFixed(1), fx: S.fx.length, launchScore: S.launchScore, runScore: runScore(), best: (function(){try{return localStorage.getItem('sb.game.best');}catch(e){return null;}})()
+        pickups: S.pickups.length, bombs: S.bombs, laserLvl: S.laserLvl, shield: +S.shield.toFixed(1), fx: S.fx.length,
+        marked: !!S.marked, markedAlive: markedAlive(), launchScore: S.launchScore, runScore: runScore(), best: (function(){try{return localStorage.getItem('sb.game.best');}catch(e){return null;}})()
       };
     },
     setStage: setStage, start: startMission, grab: grab, throwSample: throwSample,
-    takeHit: takeHit, restart: restartMission, runScore: runScore,
+    takeHit: takeHit, restart: restartMission, runScore: runScore, markAt: markAt, clearMark: clearMark,
+    beginLab: function () { beginLab(); },
+    labPads: function () {
+      var out = [], r = canvas.getBoundingClientRect();
+      (lab.userData.pads || []).forEach(function (p) {
+        var v = p.getWorldPosition(new THREE.Vector3()).project(camL);
+        out.push({ key: p.userData.key, x: r.left + (v.x * 0.5 + 0.5) * r.width, y: r.top + (-v.y * 0.5 + 0.5) * r.height });
+      });
+      return out;
+    },
     ignite: ignite, shoot: shoot, beginFlight: beginFlight, beginApproach: beginApproach
   };
 })();

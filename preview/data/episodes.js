@@ -86,7 +86,7 @@ window.SB_DATA = {
       titleEn: "BENNU",
       short:
         "كويكب بعرض نص كيلومتر، مكوناته أقدم من الأرض نفسها، ورجعت منه ناسا 121.6 جرام من الغبار والحجارة. الحلقة بتحكي الرحلة من أول صورة لحد الكبسولة وهي نازلة في صحراء يوتا.",
-      cover: "assets/covers/bennu-global.jpg",
+      cover: "assets/covers/bennu-game-card.png",
       hero: "assets/covers/bennu-hero.jpg",
       video: "assets/videos/bennu.mp4",
       poster: "assets/covers/bennu-poster.jpg",
@@ -248,7 +248,7 @@ window.SB_DATA = {
       categoryLabel: "الطب والأحياء",
       title: "الحلقة القادمة",
       short: "قيد الإنتاج. نفس الفكرة: فيلم قصير، وبعده تجربة تفاعلية تفتحها بنفسك.",
-      cover: "assets/covers/soon-02.svg?v=58c86b8d",
+      cover: "assets/covers/soon-02.svg?v=61f7c4dc",
       duration: "—",
       published: "قريبًا"
     },
@@ -260,7 +260,7 @@ window.SB_DATA = {
       categoryLabel: "التكنولوجيا والذكاء الاصطناعي",
       title: "الحلقة القادمة",
       short: "قيد الإنتاج. نفس الفكرة: فيلم قصير، وبعده تجربة تفاعلية تفتحها بنفسك.",
-      cover: "assets/covers/soon-03.svg?v=58c86b8d",
+      cover: "assets/covers/soon-03.svg?v=61f7c4dc",
       duration: "—",
       published: "قريبًا"
     },
@@ -272,7 +272,7 @@ window.SB_DATA = {
       categoryLabel: "التاريخ والحضارات",
       title: "الحلقة القادمة",
       short: "قيد الإنتاج. نفس الفكرة: فيلم قصير، وبعده تجربة تفاعلية تفتحها بنفسك.",
-      cover: "assets/covers/soon-04.svg?v=58c86b8d",
+      cover: "assets/covers/soon-04.svg?v=61f7c4dc",
       duration: "—",
       published: "قريبًا"
     }
