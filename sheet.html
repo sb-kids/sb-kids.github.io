@@ -13,9 +13,16 @@
   p.sub{margin:0;color:#9fb6cc;font-size:15px}
   .row{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-end}
   #row-pose,#row-face,#row-outfit{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px;justify-items:center}
-  .cell{margin:0;padding:14px 10px 10px;border:1px solid rgba(92,230,214,.22);border-radius:18px;
-        background:rgba(12,24,44,.55);display:flex;flex-direction:column;align-items:center;gap:10px}
-  .cell .hold{display:flex;align-items:flex-end;justify-content:center}
+  .cell{margin:0;padding:14px 10px 10px;border:1px solid rgba(92,230,214,.24);border-radius:18px;
+        background:linear-gradient(180deg,rgba(30,50,86,.82),rgba(13,24,45,.92));
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.06);
+        display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0;overflow:hidden}
+  /* the stage is a little taller than the figure and carries a soft light, so a
+     swinging leg stays inside the card and the navy trousers read against it */
+  .cell .hold{display:flex;align-items:flex-end;justify-content:center;width:100%;
+        height:calc(var(--h) + 26px);padding-bottom:6px;border-radius:12px;
+        background:radial-gradient(62% 58% at 50% 64%,rgba(126,196,255,.20),transparent 72%)}
+  .cell .sb-figure{max-width:100%}
   .cell figcaption{font-size:13px;color:#a9c3d8;font-weight:700}
   .cell .sb-figure{width:calc(var(--h)*0.806);height:var(--h);filter:none;cursor:default;pointer-events:none;border-radius:0}
   .cell .sb-figure:hover{transform:none}
@@ -24,7 +31,6 @@
 </style>
 </head>
 <body data-page="sheet">
-<script>try{localStorage.setItem('sb.tips.muted','1')}catch(e){}</script>
 <main>
   <h1>Zeno — ورقة الشخصية</h1>
   <p class="sub">نسخة vector من ريفرنس بازل، مرسومة على نفس الريج اللي بيحرّك المساعد في الموقع.</p>

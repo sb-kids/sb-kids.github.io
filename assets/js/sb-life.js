@@ -217,11 +217,18 @@
   };
 
   var mascot = document.createElement("div");
-  mascot.className = "sb-mascot" + (page === "experience" ? " is-lab" : "") +
-    (page === "experience" && !phone ? " sb-top" : "");
+  mascot.className = "sb-mascot";
   mascot.innerHTML =
+    '<div class="sb-tipbar"><p class="sb-tip" id="sb-tip"></p></div>' +
+    '<button type="button" class="sb-figure" id="sb-figure" aria-label="مساعد SB — اضغط للخيارات السريعة">' +
+      '<span class="sb-figure-in">' +
+        '<svg viewBox="' + RIG.viewBox + '" class="sb-svg" aria-hidden="true">' + RIG.markup +
+        '</svg>' +
+        '<span class="sb-prop" id="sb-prop" aria-hidden="true"></span>' +
+      '</span>' +
+    '</button>' +
     '<div class="sb-bubble" id="sb-bubble" role="dialog" aria-label="مساعد SB" hidden>' +
-      '<p class="sb-tip" id="sb-tip"></p>' +
+      '<button type="button" class="sb-close" id="sb-close" aria-label="اقفل">✕</button>' +
       '<div class="sb-menu">' +
         '<button type="button" class="sb-act gold" data-act="read">اقرا أكتر</button>' +
         '<button type="button" class="sb-act" data-act="exp">عِش التجربة</button>' +
@@ -231,15 +238,11 @@
         '<button type="button" data-act="mute">اسكت النصايح</button>' +
         '<button type="button" data-act="hide">اقفل المساعد</button>' +
       '</div>' +
-    '</div>' +
-    '<button type="button" class="sb-figure" id="sb-figure" aria-label="مساعد SB — اضغط للخيارات السريعة">' +
-      '<span class="sb-figure-in">' +
-        '<svg viewBox="' + RIG.viewBox + '" class="sb-svg" aria-hidden="true">' + RIG.markup +
-        '</svg>' +
-        '<span class="sb-prop" id="sb-prop" aria-hidden="true"></span>' +
-      '</span>' +
-    '</button>';
+    '</div>';
   document.body.appendChild(mascot);
+  var scrim = document.createElement("div");
+  scrim.className = "sb-scrim";
+  document.body.appendChild(scrim);
 
   /* ---------------- wardrobe, props and moves ----------------
      An outfit is a map of rig slot -> SVG string, drawn in the same 100x100 box as
@@ -414,7 +417,11 @@
   var bubble = qs("#sb-bubble", mascot);
   var tipEl = qs("#sb-tip", mascot);
 
-  if (store.get("sb.mascot.hidden") === "1") mascot.style.display = "none";
+  if (store.get("sb.mascot.hidden") === "1") {
+    mascot.style.display = "none";
+    document.documentElement.classList.add("sb-no-dock");
+  }
+  if (store.get("sb.tips.muted") === "1") mascot.classList.add("is-quiet");
 
   function setTip() {
     tipEl.textContent = TIPS[page] || TIPS.home;
@@ -433,72 +440,34 @@
   }
   setTip();
 
-  /* The bubble never sits on top of the page's own words: if it would cover a
-     heading, the description or a button, it moves beside the character instead
-     (tail still pointing at Zeno), and as a last resort shrinks to one line. */
-  var KEEP_CLEAR = ".ep-title,.ep-sub,.eyebrow,.crumbs,.meta-row,.hero-actions," +
-    ".hero h1,.hero-lead,.section-head h2,.filters,#ep-experience,.site-header";
-
-  function bubbleHits() {
-    bubble.classList.add("sb-measuring");
-    var r = bubble.getBoundingClientRect();
-    bubble.classList.remove("sb-measuring");
-    if (r.width < 2 || r.height < 2) return false;
-    r = { left: r.left - 8, right: r.right + 8, top: r.top - 8, bottom: r.bottom + 8 };
-    var list = document.querySelectorAll(KEEP_CLEAR);
-    for (var i = 0; i < list.length; i++) {
-      var el = list[i];
-      if (mascot.contains(el)) continue;
-      var b = el.getBoundingClientRect();
-      if (!b.width || !b.height) continue;
-      if (b.bottom < 0 || b.top > window.innerHeight) continue;
-      if (!(r.right < b.left || r.left > b.right || r.bottom < b.top || r.top > b.bottom)) return true;
-    }
-    return false;
-  }
-  function placeBubble(auto) {
-    mascot.classList.remove("sb-side");
-    if (!bubbleHits()) return true;
-    mascot.classList.add("sb-side");
-    if (!bubbleHits()) return true;
-    if (auto) {
-      mascot.classList.add("sb-compact");
-      if (!bubbleHits()) return true;
-    }
-    return false;
-  }
+  /* The quick actions live in a sheet that rises from the dock, over a scrim.
+     Zeno himself and his tip line sit in the dock, so neither ever lands on the
+     page's own words. Close the sheet with its X, the scrim, Escape or the figure. */
+  function bubbleHits() { return false; }
+  function placeBubble() { return true; }
 
   var hideTimer = null;
-  function openBubble(auto) {
+  function openBubble() {
     if (mascot.style.display === "none") return;
     bubble.hidden = false;
-    mascot.classList.remove("sb-side");
-    mascot.classList.toggle("sb-compact", !!auto && phone);
-    if (!placeBubble(auto)) {
-      if (auto) { closeBubble(); return; }
-    }
-    if (auto) {
-      window.clearTimeout(hideTimer);
-      hideTimer = window.setTimeout(closeBubble, 6200);
-    } else {
-      window.clearTimeout(hideTimer);
-    }
+    scrim.classList.add("is-on");
+    var close = qs("#sb-close", mascot);
+    if (close) close.focus({ preventScroll: true });
   }
   function closeBubble() {
     bubble.hidden = true;
-    mascot.classList.remove("sb-side");
+    scrim.classList.remove("is-on");
     window.clearTimeout(hideTimer);
   }
 
   var resizeTick = null;
-  window.addEventListener("resize", function () {
-    if (bubble.hidden) return;
-    if (resizeTick) window.clearTimeout(resizeTick);
-    resizeTick = window.setTimeout(function () { placeBubble(!mascot.classList.contains("sb-compact")); }, 160);
-  }, { passive: true });
   function toggleBubble() {
-    if (bubble.hidden) openBubble(false); else closeBubble();
+    if (bubble.hidden) openBubble(); else closeBubble();
   }
+
+  scrim.addEventListener("click", function () { closeBubble(); });
+  var closeBtn = qs("#sb-close", mascot);
+  if (closeBtn) closeBtn.addEventListener("click", function (e) { e.stopPropagation(); closeBubble(); });
 
   figure.addEventListener("click", function (e) {
     e.stopPropagation();
@@ -599,10 +568,11 @@
       var muted = store.get("sb.tips.muted") === "1";
       store.set("sb.tips.muted", muted ? "0" : "1");
       b.textContent = muted ? "اسكت النصايح" : "شغّل النصايح";
-      if (!muted) closeBubble();
+      mascot.classList.toggle("is-quiet", !muted);
     } else if (act === "hide") {
       store.set("sb.mascot.hidden", "1");
       mascot.style.display = "none";
+      document.documentElement.classList.add("sb-no-dock");
       ambient.style.opacity = "0.55";
     }
   });
@@ -614,21 +584,8 @@
     }, 1100);
   }
 
-  /* one tip per visit, quietly */
-  if (store.get("sb.mascot.hidden") !== "1" && store.get("sb.tips.muted") !== "1") {
-    if (!phone) {
-      window.setTimeout(function () { openBubble(true); }, 1400);
-    } else {
-      /* on a phone the tip waits until the visitor has started scrolling,
-         so it never lands on top of the first screen's buttons */
-      var armed = false;
-      window.addEventListener("scroll", function () {
-        if (armed || window.scrollY < 260) return;
-        armed = true;
-        openBubble(true);
-      }, { passive: true });
-    }
-  }
+  /* the tip is one quiet line inside the dock: it needs no popup and can never
+     land on the page's own buttons (the dock reserves its own space) */
 
   /* used by the character sheet page: a plain copy of the rig to place anywhere */
   function cloneFigure() {
@@ -642,6 +599,6 @@
     character: CHARACTER, outfits: Object.keys(OUTFITS), moves: Object.keys(MOVES),
     cloneFigure: cloneFigure,
     dressIn: function (root, key) { dressIn(root, OUTFITS[key] || null); },
-    openBubble: function () { openBubble(false); }, closeBubble: closeBubble
+    openBubble: openBubble, closeBubble: closeBubble
   };
 })();
