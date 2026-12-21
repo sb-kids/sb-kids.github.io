@@ -93,7 +93,7 @@ window.SB_I18N = {
     },
     game: {
       title: "مهمة بينو",
-      start: "ابدأ",
+      start: "ابدأ", episode1: "SB · الحلقة 1",
       settings: "الإعدادات",
       audioNote: "الصوت هيتشغل أول ما تدوس ابدأ",
       sound: "الصوت", on: "شغال", off: "مقفول",
@@ -213,7 +213,7 @@ window.SB_I18N = {
     },
     game: {
       title: "Mission Bennu",
-      start: "Start",
+      start: "Start", episode1: "SB · EPISODE 1",
       settings: "Settings",
       audioNote: "Sound starts the moment you tap Start",
       sound: "Sound", on: "On", off: "Off",
