@@ -252,7 +252,8 @@ window.SB_DATA = {
       number: 2,
       status: "published",
       category: "mind",
-      categoryLabel: "SB ORIGINALS",
+      categoryLabel: "العقل والقرار",
+      overline: "SB ORIGINALS",
       title: "هل أنت حر فعلاً؟",
       titleEn: "THE ILLUSION OF FREE CHOICE",
       subtitleEn: "THE ILLUSION OF FREE CHOICE",
@@ -306,7 +307,8 @@ window.SB_DATA = {
       ],
       en: {
         title: "The Illusion of Free Choice",
-        categoryLabel: "SB ORIGINALS",
+        categoryLabel: "Mind and choice",
+        overline: "SB ORIGINALS",
         short: "An episode about freedom: is the decision you make every day really yours, or is something else choosing it for you?",
         duration: "2:10",
         published: "December 2026",
@@ -322,7 +324,7 @@ window.SB_DATA = {
       categoryLabel: "التكنولوجيا والذكاء الاصطناعي",
       title: "الحلقة القادمة",
       short: "قيد الإنتاج. نفس الفكرة: فيلم قصير، وبعده تجربة تفاعلية تفتحها بنفسك.",
-      cover: "assets/covers/soon-03.svg?v=d110033d",
+      cover: "assets/covers/soon-03.svg?v=ba6ecd0d",
       duration: "—",
       published: "قريبًا"
     },
@@ -334,7 +336,7 @@ window.SB_DATA = {
       categoryLabel: "التاريخ والحضارات",
       title: "الحلقة القادمة",
       short: "قيد الإنتاج. نفس الفكرة: فيلم قصير، وبعده تجربة تفاعلية تفتحها بنفسك.",
-      cover: "assets/covers/soon-04.svg?v=d110033d",
+      cover: "assets/covers/soon-04.svg?v=ba6ecd0d",
       duration: "—",
       published: "قريبًا"
     }

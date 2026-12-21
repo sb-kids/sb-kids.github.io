@@ -392,7 +392,9 @@
     set("[data-ep-date]", F(ep, "published"));
     set("#ep-bg", coverOf(ep), "src");
     var eyebrow = qs("[data-ep-eyebrow]");
-    if (eyebrow) eyebrow.textContent = T("episode.eyebrow") + " " + String(ep.number).padStart(2, "0") + (F(ep, "categoryLabel") ? " · " + F(ep, "categoryLabel") : "");
+    if (eyebrow) eyebrow.textContent = F(ep, "overline")
+      ? F(ep, "overline") + " · " + T("episode.eyebrow") + " " + String(ep.number).padStart(2, "0")
+      : T("episode.eyebrow") + " " + String(ep.number).padStart(2, "0") + (F(ep, "categoryLabel") ? " · " + F(ep, "categoryLabel") : "");
     var crumb = qs("[data-ep-crumb]");
     if (crumb) crumb.textContent = F(ep, "title");
     var hero = qs(".ep-hero");
