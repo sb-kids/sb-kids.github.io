@@ -228,6 +228,8 @@ h2{font-size:clamp(27px,3.8vw,42px)}
   radial-gradient(600px 460px at 8% 90%, rgba(240,198,122,.14), transparent 62%)}
 .ep-title{font-size:clamp(30px,4.8vw,54px);line-height:1.25;margin:12px 0 0}
 .ep-sub{color:#cfdeeb;font-size:clamp(17px,1.7vw,19.5px);max-width:66ch;margin-top:16px}
+.ep-subtitle-en{color:#8fb4cc;font-size:clamp(11px,1.1vw,13px);letter-spacing:.22em;text-transform:uppercase;margin:10px 0 0;font-weight:600}
+.src-caveat{font-size:12.5px;line-height:1.8;color:#9fb6c8;background:rgba(12,30,42,.5);border:1px solid rgba(120,200,220,.16);border-radius:12px;padding:10px 12px;margin:0 0 14px}
 .meta-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
 
 .player-shell{position:relative;margin-top:clamp(24px,4vw,42px);border-radius:var(--radius);overflow:hidden;

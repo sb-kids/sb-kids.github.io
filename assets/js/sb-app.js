@@ -381,6 +381,12 @@
     set("[data-ep-number]", "EP " + String(ep.number).padStart(2, "0"));
     set("[data-ep-title]", F(ep, "title"));
     set("[data-ep-sub]", F(ep, "summary") || F(ep, "short"));
+    var subEn = qs("[data-ep-subtitle]");
+    if (subEn) {
+      var subEnText = F(ep, "subtitleEn");
+      subEn.textContent = subEnText || "";
+      subEn.hidden = !subEnText;
+    }
     set("[data-ep-cat]", F(ep, "categoryLabel"));
     set("[data-ep-dur]", F(ep, "duration"));
     set("[data-ep-date]", F(ep, "published"));
@@ -466,6 +472,12 @@
           (s.credit ? '<span class="src-credit">' + esc(s.credit) + "</span>" : "") +
           (note ? '<span class="src-note">' + esc(note) + "</span>" : "") + "</li>";
       }).join("");
+      var caveat = qs("#ep-caveat");
+      if (caveat) {
+        var cavText = F(ep, "sourcesCaveat");
+        caveat.textContent = cavText || "";
+        caveat.hidden = !cavText;
+      }
       var all = qs("#ep-sources-all");
       if (all) { all.href = "references.html"; all.hidden = !slist.length; }
     }
