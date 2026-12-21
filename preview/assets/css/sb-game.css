@@ -46,11 +46,11 @@ body[data-stage="launch"] #g-launchwrap { display: block; }
 .g-launch-hint { position: absolute; left: 50%; bottom: -96px; transform: translateX(-50%); width: 260px; margin: 0; font-size: 11px; color: #9fb6c8; }
 
 /* ---------- toast ---------- */
-#g-toast { position: fixed; left: 50%; top: 64px; transform: translate(-50%, -12px); z-index: 30; padding: 9px 16px; border-radius: 14px; background: rgba(8,22,32,.9); border: 1px solid rgba(75,227,211,.28); color: #dff2ff; font-size: 13px; opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; white-space: nowrap; max-width: 90vw; }
+#g-toast { position: fixed; left: 50%; top: auto; bottom: 104px; transform: translate(-50%, 12px); z-index: 30; padding: 9px 16px; border-radius: 14px; background: rgba(8,22,32,.9); border: 1px solid rgba(75,227,211,.28); color: #dff2ff; font-size: 13px; opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; white-space: nowrap; max-width: 90vw; }
 #g-toast.show { opacity: 1; transform: translate(-50%, 0); }
 
 /* ---------- bottom strip ---------- */
-#g-strip { direction: rtl; position: fixed; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 20; display: flex; align-items: center; gap: 12px; padding: 7px 14px; border-radius: 16px; background: rgba(4,12,20,.82); border: 1px solid rgba(90,150,180,.18); backdrop-filter: blur(8px); max-width: min(96vw, 720px); }
+#g-strip { direction: rtl; position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 20; display: flex; align-items: center; gap: 12px; padding: 7px 14px; border-radius: 16px; background: rgba(4,12,20,.82); border: 1px solid rgba(90,150,180,.18); backdrop-filter: blur(8px); max-width: min(96vw, 720px); }
 .g-gauge { display: flex; align-items: center; gap: 6px; font-size: 11px; color: #a8c0d2; }
 .g-gauge .g-bar { width: 72px; height: 7px; border-radius: 99px; background: #0d2230; overflow: hidden; }
 .g-gauge .g-bar i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #4be3d3, #7fd0ff); transition: width .2s; }
@@ -115,3 +115,87 @@ body[data-stage="launch"] #g-strip, body[data-stage="result"] #g-strip { opacity
 @media (max-height: 420px) { #g-zeno { top: 84px; max-width: 62vw; } #g-zeno-text { font-size: 11px; } }
 
 body[data-page="experience"] .sb-mascot { display: none !important; }
+
+/* ---------- touch first: nothing here waits for a hover or a click ---------- */
+#g-controls button, #g-hud button, #g-launch, #g-start button, #g-settings button, #g-result button {
+  touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+#g-controls button.on { filter: brightness(1.35); transform: scale(.96); }
+#g-controls button { transition: filter .08s, transform .08s; }
+
+/* ---------- audio state ---------- */
+#g-audio { font-size: 10px; padding: 3px 8px; border-radius: 99px; border: 1px solid rgba(120,200,220,.22); color: #9fb6c8; }
+#g-audio.live { color: #8ff0d6; border-color: rgba(75,227,211,.5); }
+#g-full { width: 34px; height: 34px; border-radius: 12px; background: rgba(20,38,54,.75); border: 1px solid rgba(120,200,220,.22); color: #cfe9f7; font-size: 15px; }
+
+/* ---------- front door ---------- */
+#g-start { position: fixed; inset: 0; z-index: 58; display: grid; place-items: center; padding: 20px;
+  background: radial-gradient(70% 70% at 50% 30%, #0a1b2b, #02030a 72%); text-align: center; }
+#g-start.gone { display: none; }
+.g-start-card { max-width: 380px; }
+.g-start-kicker { margin: 0 0 6px; font-size: 11px; letter-spacing: .16em; color: #d9b26a; }
+.g-start-title { margin: 0 0 8px; font-size: 30px; color: #eaf7ff; }
+.g-start-sub { margin: 0 0 20px; font-size: 14px; line-height: 1.7; color: #a9c2d4; }
+#g-play { display: block; width: 100%; height: 58px; margin: 0 0 10px; border: 0; border-radius: 20px;
+  background: linear-gradient(180deg, #4be3d3, #26b8ad); color: #04222a; font: 700 19px/1 "Cairo", sans-serif;
+  box-shadow: 0 12px 30px rgba(75,227,211,.3); }
+#g-open-settings { display: block; width: 100%; height: 46px; border-radius: 16px; background: rgba(20,38,54,.7);
+  border: 1px solid rgba(120,200,220,.22); color: #cfe9f7; font: 600 14px/1 "Cairo", sans-serif; }
+.g-start-note { margin: 14px 0 0; font-size: 11px; color: #7f97ab; }
+
+/* ---------- settings ---------- */
+#g-settings { position: fixed; inset: 0; z-index: 59; display: none; place-items: center; padding: 18px; background: rgba(2,6,12,.94); }
+#g-settings.on { display: grid; }
+.g-set-card { width: min(92vw, 380px); padding: 20px; border-radius: 22px; background: #071521; border: 1px solid rgba(90,150,180,.22); }
+.g-set-card h2 { margin: 0 0 14px; font-size: 18px; color: #eaf7ff; }
+.g-set-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 0; font-size: 14px; color: #c8dcec; border-bottom: 1px solid rgba(90,150,180,.12); }
+.g-set-toggle { min-width: 92px; height: 38px; border-radius: 13px; border: 1px solid rgba(120,200,220,.28); background: rgba(20,38,54,.8); color: #cfe9f7; font: 600 13px/1 "Cairo", sans-serif; }
+.g-set-toggle[aria-pressed="true"] { background: rgba(75,227,211,.18); border-color: rgba(75,227,211,.6); color: #9ff4e6; }
+#g-close-settings { width: 100%; height: 46px; margin-top: 16px; border: 0; border-radius: 15px; background: linear-gradient(180deg, #4be3d3, #26b8ad); color: #04222a; font: 700 15px/1 "Cairo", sans-serif; }
+
+/* ---------- arm target band ---------- */
+.g-bar-arm { position: relative; overflow: visible !important; }
+#g-armzone { position: absolute; top: -2px; bottom: -2px; left: 60%; width: 20%; border-radius: 4px; background: rgba(75,227,211,.18); border: 1px solid rgba(75,227,211,.45); }
+#g-armzone.open { background: rgba(120,255,190,.45); box-shadow: 0 0 10px rgba(120,255,190,.6); }
+.g-load-pct { margin: 8px 0 0; font-size: 13px; color: #9ff4e6; letter-spacing: .04em; }
+.g-build { margin: 6px 0 0; font-size: 10px; color: #52697c; }
+.g-set-build { margin: 0 0 10px; font-size: 10px; color: #52697c; }
+#g-play[disabled] { opacity: .6; }
+#g-flash { position: fixed; inset: 0; z-index: 45; pointer-events: none; opacity: 0; background: radial-gradient(circle at 50% 60%, rgba(255,220,160,.95), rgba(255,120,60,.7) 40%, rgba(120,20,10,0) 75%); transition: opacity .12s; }
+#g-flash.on { opacity: 1; }
+.g-attempts { font-size: 10px; color: #ffd9a8; border: 1px solid rgba(255,190,120,.3); border-radius: 99px; padding: 3px 8px; }
+.g-gauge span b { font-weight: 700; color: #dff2ff; }
+
+/* ---------- result card must fit a landscape phone ---------- */
+.g-res-card { max-height: 92vh; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 16px 18px; }
+@media (max-height: 460px) {
+  #g-result { padding: 10px; align-items: center; }
+  .g-res-card { padding: 12px 14px; border-radius: 16px; }
+  .g-res-card h2 { font-size: 16px; margin-bottom: 6px; }
+  .g-res-line { font-size: 12px; margin-bottom: 8px; }
+  .g-res-grid { grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
+  .g-res-grid div { padding: 6px; border-radius: 10px; }
+  .g-res-grid span { font-size: 9px; margin-bottom: 2px; }
+  .g-res-grid b { font-size: 13px; }
+  .g-res-note { font-size: 11px; line-height: 1.5; margin-bottom: 8px; }
+  #g-retry, #g-back2 { height: 42px; font-size: 13px; }
+}
+#g-align { position: fixed; left: 50%; transform: translateX(-50%); bottom: 152px; margin: 0; z-index: 24; display: none; padding: 6px 14px; border-radius: 12px; font-size: 12px; color: #cfe9f7; background: rgba(8,22,32,.82); border: 1px solid rgba(120,200,220,.2); }
+body[data-stage="approach"] #g-align { display: block; }
+#g-align.on { color: #04222a; background: linear-gradient(180deg,#7ff0d8,#3fd0bd); border-color: transparent; font-weight: 700; }
+/* the launch window has to be unmistakable on a phone */
+#g-ring .g-ring-zone { stroke: #7dffb0; stroke-width: 12; stroke-dasharray: 69 289; stroke-dashoffset: 116; opacity: .85; }
+#g-ring #g-ring-arc { stroke-width: 5; }
+#g-toast { top: auto !important; bottom: 96px !important; }
+#g-zeno { top: 64px !important; }
+.g-gauge span { white-space: nowrap; }
+.g-set-card { max-height: 92vh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+@media (max-height: 460px) {
+  #g-settings { padding: 8px; }
+  .g-set-card { padding: 12px 14px; border-radius: 16px; }
+  .g-set-card h2 { font-size: 15px; margin-bottom: 8px; }
+  .g-set-row { padding: 6px 0; font-size: 12px; }
+  .g-set-toggle { height: 34px; min-width: 82px; font-size: 12px; }
+  #g-close-settings { height: 40px; margin-top: 10px; font-size: 14px; }
+  .g-set-build { margin-bottom: 6px; }
+}

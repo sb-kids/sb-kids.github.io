@@ -11,19 +11,27 @@
   var CFG = (EP && EP.game) || {};
   var NAME = CFG.target || "بينو";
   var SITE = CFG.site || "Nightingale";
+  var GNAME = CFG.title || "مهمة بينو";
+  var GNAME_EN = CFG.titleEn || "Mission Bennu";
   var FACTS = CFG.facts || ["بينو كويكب عرضه نص كيلومتر، ودورته حول نفسه 4.3 ساعة."];
 
+  var BUILD = "build 2026-12-21 · 23:00";
   var $ = function (s) { return document.querySelector(s); };
   var body = document.body;
   var el = {
     loader: $("#g-loading"), bar: $("#g-loadbar"), stageName: $("#g-stagename"),
     objective: $("#g-objective"), fact: $("#g-fact"), fuel: $("#g-fuel"), fuelBar: $("#g-fuelbar"),
-    hull: $("#g-hull"), hullBar: $("#g-hullbar"), progress: $("#g-progress"), progressBar: $("#g-progressbar"),
-    arm: $("#g-arm"), armBar: $("#g-armbar"), toast: $("#g-toast"), ring: $("#g-ring"),
+    hull: $("#g-hull"), hullBar: $("#g-hullbar"), attempts: $("#g-attempts"), progress: $("#g-progress"), progressBar: $("#g-progressbar"),
+    arm: $("#g-arm"), armBar: $("#g-armbar"), align: $("#g-align"), toast: $("#g-toast"), ring: $("#g-ring"),
     ringArc: $("#g-ring-arc"), launch: $("#g-launch"), timer: $("#g-timer"),
     result: $("#g-result"), resultTitle: $("#g-result-title"), resultBody: $("#g-result-body"),
-    retry: $("#g-retry"), back: $("#g-back"), rotate: $("#g-rotate"),
-    fire: $("#g-fire"), score: $("#g-score"), stageTag: $("#g-stagetag")
+    retry: $("#g-retry"), back: $("#g-back"), rotate: $("#g-rotate"), flash: $("#g-flash"),
+    fire: $("#g-fire"), score: $("#g-score"), stageTag: $("#g-stagetag"),
+    start: $("#g-start"), play: $("#g-play"), openSettings: $("#g-open-settings"),
+    settings: $("#g-settings"), setSound: $("#g-set-sound"), setQuality: $("#g-set-quality"),
+    setFull: $("#g-set-full"), setLang: $("#g-set-lang"), closeSettings: $("#g-close-settings"),
+    audio: $("#g-audio"), full: $("#g-full"), armZone: $("#g-armzone"), startAudio: $("#g-start-audio"),
+    loadPct: $("#g-loadpct"), loadNote: $("#g-loadnote"), build: $("#g-build"), startNote: $("#g-start-audio")
   };
 
   var hasWebGL = (function () {
@@ -37,6 +45,14 @@
 
   var canvas = $("#g-canvas");
   var renderer = W.renderer(canvas);
+  canvas.addEventListener("webglcontextlost", function (e) {
+    e.preventDefault();
+    if (el.toast) toast("الرسم اتوقف لحظة… بنحاول نرجّعه", 4000);
+  }, false);
+  canvas.addEventListener("webglcontextrestored", function () {
+    try { renderer.setPixelRatio(basePR); resize(); } catch (err) {}
+    if (el.toast) toast("رجعنا", 1500);
+  }, false);
   var basePR = Math.min(window.devicePixelRatio || 1, 2);
   renderer.setPixelRatio(basePR);
   var env = W.envMap(renderer);
@@ -45,8 +61,8 @@
   var sceneGround = new THREE.Scene();
   sceneGround.fog = new THREE.FogExp2(0x060a12, 0.012);
   var camG = new THREE.PerspectiveCamera(46, 1, 0.1, 400);
-  camG.position.set(4.2, 3.4, 10.5);
-  camG.lookAt(0, 3.6, 0);
+  camG.position.set(6.4, 5.4, 15.6);
+  camG.lookAt(0, 5.4, 0);
   sceneGround.add(new THREE.HemisphereLight(0x1a2b3f, 0x02040a, 0.28));
   var sunG = new THREE.DirectionalLight(0x9fc4e8, 0.55); sunG.position.set(-8, 12, 6); sceneGround.add(sunG);
   var moonRim = new THREE.DirectionalLight(0xffd9a0, 0.16); moonRim.position.set(6, 3, -8); sceneGround.add(moonRim);
@@ -59,7 +75,7 @@
   sceneSpace.fog = null;
   var camS = new THREE.PerspectiveCamera(55, 1, 0.05, 900);
   camS.position.set(0, 0, 0);
-  sceneSpace.add(new THREE.AmbientLight(0x0a141d, 0.28));
+  sceneSpace.add(new THREE.AmbientLight(0x14202c, 0.55));
   var hemi = new THREE.HemisphereLight(0x14283c, 0x000000, 0.14); sceneSpace.add(hemi);
   var sunS = new THREE.DirectionalLight(0xfff4e2, 3.1); sunS.position.set(-1.1, 0.55, -0.4).normalize().multiplyScalar(60); sceneSpace.add(sunS);
   /* one hard sun, a real terminator, and almost nothing on the shadow side */
@@ -69,12 +85,34 @@
   var cockpit = W.cockpit();
   sceneSpace.add(cockpit.group);
   var zeno = W.zeno();
-  zeno.position.set(-0.72, -0.5, -1.6);
-  zeno.rotation.y = 0.62;
-  zeno.scale.setScalar(0.6);
+  /* he sits at the left seat, at crew scale, behind the console edge */
+  zeno.position.set(-0.84, -0.66, -1.74);
+  zeno.rotation.y = 0.34;
+  zeno.scale.setScalar(0.72);
+  (function seat() {
+    var seatMat = new THREE.MeshStandardMaterial({ color: 0x2a3340, roughness: 0.72, metalness: 0.35, envMap: env, envMapIntensity: 0.4 });
+    var pan = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.06, 0.32), seatMat);
+    pan.position.set(-0.84, -0.74, -1.74); sceneSpace.add(pan);
+    var back = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.42, 0.06), seatMat);
+    back.position.set(-0.84, -0.54, -1.9); back.rotation.x = -0.12; sceneSpace.add(back);
+    var post = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 0.3, 12), seatMat);
+    post.position.set(-0.84, -0.9, -1.74); sceneSpace.add(post);
+  })();
+  /* his materials match the cabin: matte cloth, the same environment, no plastic highlight */
+  zeno.traverse(function (o) {
+    if (!o.isMesh || !o.material || !o.material.isMeshStandardMaterial) return;
+    o.material.envMap = env;
+    o.material.envMapIntensity = 0.35;
+    if (o.material.roughness < 0.7) o.material.roughness = 0.78;
+    if (o.material.metalness > 0.2) o.material.metalness = 0.25;
+    o.material.needsUpdate = true;
+  });
+  var consoleGlow = new THREE.PointLight(0x8fe3ff, 0.5, 2.4);
+  consoleGlow.position.set(-0.5, -0.9, -1.35);
+  sceneSpace.add(consoleGlow);
   var zShadow = new THREE.Mesh(new THREE.CircleGeometry(0.22, 32), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.42, depthWrite: false }));
   zShadow.rotation.x = -Math.PI / 2;
-  zShadow.position.set(-0.72, -1.18, -1.6);
+  zShadow.position.set(-0.84, -0.93, -1.74); zShadow.scale.setScalar(0.8);
   sceneSpace.add(zShadow);
   var zenoLight = new THREE.PointLight(0xbfe4ff, 0.7, 3.2);
   zenoLight.position.set(-0.75, -0.2, -1.25);
@@ -82,13 +120,18 @@
   sceneSpace.add(zeno);
   if (ZENO) ZENO.attach(zeno, window.SB_AUDIO);
   var arm = W.arm();
-  arm.position.set(0.02, -0.72, -1.5);
+  arm.position.set(0.34, -0.04, -1.35);
+  arm.scale.setScalar(0.95);
+  arm.visible = false;
   sceneSpace.add(arm);
+  var armLight = new THREE.PointLight(0xdff2ff, 0.7, 2.0);
+  armLight.position.set(0.06, -0.5, -0.75);
+  sceneSpace.add(armLight);
 
   /* asteroid + site live in their own group so the whole body can drift */
   var bennuGroup = new THREE.Group();
   sceneSpace.add(bennuGroup);
-  var bennu = null, siteMarker = W.site(0.13);
+  var bennu = null, standIn = null, siteMarker = W.site(0.2);
   bennuGroup.add(siteMarker);
   siteMarker.position.set(0.28, 0.86, 0.34);
   siteMarker.lookAt(0.28 * 3, 0.86 * 3, 0.34 * 3);
@@ -99,13 +142,23 @@
   /* ---------- state ---------- */
   var S = {
     stage: "load", t: 0, fuel: 100, hull: 100, progress: 0, score: 0,
+    oxygen: 100, leak: 0, stageWarn: 0, attempts: 3, attempt: 1, exploding: 0,
+    launchScore: 0, hits: 0, kills: 0, samples: 0, enemies: [], bullets: [], enemyT: 8,
     ship: { x: 0, y: 0, vx: 0, vy: 0 },
     armPos: 0, armDir: 0, holding: false, stowed: false,
     aim: { x: 0, y: -0.05 },
     launchQ: 0, launchVerdict: "", hazards: [], shots: [], spawnT: 0, hitT: 0,
     quality: 1, frames: 0, frameT: 0, running: false
   };
-  var AUD = window.SB_AUDIO || { init: function () {}, setMuted: function () {}, tick: function () {}, blip: function () {} };
+  var RAW_AUD = window.SB_AUDIO || {};
+  function sfx(name, a) { try { if (RAW_AUD && typeof RAW_AUD[name] === "function") RAW_AUD[name](a); } catch (e) {} }
+  var AUD = { init: function () { sfx("init"); }, setMuted: function (m) { sfx("setMuted", m); }, tick: function (f, d, v) { sfx("tick", f, d, v); },
+    blip: function () { sfx("blip"); }, engine: function (on) { sfx("engine", on); }, ambient: function (on) { sfx("ambient", on); },
+    laser: function () { sfx("laser"); }, boom: function () { sfx("boom"); }, impact: function () { sfx("impact"); },
+    grab: function () { sfx("grab"); }, release: function () { sfx("release"); }, confirm: function () { sfx("confirm"); },
+    window: function () { sfx("window"); }, countdown: function (n) { sfx("countdown", n); }, thrust: function (v) { sfx("thrust", v); },
+    ctx: null, muted: false };
+  Object.defineProperty(AUD, "ctx", { get: function () { return RAW_AUD.ctx || null; } });
   var Z = (CFG.zeno || {});
   var ZENO = window.SB_ZENO;
   var zEl = $("#g-zeno"), zText = $("#g-zeno-text"), zTimer = null, zLast = "";
@@ -148,21 +201,129 @@
   window.addEventListener("resize", resize);
   window.addEventListener("orientationchange", function () { setTimeout(resize, 220); });
 
-  /* ---------- input: thumbs, mouse, keyboard ---------- */
+  /* ---------- settings that persist ---------- */
+  var SET = { sound: true, quality: "high" };
+  try { var raw = localStorage.getItem("sb.game.settings"); if (raw) { var j = JSON.parse(raw); if (j && typeof j === "object") { SET.sound = j.sound !== false; SET.quality = j.quality === "low" ? "low" : "high"; } } } catch (e) {}
+  function saveSet() { try { localStorage.setItem("sb.game.settings", JSON.stringify(SET)); } catch (e) {} }
+  function applyQuality() {
+    var pr = SET.quality === "low" ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+    renderer.setPixelRatio(pr);
+    resize();
+    if (bennu) bennuGroup.traverse(function (o) { if (o.isInstancedMesh) o.visible = SET.quality !== "low"; });
+    if (earth && earth.userData.clouds) earth.userData.clouds.visible = SET.quality !== "low";
+    if (groundStars && groundStars.points) groundStars.points.visible = true;
+    S.quality = SET.quality === "low" ? 0.5 : 1;
+  }
+  function paintSettings() {
+    if (el.setSound) { el.setSound.textContent = SET.sound ? "شغال" : "مقفول"; el.setSound.setAttribute("aria-pressed", SET.sound ? "true" : "false"); }
+    if (el.setQuality) { el.setQuality.textContent = SET.quality === "low" ? "منخفضة" : "عالية"; el.setQuality.setAttribute("aria-pressed", SET.quality === "low" ? "false" : "true"); }
+    if (el.setFull) { var fs = !!document.fullscreenElement; el.setFull.textContent = fs ? "شغالة" : "مقفولة"; el.setFull.setAttribute("aria-pressed", fs ? "true" : "false"); }
+  }
+
+  /* ---------- audio: unlocked by the first touch anywhere, state always visible ---------- */
+  var audioLive = false;
+  function paintAudio() {
+    var st = AUD.ctx ? AUD.ctx.state : "none";
+    audioLive = st === "running";
+    if (el.audio) { el.audio.textContent = audioLive ? "الصوت شغال" : "دوس لتشغيل الصوت"; el.audio.classList.toggle("live", audioLive); }
+    if (el.startAudio) el.startAudio.textContent = audioLive ? "الصوت شغال" : "الصوت هيتشغل أول ما تدوس ابدأ";
+  }
+  function unlockAudio() {
+    try { AUD.init(); } catch (e) {}
+    try { if (AUD.ctx && AUD.ctx.state === "suspended") AUD.ctx.resume(); } catch (e) {}
+    setTimeout(paintAudio, 60); setTimeout(paintAudio, 400);
+    paintAudio();
+  }
+  document.addEventListener("pointerdown", function () { unlockAudio(); }, { passive: true });
+  document.addEventListener("touchstart", function () { unlockAudio(); }, { passive: true });
+  document.addEventListener("keydown", function () { unlockAudio(); });
+
+  /* ---------- fullscreen ---------- */
+  function toggleFull() {
+    var d = document, root = d.documentElement;
+    var isFs = !!(d.fullscreenElement || d.webkitFullscreenElement);
+    try {
+      if (!isFs) {
+        var rq = root.requestFullscreen || root.webkitRequestFullscreen;
+        if (rq) { var pr = rq.call(root); if (pr && pr.then) pr.then(lockLandscape, lockLandscape); else lockLandscape(); }
+      } else {
+        var ex = d.exitFullscreen || d.webkitExitFullscreen;
+        if (ex) ex.call(d);
+      }
+    } catch (e) {}
+    paintSettings();
+  }
+  function lockLandscape() {
+    try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock("landscape").catch(function () {}); } catch (e) {}
+  }
+  ["fullscreenchange", "webkitfullscreenchange"].forEach(function (ev) {
+    document.addEventListener(ev, function () { setTimeout(resize, 60); paintSettings(); });
+  });
+  if (el.full) el.full.addEventListener("pointerdown", function (e) { e.preventDefault(); e.stopPropagation(); toggleFull(); });
+  if (el.setFull) el.setFull.addEventListener("pointerdown", function (e) { e.preventDefault(); e.stopPropagation(); toggleFull(); });
+
+  /* ---------- input: every control is a held pointer, never a hover or a click ---------- */
+  var keys = {};
+  var input = { up: 0, down: 0, left: 0, right: 0, fire: 0, armup: 0, armdn: 0 };
+  var held = {};
+  var zenoReactT = 0;
+  var reactI = 0;
+  function react(tag) {
+    if (!ZENO) return;
+    if (clock - zenoReactT < 0.55) return;
+    zenoReactT = clock;
+    var sets = {
+      up: ["nod", "wave"], down: ["think", "nod"], left: ["wave", "nod"], right: ["wave", "think"],
+      fire: ["cheer", "laugh"], armdn: ["think", "nod"], armup: ["nod", "cheer"]
+    };
+    var pick = (sets[tag] || ["nod"]);
+    zenoAct(pick[reactI++ % pick.length]);
+  }
   function bindHold(node, key) {
     if (!node) return;
-    var down = function (e) { e.preventDefault(); input[key] = 1; node.classList.add("on"); };
-    var up = function (e) { if (e) e.preventDefault(); input[key] = 0; node.classList.remove("on"); };
-    node.addEventListener("pointerdown", down);
-    node.addEventListener("pointerup", up);
-    node.addEventListener("pointercancel", up);
-    node.addEventListener("pointerleave", up);
+    node.style.touchAction = "none";
+    function down(e) {
+      if (e && e.cancelable) e.preventDefault();
+      if (e) e.stopPropagation();
+      unlockAudio();
+      held[key] = e && e.pointerId != null ? e.pointerId : "t";
+      try { if (e && e.pointerId != null && node.setPointerCapture) node.setPointerCapture(e.pointerId); } catch (err) {}
+      input[key] = 1; node.classList.add("on");
+      react(key);
+    }
+    function up(e) {
+      if (e && e.cancelable) e.preventDefault();
+      input[key] = 0; node.classList.remove("on"); held[key] = null;
+    }
+    node.addEventListener("pointerdown", down, { passive: false });
+    node.addEventListener("pointerup", up, { passive: false });
+    node.addEventListener("pointercancel", up, { passive: false });
+    node.addEventListener("lostpointercapture", up, { passive: false });
+    node.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+    /* browsers without pointer events still get a held touch */
+    node.addEventListener("touchstart", function (e) { e.preventDefault(); down(e.changedTouches ? e.changedTouches[0] : e); }, { passive: false });
+    node.addEventListener("touchend", function (e) { e.preventDefault(); up(e); }, { passive: false });
+    node.addEventListener("touchcancel", function (e) { e.preventDefault(); up(e); }, { passive: false });
+    node.addEventListener("mousedown", function (e) { if (!window.PointerEvent) down(e); });
+    node.addEventListener("mouseup", function (e) { if (!window.PointerEvent) up(e); });
+    node.addEventListener("mouseleave", function (e) { if (!window.PointerEvent) up(e); });
   }
   ["up", "down", "left", "right", "fire"].forEach(function (k) { bindHold($("#g-" + k), k); });
   var fireBtn = $("#g-grab"), throwBtn = $("#g-throw"), armUp = $("#g-armup"), armDn = $("#g-armdn");
   bindHold(armUp, "armup"); bindHold(armDn, "armdn");
-  if (fireBtn) fireBtn.addEventListener("click", function () { act("grab"); });
-  if (throwBtn) throwBtn.addEventListener("click", function () { act("throw"); });
+  function bindTap(node, fn) {
+    if (!node) return;
+    node.style.touchAction = "none";
+    var done = 0;
+    node.addEventListener("pointerdown", function (e) {
+      e.preventDefault(); e.stopPropagation(); unlockAudio();
+      var now = performance.now(); if (now - done < 220) return; done = now;
+      fn();
+    }, { passive: false });
+    node.addEventListener("click", function (e) { if (!window.PointerEvent) fn(); });
+  }
+  bindTap(fireBtn, function () { act("grab"); });
+  bindTap(throwBtn, function () { act("throw"); });
   window.addEventListener("keydown", function (e) {
     if (e.key === "ArrowUp" || e.key === "w") input.up = 1;
     if (e.key === "ArrowDown" || e.key === "s") input.down = 1;
@@ -183,6 +344,52 @@
     if (what === "grab") grab();
     if (what === "throw") throwSample();
   }
+  /* ---------- real progress: bytes, not finished files ---------- */
+  var ASSETS = [
+    { u: "assets/models/bennu-shape.glb", b: 886088, f: 0 },
+    { u: "assets/models/OSIRIS-REx.glb", b: 1281308, f: 0 },
+    { u: "assets/models/bennu-mosaic-768.jpg", b: 107477, f: 0 },
+    { u: "assets/models/earth_atmos_1024.jpg", b: 73372, f: 0 },
+    { u: "assets/models/earth_clouds_512.jpg", b: 36840, f: 0 }
+  ];
+  function assetFor(url) {
+    if (!url) return null;
+    for (var i = 0; i < ASSETS.length; i++) if (url.indexOf(ASSETS[i].u) >= 0) return ASSETS[i];
+    return null;
+  }
+  (function hookXHR() {
+    var X = window.XMLHttpRequest;
+    if (!X || !X.prototype) return;
+    var op = X.prototype.open, se = X.prototype.send;
+    X.prototype.open = function (m, u) { this.__sbUrl = u; return op.apply(this, arguments); };
+    X.prototype.send = function () {
+      var self = this, a = assetFor(self.__sbUrl);
+      if (a) {
+        self.addEventListener("progress", function (e) {
+          if (e.lengthComputable && e.total) a.f = Math.min(1, e.loaded / e.total);
+        });
+        self.addEventListener("load", function () { a.f = 1; });
+        self.addEventListener("error", function () { a.err = true; });
+      }
+      return se.apply(this, arguments);
+    };
+  })();
+  function progressPct() {
+    var tot = 0, got = 0;
+    for (var i = 0; i < ASSETS.length; i++) { tot += ASSETS[i].b; got += ASSETS[i].b * (ASSETS[i].f || 0); }
+    return tot ? Math.round((got / tot) * 100) : 0;
+  }
+  var lastPct = -1, lastPctAt = 0, stalled = false;
+  function paintProgress() {
+    /* models stream in behind the player: nothing about them is shown, and
+       nothing waits for them. This only tracks readiness for the stages that
+       need a model, so a missing one can degrade to a stand-in. */
+    var p = progressPct();
+    S.assetsPct = p;
+    S.modelsReady = p >= 100;
+  }
+  setInterval(paintProgress, 400);
+
   /* ---------- load the real models ---------- */
   var gltf = new THREE.GLTFLoader();
   if (THREE.DRACOLoader) {
@@ -194,7 +401,7 @@
   var mosaicTex = null, surfaceNormal = new THREE.CanvasTexture(T.heightToNormal(T.bennuHeight(512), 1.1));
   surfaceNormal.wrapS = surfaceNormal.wrapT = THREE.RepeatWrapping;
   surfaceNormal.repeat.set(3, 2);
-  texLoader.load("assets/models/bennu-mosaic.jpg", function (t) {
+  texLoader.load("assets/models/bennu-mosaic-768.jpg", function (t) {
     if (THREE.sRGBEncoding !== undefined) t.encoding = THREE.sRGBEncoding;
     t.anisotropy = 8;
     t.wrapS = THREE.RepeatWrapping;
@@ -205,11 +412,13 @@
   function tickLoad() {
     got++;
     if (el.bar) el.bar.style.width = Math.round((got / need) * 100) + "%";
-    if (got >= need) start();
+    if (got >= need) ready();
   }
   function fail(err) {
-    if (el.loader) el.loader.innerHTML = '<div class="g-nogl">مش قادر أحمّل ملفات المشهد. تأكد إن النت شغال وجرّب تحديث الصفحة.</div>';
-    console.error("SB game load error: " + (err && (err.message || err.type || err)) + " | " + (err && err.stack ? err.stack.split("\n")[1] : ""));
+    /* a model that will not load never stops the game: the stage it belongs to
+       uses a lightweight stand-in instead */
+    S.degraded = true;
+    console.error("SB asset error: " + (err && (err.message || err.type || err)));
   }
 
   /* Bennu: the real shape model and the real global mosaic, both from NASA */
@@ -241,6 +450,7 @@
     mesh.name = "bennu";
     bennuGroup.add(mesh);
     bennu = { mesh: mesh, geo: geo };
+    if (standIn) { bennuGroup.remove(standIn); standIn = null; S.usingStandIn = false; }
 
     /* angular, half-buried boulders, clustered where the real ones are dense:
        the equatorial ridge and the Nightingale area */
@@ -313,27 +523,46 @@
     var span = Math.max(size.x, size.y, size.z);
     holder.scale.setScalar(2.6 / span);
     pad.payload.add(holder);
+    holder.visible = false;
     S.shipModel = holder;
   }
 
-  gltf.load("assets/models/bennu-shape.glb", function (g) { prepBennu(g.scene); tickLoad(); }, null, fail);
-  gltf.load("assets/models/OSIRIS-REx.glb", function (g) { prepShip(g.scene); tickLoad(); }, null, fail);
-  texLoader.load("assets/models/earth_atmos_2048.jpg", function (map) {
-    texLoader.load("assets/models/earth_clouds_1024.png", function (clouds) {
+  gltf.load("assets/models/bennu-shape.glb", function (g) { prepBennu(g.scene); paintProgress(); }, null, fail);
+  gltf.load("assets/models/OSIRIS-REx.glb", function (g) { prepShip(g.scene); paintProgress(); }, null, fail);
+  texLoader.load("assets/models/earth_atmos_1024.jpg", function (map) {
+    texLoader.load("assets/models/earth_clouds_512.jpg", function (clouds) {
       earth = W.earth(2.2, { map: map, clouds: clouds });
       earth.position.set(-16, 3.4, -34);
       sceneSpace.add(earth);
       tickLoad();
     }, null, function () { earth = W.earth(2.2, { map: map }); earth.position.set(-16, 3.4, -34); sceneSpace.add(earth); tickLoad(); });
   }, null, fail);
-  /* ---------- boot ---------- */
-  function start() {
+  /* ---------- boot: the front door. Nothing runs before ابدأ ---------- */
+  var missionStarted = false;
+  function ready() {
+    /* the launch stage needs the rocket, the pad and the sky: none of it is a
+       download, so the front door opens immediately and the models stream in
+       while he is still on the pad */
+    paintProgress();
+    if (el.play) { el.play.disabled = false; el.play.textContent = "ابدأ"; }
+    if (document.title.indexOf(GNAME) < 0) document.title = GNAME + " — العبها — SB";
+    paintSettings(); paintAudio();
+    var st = document.getElementById("g-start-title"); if (st) st.textContent = GNAME;
+    if (el.build) el.build.textContent = BUILD;
+  }
+  function startMission() {
+    if (missionStarted) return;
+    missionStarted = true;
+    unlockAudio();
+    setTimeout(unlockAudio, 120);
+    if (el.start) el.start.classList.add("gone");
+    if (el.settings) el.settings.classList.remove("on");
     if (S.running) return;
     S.running = true;
-    if (el.loader) el.loader.classList.add("gone");
     setStage("launch");
     resize();
     S.launchQ = 0;
+    last = 0;
     requestAnimationFrame(loop);
     setInterval(function () {
       if (el.fact && FACTS.length) el.fact.textContent = FACTS[Math.floor(Math.random() * FACTS.length)];
@@ -341,20 +570,49 @@
     if (el.fact && FACTS.length) el.fact.textContent = FACTS[0];
     zenoAct("wave"); say(Z.hello || "أنا زينو، وهكون معاك في المهمة. أول حاجة: العد التنازلي.", 4200);
     if (el.objective) el.objective.textContent = CFG.objective || ("روح لـ" + NAME + " وجيب عينة من موقع " + SITE);
+    AUD.ambient(true);
   }
+  if (el.play) bindTap(el.play, startMission);
+  if (el.openSettings) bindTap(el.openSettings, function () { if (el.settings) el.settings.classList.add("on"); paintSettings(); });
+  if (el.closeSettings) bindTap(el.closeSettings, function () { if (el.settings) el.settings.classList.remove("on"); });
+  if (el.setSound) bindTap(el.setSound, function () {
+    SET.sound = !SET.sound; saveSet();
+    if (AUD.setMuted) AUD.setMuted(!SET.sound);
+    if (SET.sound) unlockAudio();
+    paintSettings(); paintAudio();
+  });
+  if (el.setQuality) bindTap(el.setQuality, function () {
+    SET.quality = SET.quality === "low" ? "high" : "low"; saveSet(); applyQuality(); paintSettings();
+  });
+  if (el.setLang) bindTap(el.setLang, function () {
+    if (window.SB_LANG && window.SB_LANG.toggle) window.SB_LANG.toggle(); 
+  });
+  if (el.setQuality) { /* first paint of persisted settings */ }
+  SET.sound = SET.sound !== false;
+  if (AUD.setMuted) AUD.setMuted(!SET.sound);
+  applyQuality();
+  paintSettings();
+  ready();
 
   var last = 0, clock = 0;
+  var loopErrors = 0;
   function loop(ts) {
-    var dt = Math.min(0.12, (ts - (last || ts)) / 1000);
-    last = ts; clock += dt;
-    S.t += dt;
-    if (ZENO) ZENO.update(dt);
-    if (S.stage === "launch") updateLaunch(dt);
-    else if (S.stage === "flight") updateFlight(dt);
-    else if (S.stage === "approach") updateApproach(dt);
-    render();
-    hud();
-    requestAnimationFrame(loop);
+    requestAnimationFrame(loop);           /* re-arm first: one bad frame must not kill the game */
+    try {
+      var dt = Math.min(0.12, (ts - (last || ts)) / 1000);
+      last = ts; clock += dt;
+      S.t += dt;
+      if (ZENO) ZENO.update(dt);
+      if (S.stage === "launch") updateLaunch(dt);
+      else if (S.stage === "flight") { updateFlight(dt); oxygenTick(dt); }
+      else if (S.stage === "approach") { updateApproach(dt); oxygenTick(dt); }
+      render();
+      hud();
+    } catch (err) {
+      loopErrors++;
+      if (loopErrors < 4) console.error("SB frame error: " + (err && err.message));
+      if (loopErrors === 3 && el.toast) toast("في مشكلة في الرسم، بنحاول نكمل", 2000);
+    }
   }
 
   function render() {
@@ -364,7 +622,9 @@
 
   function hud() {
     if (el.fuelBar) el.fuelBar.style.width = pct(S.fuel) + "%";
-    if (el.hullBar) el.hullBar.style.width = pct(S.hull) + "%";
+    if (el.hullBar) el.hullBar.style.width = pct(S.oxygen) + "%";
+    if (el.hull) el.hull.textContent = Math.round(S.oxygen);
+    if (el.attempts) el.attempts.textContent = "محاولة " + S.attempt + "/" + S.attempts;
     if (el.progressBar) el.progressBar.style.width = pct(S.progress) + "%";
     if (el.armBar) el.armBar.style.width = Math.round(S.armPos * 100) + "%";
     if (el.score) el.score.textContent = S.score;
@@ -383,7 +643,13 @@
       var step = Math.floor(S.launchQ * 9);
       if (step !== S.lastStep) { S.lastStep = step; AUD.countdown(step); }
       if (S.launchQ >= 0.6 && !S.windowCue) { S.windowCue = true; AUD.window(); say(Z.window || "دلوقتي! دوس انطلاق", 2600); }
-      if (S.launchQ >= 1 && !S.ignited) ignite("late");
+      if (S.launchQ >= 1 && !S.ignited && !S.launchMissed) {
+        S.launchMissed = true;
+        if (el.launch) { el.launch.textContent = "جرّب تاني"; el.launch.classList.remove("used"); }
+        toast("فاتت النافذة — مفيش إطلاق", 2400);
+        zenoAct("sulk"); say(Z.launchMiss || "فاتت النافذة. دوس انطلاق جوه المنطقة الخضرا.", 3800);
+        AUD.tick(220, 0.2, 0.1);
+      }
     }
     if (S.ignited) {
       var rise = Math.min(1, S.igniteT / 2.4);
@@ -393,22 +659,33 @@
       pad.flame.scale.set(flick, 1 + rise * 0.8, flick);
       pad.inner.scale.set(flick, 1 + rise * 0.6, flick);
       pad.plumeLight.intensity = 2.4 * flick * (1 - rise * 0.5);
-      camG.position.x = 3.6 + Math.sin(clock * 18) * 0.05 * (1 - rise);
-      camG.position.y = 3.2 + rise * 8.5 + Math.sin(clock * 23) * 0.04 * (1 - rise);
-      camG.lookAt(0, 3.6 + rise * 26, 0);
+      camG.position.x = 6.4 + Math.sin(clock * 18) * 0.05 * (1 - rise);
+      camG.position.y = 5.2 + rise * 8.5 + Math.sin(clock * 23) * 0.04 * (1 - rise);
+      camG.lookAt(0, 5.4 + rise * 26, 0);
       pad.group.rotation.y += dt * 0.02;
+      /* fairing jettison, then the spacecraft is what you are flying */
+      if (pad.halves) {
+        var jet = Math.min(1, Math.max(0, (S.igniteT - 0.45) / 1.2));
+        pad.halves[0].rotation.z = jet * 1.25;
+        pad.halves[1].rotation.z = -jet * 1.25;
+        pad.halves[0].position.x = -jet * 2.6;
+        pad.halves[1].position.x = jet * 2.6;
+        if (jet > 0.02 && S.shipModel && !S.shipModel.visible) { S.shipModel.visible = true; AUD.beep && AUD.beep(); }
+      }
       if (S.igniteT > 3.1) beginFlight();
     }
   }
   var G4 = 0;
-  function ignite(verdict) {
+  function ignite(verdict, acc) {
+    if (typeof acc === "number") S.launchScore = acc;
     if (S.ignited) return;
     S.ignited = true; S.igniteT = 0;
     S.launchVerdict = verdict;
     AUD.init(); AUD.engine(true); AUD.ambient(true);
-    if (verdict === "early") { S.fuel = 74; S.hull = 100; toast("بدري! المحركات اتأخرت وخسرت وقود", 2200); zenoAct("sulk"); say(Z.launchEarly || "بدري شوية… خسرنا وقود. المرة الجاية استنى الإشارة.", 3800); }
+    var ls = typeof S.launchScore === "number" ? S.launchScore : 50;
+    if (verdict === "early") { S.fuel = 70 + Math.round(ls * 0.08); S.hull = 100; toast("بدري! دقة الإطلاق " + ls + "% — خسرت وقود", 2200); zenoAct("sulk"); say(Z.launchEarly || "بدري شوية… خسرنا وقود. المرة الجاية استنى الإشارة.", 3800); }
     else if (verdict === "late") { S.fuel = 82; toast("فاتت النافذة… الإطلاق اتحرق", 2200); zenoAct("sulk"); say(Z.launchLate || "فاتتنا النافذة، بس طلعنا. الوقود أقل.", 3800); }
-    else { S.fuel = 100; toast("إطلاق مثالي! كل الوقود معاك", 2000); zenoAct("cheer"); say(Z.launchPerfect || "إطلاق مثالي! ده أحسن وقود ممكن نبدأ بيه.", 3800); }
+    else { S.fuel = 88 + Math.round(ls * 0.12); toast("إطلاق! دقة " + ls + "%", 2000); zenoAct("cheer"); say(Z.launchPerfect || "إطلاق مثالي! ده أحسن وقود ممكن نبدأ بيه.", 3800); }
     if (el.launch) el.launch.classList.add("used");
     S.igniteT = 0;
     var t0 = performance.now();
@@ -417,10 +694,19 @@
       if (S.igniteT < 3.2) requestAnimationFrame(rise);
     })();
   }
-  if (el.launch) el.launch.addEventListener("click", function () {
+  if (el.launch) bindTap(el.launch, function () {
     if (S.stage !== "launch" || S.ignited) return;
-    var v = S.launchQ < 0.6 ? "early" : (S.launchQ > 0.84 ? "late" : "perfect");
-    ignite(v);
+    if (S.launchMissed) {                      /* a spent window: try again, it costs an attempt */
+      S.launchMissed = false; S.launchQ = 0; S.lastStep = -1;
+      if (el.launch) el.launch.textContent = "انطلاق";
+      toast("محاولة جديدة", 1200);
+      return;
+    }
+    var q = S.launchQ;
+    var acc = Math.max(0, Math.min(100, Math.round(100 - Math.abs(q - 0.72) * 520)));
+    S.launchScore = acc;
+    var v = q < 0.6 ? "early" : (q > 0.84 ? "late" : "perfect");
+    ignite(v, acc);
   });
 
   /* ---------- stage 2: the flight, dodge and shoot ---------- */
@@ -469,6 +755,76 @@
     S.hazards.push({ mesh: mesh, kind: kind, vz: 5.2 + Math.random() * 2.6, alive: true, hp: 1 });
   }
 
+  function spawnEnemy() {
+    var m = W.enemy();
+    var side = Math.random() < 0.78 ? 1 : -1;   /* Zeno sits on the left: keep the sky over there readable */
+    m.position.set(side * (1.6 + Math.random() * 1.2), (Math.random() - 0.5) * 1.2, -30 - Math.random() * 4);
+    m.scale.setScalar(2.1);
+    sceneSpace.add(m);
+    S.enemies.push({ mesh: m, hp: 2, state: "approach", t: 0, baseX: m.position.x, cool: 0, hitFlash: 0 });
+    zenoAct("think");
+    toast("مركبة غريبة! هتضرب", 1600);
+    say(Z.enemy || "مركبة غريبة جاية عليك! اضربها قبل ما تضربك.", 3200);
+    AUD.tick(520, 0.1, 0.12);
+  }
+  function enemyBullet(from) {
+    var b = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff6b4d }));
+    b.position.copy(from.position);
+    sceneSpace.add(b);
+    S.bullets.push({ mesh: b, vz: 9.5 });
+    AUD.laser();
+  }
+  function removeEnemy(e) {
+    sceneSpace.remove(e.mesh);
+    var i = S.enemies.indexOf(e); if (i >= 0) S.enemies.splice(i, 1);
+  }
+  function updateEnemies(dt) {
+    S.enemyT -= dt;
+    if (S.enemyT <= 0 && S.enemies.length < 2 && S.progress < 96) { spawnEnemy(); S.enemyT = 11 + Math.random() * 6; }
+    for (var i = S.enemies.length - 1; i >= 0; i--) {
+      var e = S.enemies[i], m = e.mesh;
+      e.t += dt;
+      var px = S.ship.x * 6.2, py = S.ship.y * 3.6;
+      if (e.hitFlash > 0) { e.hitFlash -= dt; m.scale.setScalar(1 + e.hitFlash * 0.35); }
+      if (e.state === "approach") {
+        m.position.z += dt * 6.2;
+        m.position.x += ((px + (e.baseX > 0 ? 1.4 : -1.4)) - m.position.x) * dt * 0.9;
+        m.position.y += (py * 0.6 - m.position.y) * dt * 0.9;
+        m.rotation.y = Math.atan2(px - m.position.x, 8) * 0.6;
+        m.rotation.z = Math.sin(clock * 2) * 0.16;
+        if (m.position.z > -13.5) { e.state = "strafe"; e.t = 0; }
+      } else if (e.state === "strafe") {
+        m.position.x = Math.max(0.5, Math.min(2.6, e.baseX + Math.sin(clock * 1.7 + e.baseX) * 1.2));
+        m.position.y = py * 0.6 + Math.sin(clock * 1.1 + e.baseX) * 0.5;
+        m.rotation.z = Math.sin(clock * 3 + e.baseX) * 0.35;
+        m.rotation.y = Math.sin(clock * 1.2) * 0.3;
+        if (e.t > 1.4) { e.state = "aim"; e.t = 0; zenoAct("knocked"); toast("خد بالك — بتصوّب عليك!", 1100); AUD.tick(880, 0.09, 0.14); }
+      } else if (e.state === "aim") {
+        var k = Math.min(1, e.t / 0.9);
+        m.userData.warn.material.opacity = 0.35 + Math.sin(clock * 18) * 0.3;
+        m.userData.warn.scale.setScalar(1 + k * 0.6);
+        m.rotation.z = Math.sin(clock * 6) * 0.12;
+        if (e.t > 0.9) { enemyBullet(m); m.userData.warn.material.opacity = 0; e.state = "strafe"; e.t = 0; e.cool = clock; }
+      } else if (e.state === "retreat") {
+        m.position.z -= dt * 3.2;
+        m.position.y += dt * 0.6;
+        m.userData.warn.material.opacity = 0;
+        if (e.t > 1.1) { e.state = "strafe"; e.t = 0; }
+      }
+    }
+    for (var b = S.bullets.length - 1; b >= 0; b--) {
+      var bl = S.bullets[b];
+      bl.mesh.position.z += bl.vz * dt;
+      bl.mesh.position.x += (S.ship.x * 6.2 - bl.mesh.position.x) * dt * 1.6;
+      bl.mesh.position.y += (S.ship.y * 3.6 - bl.mesh.position.y) * dt * 1.6;
+      if (bl.mesh.position.z > -2.0) {
+        sceneSpace.remove(bl.mesh); S.bullets.splice(b, 1);
+        takeHit(9);
+        toast("ضربوك! الأكسجين بينزل", 1400);
+      } else if (bl.mesh.position.z > 4) { sceneSpace.remove(bl.mesh); S.bullets.splice(b, 1); }
+    }
+  }
+
   function updateFlight(dt) {
     ensureAim();
     var speed = 1.15;
@@ -511,13 +867,88 @@
       var d = rel.length();
       if (d < 1.4) {
         h.alive = false; clearHazard(h); S.hazards.splice(i, 1);
-        S.hull = Math.max(0, S.hull - 26); S.hitT = clock; AUD.impact(); zenoAct("knocked");
-        toast("خبطة! الهيكل اتضرر", 1200);
-        if (S.hull <= 0) return endMission(false, "المركبة اتضررت قبل ما توصل " + NAME);
+        takeHit(12);
       } else if (h.mesh.position.z > 2) { h.alive = false; clearHazard(h); S.hazards.splice(i, 1); }
     }
+    updateEnemies(dt);
     if (laser) laser.material.opacity = Math.max(0, laser.material.opacity - dt * 6);
     if (S.progress >= 100) beginApproach();
+  }
+
+  /* damage is a leak, not a number: every hit makes the next one worse */
+  var OXY_WARN = [70, 42, 20];
+  function takeHit(base) {
+    S.hits++;
+    S.leak = Math.min(3, S.leak + 1);
+    S.oxygen = Math.max(0, S.oxygen - (base || 10));
+    S.hitT = clock;
+    AUD.impact();
+    if (S.leak >= 3) { zenoAct("cry"); say("تسريب كبير! الأكسجين بينزل بسرعة.", 3200); }
+    else if (S.leak === 2) { zenoAct("knocked"); say("خبطة تانية! التسريب زاد.", 2800); }
+    else { zenoAct("knocked"); say("خبطة! بدأ تسريب في الأكسجين.", 2800); }
+    toast("خبطة! تسريب " + S.leak + "/3", 1300);
+  }
+  function oxygenTick(dt) {
+    if (S.exploding || S.dead) return;
+    if (S.leak > 0) {
+      var rate = [0, 1.5, 3.1, 5.4][S.leak];
+      S.oxygen = Math.max(0, S.oxygen - rate * dt);
+    }
+    var lvl = S.oxygen > OXY_WARN[0] ? 0 : (S.oxygen > OXY_WARN[1] ? 1 : (S.oxygen > OXY_WARN[2] ? 2 : 3));
+    if (lvl !== S.stageWarn) {
+      S.stageWarn = lvl;
+      if (lvl === 1) { AUD.tick(660, 0.12, 0.12); say("الأكسجين بدأ يخلص. خد بالك.", 3000); zenoAct("think"); }
+      if (lvl === 2) { AUD.tick(440, 0.2, 0.16); say("الأكسجين أقل من النص! اتجنّب أي خبطة.", 3200); zenoAct("knocked"); }
+      if (lvl === 3) { AUD.tick(300, 0.3, 0.2); say("خلصنا! أي خبطة كمان ونفرقع.", 3200); zenoAct("cry"); }
+    }
+    if (el.hullBar) el.hullBar.style.background = S.oxygen > 55 ? "" : (S.oxygen > 25 ? "linear-gradient(90deg,#ffb347,#ff7a45)" : "linear-gradient(90deg,#ff4d4d,#ff8080)");
+    cockpitDim(lvl);
+    if (S.oxygen <= 0) explode();
+  }
+  var cabinLights = null;
+  function cockpitDim(lvl) {
+    if (!cabinLights) cabinLights = { glow: consoleGlow, zeno: zenoLight };
+    var k = [1, 0.78, 0.55, 0.35][Math.min(3, lvl)];
+    cabinLights.glow.intensity = 0.5 * k;
+    cabinLights.zeno.intensity = 0.7 * k;
+    fill.intensity = 0.12 * k;
+  }
+  var boomPts = null;
+  function explode() {
+    if (S.exploding) return;
+    S.exploding = 1;
+    AUD.boom(); AUD.engine(false); AUD.ambient(false);
+    zenoAct("cry");
+    var n = 260, pos = new Float32Array(n * 3), vel = [];
+    for (var i = 0; i < n; i++) {
+      var v = new THREE.Vector3((Math.random() - 0.5), (Math.random() - 0.5), (Math.random() - 0.5)).normalize().multiplyScalar(0.6 + Math.random() * 1.6);
+      vel.push(v);
+      pos[i * 3] = 0; pos[i * 3 + 1] = 0; pos[i * 3 + 2] = -1.4;
+    }
+    var g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    boomPts = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffb060, size: 0.06, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false }));
+    camS.add(boomPts);
+    var t0 = clock;
+    (function spread() {
+      if (!boomPts) return;
+      if (clock - t0 > 1.6) { camS.remove(boomPts); boomPts = null; return; }
+      var a = boomPts.geometry.attributes.position;
+      for (var i = 0; i < n; i++) {
+        a.setXYZ(i, a.getX(i) + vel[i].x * 0.08, a.getY(i) + vel[i].y * 0.08, a.getZ(i) + vel[i].z * 0.08);
+      }
+      a.needsUpdate = true;
+      boomPts.material.opacity = Math.max(0, 1 - (clock - t0) / 1.6);
+      requestAnimationFrame(spread);
+    })();
+    if (el.flash) { el.flash.classList.add("on"); setTimeout(function () { el.flash.classList.remove("on"); }, 420); }
+    setTimeout(function () { loseAttempt("الأكسجين خلص والمركبة انفجرت"); }, 900);
+  }
+  function loseAttempt(reason) {
+    S.exploding = 0; S.dead = true;
+    if (boomPts) { camS.remove(boomPts); boomPts = null; }
+    try { endMission(false, reason, S.attempt < S.attempts); }
+    catch (e) { console.error('endMission failed: ' + e.message); }
   }
 
   function shoot() {
@@ -526,6 +957,26 @@
     var p = laser.geometry.attributes.position;
     p.setXYZ(0, 0.02, -0.45, -1.5); p.setXYZ(1, a.x, a.y, a.z); p.needsUpdate = true;
     laser.material.opacity = 0.95;
+    S.shotCount = (S.shotCount || 0) + 1;
+    /* an enemy first: it is the thing that shoots back */
+    for (var ei = S.enemies.length - 1; ei >= 0; ei--) {
+      var en = S.enemies[ei];
+      var ev = en.mesh.position.clone().project(camS);
+      var ed = Math.hypot(ev.x - a.x * 0.92, (ev.y - a.y * 0.92) * 0.8);
+      if (ed < 0.3) {
+        en.hp--; en.hitFlash = 0.22; en.state = "retreat"; en.t = 0;
+        AUD.impact(); zenoAct("cheer");
+        if (en.hp <= 0) {
+          removeEnemy(en); S.kills++; S.score += 25; AUD.boom();
+          toast("أسقطت مركبة معادية!", 1200);
+          say(Z.kill || "أسقطتها! المركبة دي كانت جاية تضربنا.", 2600);
+        } else {
+          toast("ضربة! المركبة اتخضّت", 900);
+          say(Z.enemyHit || "ضربتها! بس لسه فيها.", 2200);
+        }
+        return;
+      }
+    }
     var hit = null, best = 0.34;
     for (var i = 0; i < S.hazards.length; i++) {
       var h = S.hazards[i];
@@ -548,12 +999,21 @@
   function beginApproach() {
     setStage("approach");
     bennuGroup.visible = true;
+    if (!bennu && !standIn) {
+      standIn = W.bennu({ detail: 5 });
+      standIn.scale.setScalar(1.0);
+      bennuGroup.add(standIn);
+      S.usingStandIn = true;
+    }
     bennuGroup.position.set(0.55, 1.35, -13.5);
     bennuGroup.rotation.set(0.35, -0.6, 0.1);
     S.ship.x = 0; S.ship.y = 0; S.ship.vx = 0; S.ship.vy = 0;
     S.armPos = 0; S.holding = false; S.stowed = false;
+    arm.visible = true;
     if (earth) earth.visible = false;
     S.hazards.forEach(clearHazard); S.hazards = [];
+    for (var q2 = S.enemies.length - 1; q2 >= 0; q2--) removeEnemy(S.enemies[q2]);
+    for (var q3 = S.bullets.length - 1; q3 >= 0; q3--) { sceneSpace.remove(S.bullets[q3].mesh); S.bullets.splice(q3, 1); }
     if (reticle) reticle.visible = false;
     if (laser) laser.material.opacity = 0;
     if (el.objective) el.objective.textContent = "قرّب المركبة من موقع " + SITE + "، نزّل الذراع واسحب العينة";
@@ -598,7 +1058,7 @@
     /* arm: 0 = stowed, 1 = fully down */
     var dir = (input.armup ? -1 : 0) + (input.armdn ? 1 : 0);
     S.armPos = Math.max(0, Math.min(1, S.armPos + dir * dt * 0.85));
-    var ang = -0.55 + S.armPos * 1.55;
+    var ang = -1.15 + S.armPos * 1.7;
     arm.userData.pivot.rotation.x = ang;
     arm.userData.wrist.rotation.x = -ang * 0.55 + 0.1;
     arm.rotation.z = Math.sin(clock * 1.2) * 0.01;
@@ -606,10 +1066,23 @@
     zeno.rotation.z = -S.ship.vx * 0.02;
     if (zeno.userData.head) zeno.userData.head.rotation.y = -0.2 + Math.sin(clock * 0.5) * 0.12;
 
+    /* the arm has a target band and a timing window: line it up, catch the window */
+    S.winCycle = (S.winCycle || 0) + dt;
+    var cyc = S.winCycle % 5.0;
+    S.windowOpen = cyc > 0.7 && cyc < 2.1;
+    if (el.armZone) el.armZone.classList.toggle("open", !!S.windowOpen);
+    if (S.windowOpen && !S.wasOpen) { AUD.tick(1180, 0.07, 0.12); toast("دلوقتي! ظبّط الذراع في المنطقة", 900); }
+    S.wasOpen = S.windowOpen;
+
     /* is the site under the window centre? */
     var sp = siteScreen();
     var dx = Math.abs(sp.x), dy = Math.abs(sp.y);
-    S.aligned = dx < 0.16 && dy < 0.16;
+    S.aligned = dx < 0.2 && dy < 0.2;
+    if (S.aligned !== S.wasAligned) {
+      S.wasAligned = S.aligned;
+      if (el.align) { el.align.textContent = S.aligned ? "الموقع تحت المركبة ✓" : "حرّك المركبة لحد ما الموقع يبقى في النص"; el.align.classList.toggle("on", S.aligned); }
+      if (S.aligned) { AUD.tick(1040, 0.07, 0.12); zenoAct("nod"); }
+    }
     S.reach = S.armPos;
     var ready = S.aligned && S.armPos > 0.62 && !S.holding;
     if (arm.userData.glow) arm.userData.glow.material.opacity = ready ? 0.55 + Math.sin(clock * 6) * 0.25 : 0.0;
@@ -623,12 +1096,15 @@
       endMission(true, "العينة اتخزنت في الكبسولة");
     }
     if (el.armBar) el.armBar.style.width = Math.round(S.armPos * 100) + "%";
+    if (siteMarker.userData.ring) siteMarker.userData.ring.material.opacity = 0.6 + Math.sin(clock * 3.4) * 0.3;
+    if (siteMarker.userData.beam) siteMarker.userData.beam.material.opacity = 0.2 + Math.sin(clock * 2.2) * 0.12;
   }
 
   function grab() {
     if (S.stage !== "approach" || S.holding || S.stowed) return;
     var sp = siteScreen();
-    if (Math.abs(sp.x) < 0.16 && Math.abs(sp.y) < 0.16 && S.armPos > 0.62) {
+    var inBand = S.armPos >= 0.6 && S.armPos <= 0.8;
+    if (Math.abs(sp.x) < 0.2 && Math.abs(sp.y) < 0.2 && inBand && S.windowOpen) {
       S.holding = true;
       sampleMesh = ensureSample();
       arm.userData.head.add(sampleMesh);
@@ -636,10 +1112,13 @@
       S.score += 40; AUD.grab(); zenoAct("cheer");
       toast("العينة في الذراع — ارفع الذراع عشان تخزّنها", 2200);
       say(Z.grab || "إيدك على العينة! ارفع الذراع لفوق عشان نخزّنها.", 3800);
-    } else if (S.armPos <= 0.62) {
-      toast("نزّل الذراع أكتر", 1200);
     } else {
-      toast("الموقع مش تحت المركبة — حرّك يمين أو شمال", 1500);
+      S.hull = Math.max(0, S.hull - 10);
+      AUD.impact(); zenoAct("knocked");
+      var why = !inBand ? "الذراع مش في المنطقة الخضرا — خسرنا محاولة" : (!S.windowOpen ? "فاتت النافذة — خسرنا محاولة" : "الموقع مش تحت المركبة — خسرنا محاولة");
+      toast(why, 1700);
+      say("خبطة! " + why, 3000);
+      if (S.hull <= 0) endMission(false, "الهيكل اتضرر قبل ما ناخد العينة");
     }
   }
   function throwSample() {
@@ -664,35 +1143,103 @@
   }
 
   /* ---------- result ---------- */
-  function endMission(win, reason) {
+  function runScore() {
+    /* lower is better, as Basel asked: penalties only, minus what he collected */
+    var p = (100 - (S.launchScore || 0)) + (100 - S.oxygen) + (100 - S.fuel) + S.hits * 8 + (S.attempt - 1) * 40 - S.samples * 30;
+    return Math.max(0, Math.round(p));
+  }
+  function bestScore() {
+    try { var b = localStorage.getItem("sb.game.best"); return b ? parseInt(b, 10) : null; } catch (e) { return null; }
+  }
+  function saveBest(v) {
+    try { var b = bestScore(); if (b === null || v < b) { localStorage.setItem("sb.game.best", String(v)); return true; } } catch (e) {}
+    return false;
+  }
+  /* the seam: a hosted leaderboard plugs in here and nowhere else */
+  function submitScore(payload) {
+    S.lastSubmit = payload;
+    if (window.SB_LEADERBOARD && typeof window.SB_LEADERBOARD.submit === "function") {
+      try { window.SB_LEADERBOARD.submit(payload); } catch (e) {}
+    }
+    return payload;
+  }
+  function endMission(win, reason, canRetry) {
     if (S.stage === "result") return;
     setStage("result");
     if (reticle) reticle.visible = false;
     var mass = win ? Math.round(60 + S.score * 0.9 + S.fuel * 0.6) : 0;
-    if (el.resultTitle) el.resultTitle.textContent = win ? "المهمة نجحت" : "المهمة فشلت";
+    if (win) S.samples++;
+    var total = runScore();
+    var isBest = saveBest(total);
+    submitScore({ score: total, launch: S.launchScore || 0, oxygen: Math.round(S.oxygen), hits: S.hits, kills: S.kills, samples: S.samples, attempt: S.attempt, build: BUILD, at: new Date().toISOString() });
+    if (el.resultTitle) el.resultTitle.textContent = win ? "المهمة نجحت" : (canRetry ? "خسرنا المحاولة" : "خلصت المحاولات");
     if (el.resultBody) {
       el.resultBody.innerHTML =
         '<p class="g-res-line">' + (reason || "") + "</p>" +
         '<div class="g-res-grid">' +
+        '<div><span>دقة الإطلاق</span><b>' + Math.round(S.launchScore || 0) + "%</b></div>" +
+        '<div><span>أكسجين باقي</span><b>' + Math.round(S.oxygen) + "%</b></div>" +
+        '<div><span>خبطات</span><b>' + S.hits + "</b></div>" +
+        '<div><span>أعداء أسقطتهم</span><b>' + S.kills + "</b></div>" +
         '<div><span>العينة</span><b>' + (win ? mass + " جرام" : "—") + "</b></div>" +
-        '<div><span>النقاط</span><b>' + S.score + "</b></div>" +
-        '<div><span>الوقود الفاضي</span><b>' + Math.round(S.fuel) + "%</b></div>" +
-        '<div><span>سلامة الهيكل</span><b>' + Math.round(S.hull) + "%</b></div>" +
+        '<div><span>المحاولة</span><b>' + S.attempt + "/" + S.attempts + "</b></div>" +
         "</div>" +
+        '<p class="g-res-score">نتيجتك: <b>' + total + "</b> · أقل رقم أحسن" + (isBest ? " · أحسن نتيجة ليك" : (bestScore() !== null ? " · أحسن نتيجة: " + bestScore() : "")) + "</p>" +
         '<p class="g-res-note">' + (win
           ? "العينة الحقيقية اللي رجعت من بينو كان وزنها 121.6 جرام — أكبر من المطلوب بالضعف."
-          : "جرّب تاني: الإطلاق في الوقت المناسب بيديك وقود أكتر للرحلة.") + "</p>";
+          : (canRetry ? "المحاولة دي خلصت. جرّب تاني — الإطلاق في الوقت المناسب بيديك أكسجين ووقود أكتر." : "خلاص، المحاولات الثلاثة خلصت. ده اللي وصلت له في المهمة.")) + "</p>";
     }
+    if (el.retry) el.retry.textContent = canRetry || win ? "جرّب تاني" : "ابدأ مهمة جديدة";
+    if (el.retry) el.retry.setAttribute("data-retry", canRetry ? "1" : "0");
     if (win) AUD.confirm(); else AUD.impact();
     if (el.result) el.result.classList.add("on");
     if (el.stageName) el.stageName.textContent = "النتيجة";
   }
-  if (el.retry) el.retry.addEventListener("click", function () { location.reload(); });
+  function restartMission(nextAttempt) {
+    if (el.result) el.result.classList.remove("on");
+    S.oxygen = 100; S.leak = 0; S.stageWarn = 0; S.fuel = 100; S.hull = 100;
+    S.score = 0; S.hits = 0; S.kills = 0; S.progress = 0; S.launchScore = 0;
+    S.hazards.forEach(clearHazard); S.hazards = [];
+    for (var r2 = S.enemies.length - 1; r2 >= 0; r2--) removeEnemy(S.enemies[r2]);
+    for (var r3 = S.bullets.length - 1; r3 >= 0; r3--) { sceneSpace.remove(S.bullets[r3].mesh); S.bullets.splice(r3, 1); }
+    S.attempt = nextAttempt || 1;
+    S.launchQ = 0; S.launchMissed = false; S.ignited = false; S.lastStep = -1;
+    S.exploding = 0; S.dead = false; S.holding = false; S.stowed = false; S.armPos = 0;
+    if (boomPts) { camS.remove(boomPts); boomPts = null; }
+    if (sampleMesh) { arm.userData.head.remove(sampleMesh); sampleMesh = null; }
+    arm.visible = false;
+    if (el.launch) { el.launch.textContent = "انطلاق"; el.launch.classList.remove("used"); }
+    if (el.ringArc) el.ringArc.style.strokeDashoffset = 2 * Math.PI * 46;
+    if (el.stageTag) el.stageTag.textContent = "المرحلة 1";
+    cockpitDim(0);
+    setStage("launch");
+    toast("محاولة " + S.attempt + " من " + S.attempts, 1600);
+    zenoAct("wave"); say(Z.hello || "يلا نجرب تاني. ركّز على النافذة الخضرا.", 3200);
+  }
+  bindTap(el.retry, function () {
+    var again = el.retry.getAttribute("data-retry") !== "0";
+    if (again) restartMission(S.attempt + 1 <= S.attempts ? S.attempt + 1 : 1);
+    else restartMission(1);
+  });
 
   /* expose a couple of hooks for the page and for tests */
   window.SB_GAME = {
-    state: S, stage: function () { return S.stage; },
-    setStage: setStage, start: start, grab: grab, throwSample: throwSample,
+    state: S, camera: camS, stage: function () { return S.stage; },
+    debug: function () {
+      return {
+        stage: S.stage, running: !!S.running, started: !!missionStarted,
+        audio: AUD.ctx ? AUD.ctx.state : "none", sound: !!SET.sound, quality: SET.quality,
+        ship: { x: +S.ship.x.toFixed(3), y: +S.ship.y.toFixed(3) },
+        armPos: +S.armPos.toFixed(3), holding: !!S.holding, windowOpen: !!S.windowOpen, aligned: !!S.aligned,
+        shots: S.shotCount || 0, hazards: S.hazards.length, hull: Math.round(S.hull),
+        fuel: Math.round(S.fuel), progress: Math.round(S.progress), score: S.score,
+        fullscreen: !!document.fullscreenElement,
+        oxygen: Math.round(S.oxygen), leak: S.leak, attempt: S.attempt, attempts: S.attempts,
+        exploding: !!S.exploding, enemies: S.enemies.length, bullets: S.bullets.length, kills: S.kills, launchScore: S.launchScore, runScore: runScore(), best: (function(){try{return localStorage.getItem('sb.game.best');}catch(e){return null;}})()
+      };
+    },
+    setStage: setStage, start: startMission, grab: grab, throwSample: throwSample,
+    takeHit: takeHit, restart: restartMission, runScore: runScore,
     ignite: ignite, shoot: shoot, beginFlight: beginFlight, beginApproach: beginApproach
   };
 })();

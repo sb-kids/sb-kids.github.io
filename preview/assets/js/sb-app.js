@@ -92,16 +92,24 @@
           '<nav class="nav">' + links + "</nav>" + cta +
           '<button class="burger" aria-label="القائمة" aria-expanded="false"><span></span></button>' +
         "</div>" +
-        '<nav class="mobile-nav" id="mobile-nav">' + links + mcta + "</nav>";
+        '<nav class="mobile-nav" id="mobile-nav">' +
+          '<div class="mnav-head"><button type="button" class="mnav-close" aria-label="اقفل القائمة">✕</button></div>' +
+          links + mcta + "</nav>";
 
       var burger = qs(".burger", host);
       var mnav = qs("#mobile-nav", host);
-      burger.addEventListener("click", function () {
-        var open = mnav.classList.toggle("open");
+      function setMenu(open) {
+        mnav.classList.toggle("open", open);
         burger.setAttribute("aria-expanded", open ? "true" : "false");
-      });
+      }
+      burger.addEventListener("click", function () { setMenu(!mnav.classList.contains("open")); });
+      var mclose = qs(".mnav-close", mnav);
+      if (mclose) mclose.addEventListener("click", function () { setMenu(false); burger.focus(); });
       qsa("a", mnav).forEach(function (a) {
-        a.addEventListener("click", function () { mnav.classList.remove("open"); });
+        a.addEventListener("click", function () { setMenu(false); });
+      });
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && mnav.classList.contains("open")) setMenu(false);
       });
 
       var onScroll = function () { host.classList.toggle("is-stuck", window.scrollY > 24); };
@@ -147,6 +155,7 @@
       '<div class="cover">' +
         '<img src="' + esc(coverOf(ep)) + '" alt="' + esc(ep.title) + '" loading="lazy">' +
         '<span class="num">EP ' + String(ep.number).padStart(2, "0") + "</span>" +
+        (soon ? '<span class="soon-flag">قريبًا</span>' : "") +
       "</div>" +
       '<div class="body">' +
         "<h3>" + esc(ep.title) + "</h3>" +

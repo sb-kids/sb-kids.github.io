@@ -241,7 +241,15 @@
     );
     inner.rotation.x = -Math.PI / 2;
     g.add(ring); g.add(inner);
-    g.userData.ring = ring; g.userData.inner = inner;
+    ring.material.depthTest = false; ring.material.transparent = true;
+    inner.material.depthTest = false;
+    ring.renderOrder = 8; inner.renderOrder = 7;
+    /* a thin beacon so the site is findable at phone size */
+    var beam = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.06, radius * 0.16, radius * 2.6, 12, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0x8ff0e0, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }));
+    beam.position.y = radius * 1.3; beam.renderOrder = 9;
+    g.add(beam);
+    g.userData.ring = ring; g.userData.inner = inner; g.userData.beam = beam;
     return g;
   };
 
@@ -489,6 +497,20 @@
     return g;
   };
 
+  /* soft vertical falloff for the lamp shafts: bright at the lamp, gone at the far end */
+  function beamGrad() {
+    if (beamGrad._t) return beamGrad._t;
+    var c = document.createElement("canvas"); c.width = 4; c.height = 64;
+    var x = c.getContext("2d");
+    var gr = x.createLinearGradient(0, 64, 0, 0);
+    gr.addColorStop(0, "rgba(255,255,255,0)");
+    gr.addColorStop(0.55, "rgba(255,240,210,0.18)");
+    gr.addColorStop(1, "rgba(255,248,232,0.85)");
+    x.fillStyle = gr; x.fillRect(0, 0, 4, 64);
+    var t = new THREE.CanvasTexture(c);
+    beamGrad._t = t; return t;
+  }
+
   /* ---------- launch pad, booster stack, floodlights ---------- */
   SB.pad = function () {
     var g = new THREE.Group();
@@ -497,7 +519,7 @@
     var concrete = new THREE.MeshStandardMaterial({ color: 0x1b2028, roughness: 0.95, metalness: 0.05 });
 
     /* ground: dark, matte, with a real horizon instead of a lit dish */
-    var ground = new THREE.Mesh(new THREE.CircleGeometry(120, 64), new THREE.MeshStandardMaterial({ color: 0x080b11, roughness: 1, metalness: 0 }));
+    var ground = new THREE.Mesh(new THREE.CircleGeometry(330, 96), new THREE.MeshStandardMaterial({ color: 0x070a10, roughness: 1, metalness: 0 }));
     ground.rotation.x = -Math.PI / 2; ground.position.y = -0.02; g.add(ground);
 
     /* night sky backdrop with a gradient and a horizon glow */
@@ -507,26 +529,32 @@
       var sg = c.getContext("2d");
       var grd = sg.createLinearGradient(0, 0, 0, 256);
       grd.addColorStop(0, "#01030a");
-      grd.addColorStop(0.55, "#050b16");
-      grd.addColorStop(0.82, "#0b1a2a");
-      grd.addColorStop(1, "#123049");
+      grd.addColorStop(0.45, "#04080f");
+      grd.addColorStop(0.72, "#081320");
+      grd.addColorStop(0.9, "#0d2135");
+      grd.addColorStop(0.98, "#163a56");
+      grd.addColorStop(1, "#0a1622");
       sg.fillStyle = grd; sg.fillRect(0, 0, 32, 256);
       var tex = new THREE.CanvasTexture(c);
       if (THREE.sRGBEncoding !== undefined) tex.encoding = THREE.sRGBEncoding;
-      var dome = new THREE.Mesh(new THREE.CylinderGeometry(70, 70, 60, 48, 1, true),
+      var dome = new THREE.Mesh(new THREE.CylinderGeometry(330, 330, 210, 64, 1, true),
         new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, depthWrite: false }));
-      dome.position.y = 24; g.add(dome);
+      dome.position.y = 103; g.add(dome);
+      /* thin haze band right at the seam so the ground edge never shows as a line */
+      var haze = new THREE.Mesh(new THREE.CylinderGeometry(329, 329, 12, 64, 1, true),
+        new THREE.MeshBasicMaterial({ color: 0x0c1e30, transparent: true, opacity: 0.55, side: THREE.BackSide, depthWrite: false }));
+      haze.position.y = 5.5; g.add(haze);
     })();
 
     var padBase = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 4.0, 0.45, 48), concrete);
-    padBase.position.y = 0.22; g.add(padBase);
+    padBase.position.y = 0.06; g.add(padBase);
     var deck = new THREE.Mesh(new THREE.CylinderGeometry(2.7, 2.7, 0.12, 48), steel);
-    deck.position.y = 0.5; g.add(deck);
+    deck.position.y = 0.34; g.add(deck);
     /* pad markings */
     for (var m = 0; m < 12; m++) {
       var ang0 = (m / 12) * Math.PI * 2;
       var mark = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.02, 0.12), new THREE.MeshStandardMaterial({ color: 0x8a7a52, roughness: 0.8, emissive: 0x2a2213, emissiveIntensity: 0.4 }));
-      mark.position.set(Math.cos(ang0) * 3.1, 0.47, Math.sin(ang0) * 3.1);
+      mark.position.set(Math.cos(ang0) * 3.1, 0.31, Math.sin(ang0) * 3.1);
       mark.rotation.y = -ang0; g.add(mark);
     }
 
@@ -563,17 +591,61 @@
     band.position.y = 0.55 + 4.3; stack.add(band);
     var cone = new THREE.Mesh(new THREE.ConeGeometry(0.62, 1.1, 40), white);
     cone.position.y = 0.55 + 5.4 + 0.55; stack.add(cone);
+    /* interstage ring, stage seam, conduits, roll pattern, engines: the parts that stop it reading as a tube */
+    var ringMat = new THREE.MeshStandardMaterial({ color: 0x10151c, roughness: 0.45, metalness: 0.6 });
+    var interstage = new THREE.Mesh(new THREE.CylinderGeometry(0.625, 0.625, 0.5, 40), ringMat);
+    interstage.position.y = 0.55 + 5.15; stack.add(interstage);
+    var seam = new THREE.Mesh(new THREE.CylinderGeometry(0.622, 0.622, 0.05, 40), ringMat);
+    seam.position.y = 0.55 + 2.4; stack.add(seam);
+    for (var cn = 0; cn < 2; cn++) {
+      var conduit = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 4.9, 8), new THREE.MeshStandardMaterial({ color: 0xb9c2cc, roughness: 0.7, metalness: 0.2 }));
+      conduit.position.set(Math.cos(cn * Math.PI + 0.9) * 0.625, 0.55 + 2.6, Math.sin(cn * Math.PI + 0.9) * 0.625); stack.add(conduit);
+    }
+    var flag = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.26, 0.01), new THREE.MeshStandardMaterial({ color: 0x1b3f7a, roughness: 0.8 }));
+    flag.position.set(0, 0.55 + 3.6, 0.625); stack.add(flag);
+    var flag2 = flag.clone(); flag2.position.set(0, 0.55 + 3.25, 0.625); flag2.scale.set(0.7, 0.55, 1); flag2.material = new THREE.MeshStandardMaterial({ color: 0xd8dee6, roughness: 0.8 }); stack.add(flag2);
+    /* engine bells */
+    var bellMat = new THREE.MeshStandardMaterial({ color: 0x2b3038, roughness: 0.35, metalness: 0.85 });
+    for (var eb = 0; eb < 5; eb++) {
+      var ba = (eb / 5) * Math.PI * 2;
+      var bell = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.2, 0.42, 16, 1, true), bellMat);
+      bell.position.set(Math.cos(ba) * (eb === 0 ? 0 : 0.36), 0.36, Math.sin(ba) * (eb === 0 ? 0 : 0.36)); stack.add(bell);
+    }
+    for (var s2b = -1; s2b <= 1; s2b += 2) {
+      var bbell = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.24, 0.36, 16, 1, true), bellMat);
+      bbell.position.set(s2b * 0.82, 0.4, 0); stack.add(bbell);
+    }
     for (var s2 = -1; s2 <= 1; s2 += 2) {
-      var booster = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 4.2, 28), white);
-      booster.position.set(s2 * 0.82, 0.55 + 2.1, 0); stack.add(booster);
-      var noseB = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.5, 24), white);
-      noseB.position.set(s2 * 0.82, 0.55 + 4.2 + 0.25, 0); stack.add(noseB);
+      var booster = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 4.3, 28), white);
+      booster.position.set(s2 * 0.86, 0.55 + 2.15, 0); stack.add(booster);
+      var noseB = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.62, 24), white);
+      noseB.position.set(s2 * 0.86, 0.55 + 4.3 + 0.31, 0); stack.add(noseB);
     }
     g.add(stack);
 
     var payload = new THREE.Group();
     payload.position.y = 0.55 + 5.4 + 1.15;
-    g.add(payload);
+    stack.add(payload);
+
+    /* fairing: two halves + an ogive nose, so the stack ends in a rocket nose */
+    var fairing = new THREE.Group();
+    fairing.position.y = 0.55 + 5.4 + 0.28;
+    var fairWhite = new THREE.MeshStandardMaterial({ color: 0xe6ebf1, roughness: 0.42, metalness: 0.08 });
+    var fairBase = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.74, 0.28, 40), ringMat);
+    fairBase.position.y = 0.15; fairing.add(fairBase);
+    var halves = [];
+    for (var hh = 0; hh < 2; hh++) {
+      var half = new THREE.Group();
+      var shell = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 2.7, 24, 1, true, hh * Math.PI, Math.PI), fairWhite);
+      shell.position.y = 1.35; half.add(shell);
+      var nose = new THREE.Mesh(new THREE.SphereGeometry(0.7, 24, 16, hh * Math.PI, Math.PI, 0, Math.PI / 2), fairWhite);
+      nose.position.y = 2.7; nose.scale.y = 1.9; half.add(nose);
+      var stripe = new THREE.Mesh(new THREE.CylinderGeometry(0.71, 0.71, 0.13, 24, 1, true, hh * Math.PI, Math.PI), ringMat);
+      stripe.position.y = 0.62; half.add(stripe);
+      half.position.x = hh === 0 ? 0 : 0;
+      fairing.add(half); halves.push(half);
+    }
+    stack.add(fairing);
 
     /* floodlights with visible beams and a warm pool of light on the deck */
     for (var k = 0; k < 4; k++) {
@@ -587,8 +659,8 @@
       lamp.position.copy(head.position); lamp.lookAt(0, 3.4, 0); lamp.translateZ(0.08); g.add(lamp);
       var pl = new THREE.PointLight(0xffe3b0, 0.65, 14); pl.position.set(px, 2.5, pz); g.add(pl);
       /* a thin, faint shaft so the lamp reads in the dark without fogging the shot */
-      var beam = new THREE.Mesh(new THREE.ConeGeometry(0.55, 6.2, 14, 1, true), new THREE.MeshBasicMaterial({
-        color: 0xffe0a8, transparent: true, opacity: 0.022, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false
+      var beam = new THREE.Mesh(new THREE.ConeGeometry(0.42, 5.4, 20, 1, true), new THREE.MeshBasicMaterial({
+        color: 0xffe0a8, map: beamGrad(), transparent: true, opacity: 0.13, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false
       }));
       beam.position.set(px * 0.7, 3.3, pz * 0.7);
       beam.lookAt(0, 3.2, 0); beam.rotateX(Math.PI / 2);
@@ -606,7 +678,7 @@
     g.add(plume);
     var plumeLight = new THREE.PointLight(0xffb060, 0, 26); plumeLight.position.set(0, -1.2, 0); g.add(plumeLight);
 
-    return { group: g, stack: stack, payload: payload, plume: plume, flame: flame, inner: inner, plumeLight: plumeLight, tower: tower };
+    return { group: g, stack: stack, payload: payload, fairing: fairing, halves: halves, plume: plume, flame: flame, inner: inner, plumeLight: plumeLight, tower: tower };
   };
 
   /* ---------- Earth: real Blue Marble texture + clouds + atmosphere ---------- */
@@ -615,7 +687,8 @@
     var map = tex.map;
     if (THREE.sRGBEncoding !== undefined) map.encoding = THREE.sRGBEncoding;
     var globe = new THREE.Mesh(new THREE.SphereGeometry(radius, 64, 48), new THREE.MeshStandardMaterial({
-      map: map, roughness: 0.86, metalness: 0.0
+      map: map, roughness: 0.86, metalness: 0.0,
+      emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.62
     }));
     globe.rotation.y = -1.9;
     g.add(globe);
@@ -623,13 +696,14 @@
       var ct = tex.clouds;
       if (THREE.sRGBEncoding !== undefined) ct.encoding = THREE.sRGBEncoding;
       var clouds = new THREE.Mesh(new THREE.SphereGeometry(radius * 1.012, 56, 40), new THREE.MeshStandardMaterial({
-        map: ct, transparent: true, opacity: 0.55, roughness: 1, metalness: 0, depthWrite: false
+        map: ct, transparent: true, opacity: 0.6, roughness: 1, metalness: 0, depthWrite: false,
+        emissive: 0xffffff, emissiveMap: ct, emissiveIntensity: 0.35
       }));
       clouds.rotation.y = -1.9; g.add(clouds);
       g.userData.clouds = clouds;
     }
     var atmo = new THREE.Mesh(new THREE.SphereGeometry(radius * 1.045, 48, 32), new THREE.MeshBasicMaterial({
-      color: 0x4a9fe0, transparent: true, opacity: 0.13, side: THREE.BackSide, depthWrite: false
+      color: 0x5ab0f0, transparent: true, opacity: 0.2, side: THREE.BackSide, depthWrite: false
     }));
     g.add(atmo);
     g.userData.globe = globe;
@@ -666,6 +740,41 @@
   };
 
   /* ---------- flight hazards: a small body and a satellite ---------- */
+
+  /* ---------- an enemy: a pilot inside a ship, not a floating target ---------- */
+  SB.enemy = function () {
+    var g = new THREE.Group();
+    var hull = new THREE.MeshStandardMaterial({ color: 0x8c3f4c, roughness: 0.45, metalness: 0.6, emissive: 0x4a1119, emissiveIntensity: 0.7 });
+    var trim = new THREE.MeshStandardMaterial({ color: 0xd8b46a, roughness: 0.3, metalness: 0.9 });
+    var body = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.9, 12), hull);
+    body.rotation.x = -Math.PI / 2; g.add(body);
+    for (var s = -1; s <= 1; s += 2) {
+      var wing = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.05, 0.26), hull);
+      wing.position.set(s * 0.36, 0, 0.08); wing.rotation.z = s * 0.22; g.add(wing);
+      var tip = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.03, 0.22), trim);
+      tip.position.set(s * 0.66, s * -0.08, 0.08); g.add(tip);
+    }
+    /* canopy + the pilot you can see through it */
+    var glassMat = new THREE.MeshStandardMaterial({ color: 0x8fd8ff, roughness: 0.08, metalness: 0.2, transparent: true, opacity: 0.34, envMapIntensity: 1.2 });
+    var canopy = new THREE.Mesh(new THREE.SphereGeometry(0.17, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2), glassMat);
+    canopy.position.set(0, 0.1, 0.1); canopy.scale.set(1, 0.9, 1.3); g.add(canopy);
+    var pilotMat = new THREE.MeshStandardMaterial({ color: 0x7ad6a0, roughness: 0.7, emissive: 0x1d5c3a, emissiveIntensity: 0.5 });
+    var head = new THREE.Mesh(new THREE.SphereGeometry(0.095, 14, 12), pilotMat);
+    head.position.set(0, 0.14, 0.12); g.add(head);
+    var eyeMat = new THREE.MeshBasicMaterial({ color: 0xffe06a });
+    for (var e = -1; e <= 1; e += 2) {
+      var eye = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 6), eyeMat);
+      eye.position.set(e * 0.03, 0.155, 0.19); g.add(eye);
+    }
+    var engine = new THREE.Mesh(new THREE.CircleGeometry(0.07, 12), new THREE.MeshBasicMaterial({ color: 0xff7a4d }));
+    engine.position.set(0, 0, 0.46); g.add(engine);
+    /* the telegraph: a red ring that lights before it fires */
+    var warn = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.38, 24), new THREE.MeshBasicMaterial({ color: 0xff4d4d, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false }));
+    warn.position.set(0, 0, 0.1); g.add(warn);
+    g.userData = { warn: warn, engine: engine, spin: new THREE.Vector3(0, 0.6, 0), pilot: head };
+    return g;
+  };
+
   SB.hazard = function (kind) {
     var g = new THREE.Group();
     if (kind === "rock") {

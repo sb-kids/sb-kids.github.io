@@ -3,10 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex,nofollow">
 <title>Zeno — ورقة الشخصية | SB</title>
-<link rel="icon" href="assets/favicon.svg?v=2ccaa415" type="image/svg+xml">
-<link rel="stylesheet" href="assets/css/sb.css?v=2ccaa415">
+<link rel="icon" href="assets/favicon.svg?v=541a85c8" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/sb.css?v=541a85c8">
 <style>
   body{background:radial-gradient(1200px 700px at 50% -10%,#12233f,#070d18 60%);color:#eaf6ff;margin:0;padding:34px 22px 90px;font-family:inherit}
   h1{font-size:30px;margin:0 0 6px}
@@ -14,9 +13,16 @@
   p.sub{margin:0;color:#9fb6cc;font-size:15px}
   .row{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-end}
   #row-pose,#row-face,#row-outfit{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px;justify-items:center}
-  .cell{margin:0;padding:14px 10px 10px;border:1px solid rgba(92,230,214,.22);border-radius:18px;
-        background:rgba(12,24,44,.55);display:flex;flex-direction:column;align-items:center;gap:10px}
-  .cell .hold{display:flex;align-items:flex-end;justify-content:center}
+  .cell{margin:0;padding:14px 10px 10px;border:1px solid rgba(92,230,214,.24);border-radius:18px;
+        background:linear-gradient(180deg,rgba(30,50,86,.82),rgba(13,24,45,.92));
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.06);
+        display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0;overflow:hidden}
+  /* the stage is a little taller than the figure and carries a soft light, so a
+     swinging leg stays inside the card and the navy trousers read against it */
+  .cell .hold{display:flex;align-items:flex-end;justify-content:center;width:100%;
+        height:calc(var(--h) + 26px);padding-bottom:6px;border-radius:12px;
+        background:radial-gradient(62% 58% at 50% 64%,rgba(126,196,255,.20),transparent 72%)}
+  .cell .sb-figure{max-width:100%}
   .cell figcaption{font-size:13px;color:#a9c3d8;font-weight:700}
   .cell .sb-figure{width:calc(var(--h)*0.806);height:var(--h);filter:none;cursor:default;pointer-events:none;border-radius:0}
   .cell .sb-figure:hover{transform:none}
@@ -24,8 +30,8 @@
   .hint{margin-top:10px;color:#7f97ad;font-size:13.5px}
 </style>
 <!-- sb-build:start -->
-<meta name="sb-build" content="2ccaa415">
-<script>window.SB_BUILD="2ccaa415";
+<meta name="sb-build" content="541a85c8">
+<script>window.SB_BUILD="541a85c8";
 (function(){try{
   if(sessionStorage.getItem("sb.build.tried")===window.SB_BUILD)return;
   fetch("build.json",{cache:"no-store"}).then(function(r){return r.json()}).then(function(b){
@@ -39,7 +45,6 @@
 <!-- sb-build:end -->
 </head>
 <body data-page="sheet">
-<script>try{localStorage.setItem('sb.tips.muted','1')}catch(e){}</script>
 <main>
   <h1>Zeno — ورقة الشخصية</h1>
   <p class="sub">نسخة vector من ريفرنس بازل، مرسومة على نفس الريج اللي بيحرّك المساعد في الموقع.</p>
@@ -57,8 +62,8 @@
   <h2>اللبس حسب الحلقة</h2>
   <div class="row" id="row-outfit"></div>
 </main>
-<script src="data/episodes.js?v=2ccaa415"></script>
-<script src="assets/js/sb-life.js?v=2ccaa415"></script>
+<script src="data/episodes.js?v=541a85c8"></script>
+<script src="assets/js/sb-life.js?v=541a85c8"></script>
 <script>
 (function(){
   var L = window.SB_LIFE;

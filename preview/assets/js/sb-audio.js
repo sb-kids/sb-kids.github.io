@@ -91,7 +91,8 @@
   };
   /* engine: filtered noise + low saw, gain follows thrust */
   A.engine = function (on) {
-    if (!A.ctx) return;
+    if (!A.ctx || !A.master) return;
+    if (!on && !A.roar) return;
     if (on && !A.roar) {
       var t = now();
       var len = A.ctx.sampleRate * 2, buf = A.ctx.createBuffer(1, len, A.ctx.sampleRate), d = buf.getChannelData(0);
