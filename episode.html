@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>الحلقة — SB</title>
+<meta name="description" content="صفحة الحلقة: الفيلم كامل، أهم المحطات، الأرقام الأساسية، والمصادر.">
+<meta name="theme-color" content="#070b18">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/sb.css">
+</head>
+<body data-page="episode">
+<div id="site-header"></div>
+
+<main>
+  <section class="ep-hero">
+    <div class="bg"><img id="ep-bg" src="" alt=""></div>
+    <div class="wrap">
+      <nav class="crumbs" aria-label="مسار الصفحة">
+        <a href="index.html">الرئيسية</a>
+        <span class="sep">›</span>
+        <a href="episodes.html">الحلقات</a>
+        <span class="sep">›</span>
+        <span class="here" data-ep-crumb>الحلقة</span>
+      </nav>
+
+      <p class="eyebrow" data-ep-eyebrow>الحلقة</p>
+      <h1 class="ep-title" data-ep-title>—</h1>
+      <p class="ep-sub" data-ep-sub id="ep-sub"></p>
+
+      <div class="meta-row">
+        <span class="chip gold" data-ep-number>EP 01</span>
+        <span class="chip" data-ep-cat>—</span>
+        <span class="chip" data-ep-dur>—</span>
+        <span class="chip soon" data-ep-date>—</span>
+      </div>
+
+      <div class="player-shell" id="player">
+        <video id="ep-video" controls playsinline preload="metadata">
+        </video>
+        <div class="player-overlay" id="player-overlay">
+          <img id="poster-img" src="" alt="">
+          <span class="play-btn" role="button" aria-label="تشغيل الفيلم"></span>
+        </div>
+      </div>
+
+      <div class="hero-actions" style="margin-top:22px">
+        <a class="btn btn-primary" id="ep-experience" href="episodes.html">
+          <span class="cta-en">Explore the Experience</span><span class="cta-sep">·</span><span>عِش التجربة</span> <span class="arw">◈</span>
+        </a>
+        <a class="btn btn-ghost" href="episodes.html">↩ كل الحلقات</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top:clamp(28px,4vw,50px)" id="timeline-section">
+    <div class="wrap">
+      <div class="ep-body">
+        <div>
+          <p class="eyebrow">محطات الحلقة</p>
+          <h2 style="margin-bottom:24px" id="timeline-title">أهم المحطات</h2>
+          <ol class="timeline" id="ep-timeline"></ol>
+        </div>
+
+        <aside>
+          <div class="side-card">
+            <h3>الأرقام الأساسية</h3>
+            <p>كل رقم هنا من مصادر الحلقة نفسها.</p>
+            <div class="facts" id="ep-facts"></div>
+            <div class="sources">
+              <h4>المصادر</h4>
+              <ul id="ep-sources"></ul>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top:0" id="watchfor-section">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <div>
+          <p class="eyebrow">قبل ما تتفرج</p>
+          <h2>ماذا تشاهد في الحلقة</h2>
+        </div>
+      </div>
+      <ul id="ep-watchfor"></ul>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top:0">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <div>
+          <p class="eyebrow">بعد الحلقة</p>
+          <h2>حلقات تانية</h2>
+        </div>
+        <a class="btn btn-ghost" href="episodes.html">المكتبة <span class="arw">↗</span></a>
+      </div>
+      <div class="grid-episodes" id="ep-related"></div>
+    </div>
+  </section>
+</main>
+
+<div id="site-footer"></div>
+<script src="data/episodes.js"></script>
+<script src="assets/js/sb-app.js"></script>
+<script src="assets/js/sb-life.js"></script>
+</body>
+</html>

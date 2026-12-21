@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>تجربة بينو 3D — SB</title>
+<meta name="description" content="تجربة تفاعلية ثلاثية الأبعاد لمهمة OSIRIS-REx على كويكب بينو: استكشاف الكويكب، المركبة، ذراع TAGSAM، جمع العينة، عودة الكبسولة، ومكونات العينة.">
+<meta name="theme-color" content="#02030a">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/sb.css">
+</head>
+<body data-page="experience" style="background:#02030a">
+<div id="site-header"></div>
+
+<main class="lab">
+  <canvas id="scene"></canvas>
+
+  <div class="loader" id="loader"><div class="ring"></div></div>
+
+  <div class="lab-ui">
+    <div>
+      <div class="stage-bar" id="stage-bar"></div>
+      <p class="hint" id="lab-hint" style="margin-top:12px">اسحب بإصبعك أو بالماوس عشان تلف الكوكب</p>
+    </div>
+
+    <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap">
+      <div class="lab-panel" id="lab-panel">
+        <p class="eyebrow" style="margin-bottom:8px" id="lab-eyebrow">المرحلة 1 من 6</p>
+        <h3 id="lab-title">استكشاف الكويكب</h3>
+        <p id="lab-body"></p>
+        <div class="kv" id="lab-kv"></div>
+        <div class="sample-chips" id="lab-chips" style="display:none"></div>
+        <div class="lab-actions" id="lab-actions"></div>
+      </div>
+      <a class="back-btn" href="episode.html?ep=bennu" style="backdrop-filter:blur(10px)">↩ رجوع للحلقة</a>
+    </div>
+  </div>
+</main>
+
+<script src="assets/vendor/three.min.js"></script>
+<script src="assets/vendor/OrbitControls.js"></script>
+<script src="assets/js/sb-experience.js"></script>
+<script src="assets/js/sb-life.js"></script>
+</body>
+</html>

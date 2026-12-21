@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>مكتبة الحلقات — SB</title>
+<meta name="description" content="كل حلقات SB: رقم الحلقة، العنوان، الغلاف، ووصف قصير.">
+<meta name="theme-color" content="#02030a">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/sb.css">
+</head>
+<body data-page="episodes">
+<div id="site-header"></div>
+
+<main>
+  <section class="section" style="padding-top:120px">
+    <div class="wrap">
+      <nav class="crumbs" aria-label="مسار الصفحة">
+        <a href="index.html">الرئيسية</a><span class="sep">›</span><span class="here">الحلقات</span>
+      </nav>
+      <div class="section-head reveal">
+        <div>
+          <p class="eyebrow">المكتبة</p>
+          <h1 style="font-size:clamp(30px,4.6vw,48px)">كل الحلقات</h1>
+          <p class="lead">كل حلقة لها صفحتها، فيلمها، وتجربتها التفاعلية. الحلقات القادمة بتظهر هنا أول ما تخلص.</p>
+        </div>
+      </div>
+      <div class="filters" id="filters"></div>
+      <div class="grid-episodes" id="all-episodes"></div>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top:0">
+    <div class="wrap">
+      <div class="teaser reveal">
+        <div class="copy">
+          <p class="eyebrow">إضافة حلقة جديدة</p>
+          <h3 style="font-size:clamp(19px,2.4vw,24px)">الحلقة الجديدة بتتضاف من ملف واحد</h3>
+          <p class="lead" style="margin-top:10px">
+            كل حلقات الموقع بتقرأ من <code style="font-family:var(--font-en);color:var(--cyan)">data/episodes.js</code>.
+            بتضيف كائن جديد فيه الرقم والعنوان والغلاف والوصف ورابط الفيديو — والحلقة تظهر في الرئيسية والمكتبة وصفحتها الخاصة،
+            من غير أي إعادة بناء للموقع.
+          </p>
+          <div class="hero-actions" style="margin-top:20px">
+            <a class="btn btn-ghost" href="index.html">رجوع للرئيسية</a>
+            <a class="btn btn-gold" href="experience.html?ep=bennu">عِش التجربة</a>
+          </div>
+        </div>
+        <div class="visual">
+          <div class="type-cover">
+            <span class="tc-num">+</span>
+            <span class="tc-cat">حلقة جديدة</span>
+            <span class="tc-title">أي موضوع… نفس الشكل</span>
+            <span class="tc-rule"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="site-footer"></div>
+<script src="data/episodes.js"></script>
+<script src="assets/js/sb-app.js"></script>
+<script src="assets/js/sb-life.js"></script>
+</body>
+</html>

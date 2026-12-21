@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zeno — ورقة الشخصية | SB</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/sb.css">
+<style>
+  body{background:radial-gradient(1200px 700px at 50% -10%,#12233f,#070d18 60%);color:#eaf6ff;margin:0;padding:34px 22px 90px;font-family:inherit}
+  h1{font-size:30px;margin:0 0 6px}
+  h2{font-size:20px;margin:38px 0 14px;color:#9fe9ff}
+  p.sub{margin:0;color:#9fb6cc;font-size:15px}
+  .row{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-end}
+  #row-pose,#row-face,#row-outfit{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px;justify-items:center}
+  .cell{margin:0;padding:14px 10px 10px;border:1px solid rgba(92,230,214,.22);border-radius:18px;
+        background:rgba(12,24,44,.55);display:flex;flex-direction:column;align-items:center;gap:10px}
+  .cell .hold{display:flex;align-items:flex-end;justify-content:center}
+  .cell figcaption{font-size:13px;color:#a9c3d8;font-weight:700}
+  .cell .sb-figure{width:calc(var(--h)*0.806);height:var(--h);filter:none;cursor:default;pointer-events:none;border-radius:0}
+  .cell .sb-figure:hover{transform:none}
+  .sb-mascot{display:none}
+  .hint{margin-top:10px;color:#7f97ad;font-size:13.5px}
+</style>
+</head>
+<body data-page="sheet">
+<script>try{localStorage.setItem('sb.tips.muted','1')}catch(e){}</script>
+<main>
+  <h1>Zeno — ورقة الشخصية</h1>
+  <p class="sub">نسخة vector من ريفرنس بازل، مرسومة على نفس الريج اللي بيحرّك المساعد في الموقع.</p>
+
+  <h2>المقاسات والاتجاه</h2>
+  <div class="row" id="row-size"></div>
+  <p class="hint">الموقع بيستخدم 110px على الديسكتوب و80px على الموبايل. مفيش بروفايل جانبي: الموقع بيوري الشخصية من قدام بس.</p>
+
+  <h2>الوضعيات</h2>
+  <div class="row" id="row-pose"></div>
+
+  <h2>التعبيرات</h2>
+  <div class="row" id="row-face"></div>
+
+  <h2>اللبس حسب الحلقة</h2>
+  <div class="row" id="row-outfit"></div>
+</main>
+<script src="data/episodes.js"></script>
+<script src="assets/js/sb-life.js"></script>
+<script>
+(function(){
+  var L = window.SB_LIFE;
+  function cell(host, label, h, cls, outfit, view){
+    var fig = document.createElement("figure");
+    fig.className = "cell";
+    if (view) fig.classList.add(view);
+    var hold = document.createElement("div");
+    hold.className = "hold";
+    var b = L.cloneFigure();
+    if (cls) b.className += " " + cls;
+    b.setAttribute("aria-hidden", "true");
+    hold.appendChild(b);
+    fig.style.setProperty("--h", h + "px");
+    fig.appendChild(hold);
+    var cap = document.createElement("figcaption");
+    cap.textContent = label;
+    fig.appendChild(cap);
+    host.appendChild(fig);
+    if (outfit) L.dressIn(b, outfit);
+    return fig;
+  }
+  var size = document.getElementById("row-size");
+  cell(size, "400px", 400, "ex-happy");
+  cell(size, "110px (ديسكتوب)", 110, "ex-happy");
+  cell(size, "80px (موبايل)", 80, "ex-happy");
+  cell(size, "من ورا", 150, null, null, "view-back");
+
+  var poses = [["وقوف",""],["مشي","ps-walk"],["تلويح","ps-greet"],["بيشاور","ps-point"],["بيشرح","ps-explain"],
+               ["بيفكر","ps-think"],["بيحتفل","ps-celebrate"],["بينط","ps-jump"],["بيجري","ps-run"]];
+  poses.forEach(function(p){ cell(document.getElementById("row-pose"), p[0], 175, p[1]); });
+
+  var faces = [["مبسوط","ex-happy"],["متحمس","ex-excited"],["مندهش","ex-surprised"],["فضولي","ex-curious"],
+               ["بيفكر","ex-thinking"],["نعسان","ex-sleepy"],["فخور","ex-proud"]];
+  faces.forEach(function(f){ cell(document.getElementById("row-face"), f[0], 175, f[1]); });
+
+  var outfits = [["عادي",null],["رائد فضاء","astronaut"],["عالم","scientist"],["دكتور","doctor"],
+                 ["مستكشف","explorer"],["مهندس","engineer"]];
+  outfits.forEach(function(o){ cell(document.getElementById("row-outfit"), o[0], 185, "ex-happy", o[1]); });
+})();
+</script>
+</body>
+</html>
