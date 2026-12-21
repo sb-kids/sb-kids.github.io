@@ -1774,7 +1774,7 @@
       ? (isEN() ? "Move until the site sits in the middle" : "حرّك لحد ما الموقع يبقى في النص")
       : (isEN() ? "Lower the arm first, then grab" : "نزّل الذراع الأول وبعدين اسحب");
     toast(why, 1600);
-    say(why, 2000);
+    say(isEN() ? "Not lined up yet. Move to the middle and lower the arm." : "لسه مش مظبوط. قرّب من النص، ونزّل الدراع.", 2400, "arm_miss");
   }
   function throwSample() {
     if (S.stage !== "approach") return;

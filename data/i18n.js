@@ -244,6 +244,7 @@ window.SB_I18N = {
       boardTitle: "Leaderboard", boardEyebrow: "The challenge", yourName: "Your name", boardUnit: "Reaction time (ms)",
       rChapter: "Chapter score", continue: "Continue", rReaction: "Reaction time",
       msg: {
+        "لسه مش مظبوط. قرّب من النص، ونزّل الدراع.": "Not lined up yet. Move to the middle and lower the arm.",
         "جريت قبل النور — خلصت المحاولات": "Jump start - out of attempts",
         "مفيش رد خالص — خلصت المحاولات": "No reaction - out of attempts",
         "اتأخرت شوية… المحركات حرقت وقود زيادة.": "A bit slow… the engines burned extra fuel.",
