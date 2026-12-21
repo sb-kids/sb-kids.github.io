@@ -255,7 +255,7 @@ window.SB_DATA = {
       categoryLabel: "الطب والأحياء",
       title: "الحلقة القادمة",
       short: "قيد الإنتاج. نفس الفكرة: فيلم قصير، وبعده تجربة تفاعلية تفتحها بنفسك.",
-      cover: "assets/covers/soon-02.svg?v=75f831bd",
+      cover: "assets/covers/soon-02.svg?v=7f36b062",
       duration: "—",
       published: "قريبًا"
     },
@@ -267,7 +267,7 @@ window.SB_DATA = {
       categoryLabel: "التكنولوجيا والذكاء الاصطناعي",
       title: "الحلقة القادمة",
       short: "قيد الإنتاج. نفس الفكرة: فيلم قصير، وبعده تجربة تفاعلية تفتحها بنفسك.",
-      cover: "assets/covers/soon-03.svg?v=75f831bd",
+      cover: "assets/covers/soon-03.svg?v=7f36b062",
       duration: "—",
       published: "قريبًا"
     },
@@ -279,7 +279,7 @@ window.SB_DATA = {
       categoryLabel: "التاريخ والحضارات",
       title: "الحلقة القادمة",
       short: "قيد الإنتاج. نفس الفكرة: فيلم قصير، وبعده تجربة تفاعلية تفتحها بنفسك.",
-      cover: "assets/covers/soon-04.svg?v=75f831bd",
+      cover: "assets/covers/soon-04.svg?v=7f36b062",
       duration: "—",
       published: "قريبًا"
     }

@@ -196,6 +196,9 @@ html[lang="en"] #g-start { background-image: url("../covers/bennu-game-card-en.p
 #g-align { position: fixed; left: 50%; transform: translateX(-50%); bottom: 152px; margin: 0; z-index: 24; display: none; padding: 6px 14px; border-radius: 12px; font-size: 12px; color: #cfe9f7; background: rgba(8,22,32,.82); border: 1px solid rgba(120,200,220,.2); }
 body[data-stage="approach"] #g-align { display: block; }
 #g-align.on { color: #04222a; background: linear-gradient(180deg,#7ff0d8,#3fd0bd); border-color: transparent; font-weight: 700; }
+/* one guidance voice at a time: while Zeno's strip is up, the align hint stays out of the way */
+#g-align { transition: opacity .18s; }
+body.zeno-talking #g-align { opacity: 0; visibility: hidden; }
 /* the launch window has to be unmistakable on a phone */
 #g-ring .g-ring-zone { stroke: #7dffb0; stroke-width: 12; stroke-dasharray: 69 289; stroke-dashoffset: 116; opacity: .85; }
 #g-ring #g-ring-arc { stroke-width: 5; }
