@@ -34,6 +34,17 @@
   .msg.ok { color:#7ff0e2; }
   .msg.err { color:#ff8fa3; }
   .hide { display:none !important; }
+  .ov { border:1px solid var(--line); border-radius:12px; padding:12px; margin:0 0 10px; display:flex; gap:10px; align-items:flex-start; justify-content:space-between; }
+  .ov .t { font-weight:800; font-size:15px; line-height:1.5; }
+  .ov .m { color:var(--dim); font-size:12px; margin-top:4px; }
+  .ov a { color:#7ff0e2; font-size:12px; text-decoration:none; border-bottom:1px dotted #2c6a63; }
+  .sect { font-size:13px; color:var(--dim); font-weight:800; margin:18px 0 8px; letter-spacing:.3px; }
+  .pill.live { background:#12403a; color:#7ff0e2; }
+  .pill.wip { background:var(--warn); color:#20160a; }
+  .pill.draft { background:#1c2740; color:#9fb6d2; }
+  .pill.doing { background:#123a5a; color:#8fd4ff; }
+  .pill.done { background:#12403a; color:#7ff0e2; }
+  .pill.wait { background:#3a2a12; color:#ffd79a; }
   #toast { position:fixed; left:12px; right:12px; bottom:14px; z-index:9999; padding:14px 16px; border-radius:14px;
            font-weight:800; font-size:15px; text-align:center; box-shadow:0 10px 30px rgba(0,0,0,.5);
            background:#12203a; color:var(--ink); border:1px solid var(--line); }
@@ -41,8 +52,8 @@
   #toast.err { background:#3a1620; color:#ffd9df; border-color:#6b2436; }
 </style>
 <!-- sb-build:start -->
-<meta name="sb-build" content="96f6e22f">
-<script>window.SB_BUILD="96f6e22f";
+<meta name="sb-build" content="50f98b60">
+<script>window.SB_BUILD="50f98b60";
 (function(){try{
   if(sessionStorage.getItem("sb.build.tried")===window.SB_BUILD)return;
   fetch("build.json",{cache:"no-store"}).then(function(r){return r.json()}).then(function(b){
@@ -73,12 +84,14 @@
 
   <div id="app" class="hide">
     <div class="tabs">
-      <button data-tab="episodes" class="on">الحلقات</button>
+      <button data-tab="overview" class="on">نظرة عامة</button>
+      <button data-tab="episodes">الحلقات</button>
       <button data-tab="pages">الصفحات</button>
       <button data-tab="site">نصوص الموقع</button>
     </div>
 
-    <div id="tab-episodes"></div>
+    <div id="tab-overview"></div>
+    <div id="tab-episodes" class="hide"></div>
     <div id="tab-pages" class="hide"></div>
     <div id="tab-site" class="hide"></div>
 
@@ -182,7 +195,17 @@
           '<option value="published"' + (s.status === "published" ? " selected" : "") + '>منشورة</option>' +
           '<option value="hidden"' + (s.status === "hidden" ? " selected" : "") + '>مخفية من المكتبة</option>' +
         '</select>' +
-        '<div class="row" style="margin-top:12px"><button data-save="' + d.id + '">حفظ الحلقة</button></div>';
+        '<label>الغلاف</label>' +
+        '<div class="row" style="align-items:center;gap:10px">' +
+          '<img data-coverimg="' + d.id + '" src="' + escapeAttr(coverUrl(s.cover)) + '" alt="" style="width:96px;height:54px;object-fit:cover;border-radius:8px;border:1px solid var(--line);background:#071019">' +
+          '<label style="margin:0;cursor:pointer"><input type="file" accept="image/*" data-cover="' + d.id + '" style="display:none">' +
+          '<span style="display:inline-block;background:#12203a;border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-weight:800;font-size:13px">اختار صورة</span></label>' +
+          '<span class="meta" data-coverpath="' + d.id + '">' + escapeHtml(s.cover || "مفيش غلاف") + '</span>' +
+        '</div>' +
+        '<div class="row" style="margin-top:12px">' +
+          '<button data-save="' + d.id + '">حفظ الحلقة</button>' +
+          (s.status === "published" ? '' : '<button data-publish="' + d.id + '" style="background:#12403a;color:#7ff0e2;border:1px solid #1d6b60">انشر الحلقة</button>') +
+        '</div>';
       host.appendChild(el);
     });
   }
@@ -223,10 +246,132 @@
       '</div>';
   }
 
+  function coverUrl(c) {
+    if (!c) return "";
+    return c.indexOf("assets/") === 0 ? "/" + c : c;
+  }
+
+  function shrink(file, maxW, cb) {
+    var img = new Image();
+    var fr = new FileReader();
+    fr.onload = function () {
+      img.onload = function () {
+        var scale = Math.min(1, maxW / img.width);
+        var cv = document.createElement("canvas");
+        cv.width = Math.round(img.width * scale);
+        cv.height = Math.round(img.height * scale);
+        cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+        cb(cv.toDataURL("image/jpeg", 0.85).split(",")[1]);
+      };
+      img.onerror = function () { cb(null); };
+      img.src = fr.result;
+    };
+    fr.onerror = function () { cb(null); };
+    fr.readAsDataURL(file);
+  }
+
+  function uploadCover(id, file) {
+    msg($("#status"), "بنرفع الغلاف…");
+    shrink(file, 1600, function (b64) {
+      if (!b64) { msg($("#status"), "الصورة مش مقروءة، جرّب صورة تانية.", "err"); return; }
+      var path = "assets/covers/" + id + "-" + Date.now() + ".jpg";
+      api("/upload", { method: "POST", body: { path: path, data: b64 } }).then(function (r) {
+        if (r.status === 200 && r.body.ok) {
+          save("cover " + id, function (n) {
+            n.episodes[id] = n.episodes[id] || {};
+            n.episodes[id].cover = r.body.path;
+          });
+        } else {
+          msg($("#status"), "الغلاف مارفعش (" + r.status + "). مفيش حاجة اتغيرت.", "err");
+        }
+      }).catch(function () { msg($("#status"), "الغلاف مارفعش: مفيش نت. مفيش حاجة اتغيرت.", "err"); });
+    });
+  }
+
   function escapeHtml(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
   function escapeAttr(s) { return escapeHtml(s).replace(/"/g, "&quot;"); }
 
-  function render() { renderEpisodes(); renderPages(); renderSite(); }
+  var work = null;
+
+  function epStatePill(id, epStatus) {
+    var pages = (content.pages || {});
+    var pageWip = Object.keys(pages).some(function (k) { return k.indexOf("episode") === 0 && (pages[k] || {}).status === "wip"; });
+    if (epStatus === "hidden") return ['draft', 'مسودة — مش منشورة'];
+    if (epStatus === "draft") return ['wip', 'تحت الإنشاء'];
+    if (pageWip) return ['wip', 'تحت الإنشاء'];
+    return ['live', 'لايف'];
+  }
+
+  function renderOverview() {
+    var host = $("#tab-overview");
+    host.innerHTML = "";
+    var eps = (window.SB_DATA && SB_DATA.episodes) || [];
+
+    var h1 = document.createElement("div");
+    h1.className = "sect";
+    h1.textContent = "الحلقات";
+    host.appendChild(h1);
+
+    eps.forEach(function (d) {
+      var s = epState(d.id);
+      var pill = epStatePill(d.id, s.status);
+      var el = document.createElement("div");
+      el.className = "ov";
+      el.innerHTML =
+        '<div><div class="t">' + escapeHtml(d.title) + '</div>' +
+        '<div class="m">' + d.id + ' · <a href="/episode.html?ep=' + encodeURIComponent(d.id) + '" target="_blank" rel="noopener">افتح الحلقة ↗</a></div></div>' +
+        '<span class="pill ' + pill[0] + '">' + pill[1] + '</span>';
+      host.appendChild(el);
+    });
+
+    var h2 = document.createElement("div");
+    h2.className = "sect";
+    h2.textContent = "شغّال عليه دلوقتي";
+    host.appendChild(h2);
+
+    if (!work) {
+      var load = document.createElement("div");
+      load.className = "card";
+      load.textContent = "بنحمّل…";
+      load.id = "workLoading";
+      host.appendChild(load);
+      fetch("/p-w4dn2nk4xv/work.json?cb=" + Date.now(), { cache: "no-store" })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (j) {
+          work = (j && Array.isArray(j.items)) ? j : { items: [] };
+          renderOverview();
+        })
+        .catch(function () { work = { items: [] }; renderOverview(); });
+      return;
+    }
+
+    if (!work.items.length) {
+      var none = document.createElement("div");
+      none.className = "card";
+      none.textContent = "مفيش شغل متسجل دلوقتي.";
+      host.appendChild(none);
+    }
+    work.items.forEach(function (it) {
+      var kind = it.state === "done" ? "done" : it.state === "waiting" ? "wait" : "doing";
+      var label = it.state === "done" ? "خلص" : it.state === "waiting" ? "مستني" : "بيتعمل";
+      var el = document.createElement("div");
+      el.className = "ov";
+      el.innerHTML =
+        '<div><div class="t">' + escapeHtml(it.title || "") + '</div>' +
+        '<div class="m">' + escapeHtml(it.note || "") + (it.when ? ' · ' + escapeHtml(it.when) : '') + '</div></div>' +
+        '<span class="pill ' + kind + '">' + label + '</span>';
+      host.appendChild(el);
+    });
+    if (work.updated) {
+      var u = document.createElement("div");
+      u.className = "m";
+      u.style.marginTop = "10px";
+      u.textContent = "آخر تحديث: " + work.updated;
+      host.appendChild(u);
+    }
+  }
+
+  function render() { renderOverview(); renderEpisodes(); renderPages(); renderSite(); }
 
   /* ---------- saving ---------- */
   function busy(on) {
@@ -305,6 +450,13 @@
       else msg($("#status"), "معرفتش أرجّع (" + r.status + ")", "err");
     });
   });
+  document.addEventListener("change", function (e) {
+    var t = e.target;
+    if (t && t.dataset && t.dataset.cover && t.files && t.files[0]) {
+      uploadCover(t.dataset.cover, t.files[0]);
+    }
+  });
+
   document.addEventListener("click", function (e) {
     var t = e.target;
     if (t.dataset && t.dataset.save) {
@@ -313,6 +465,13 @@
       var get = function (f) { var el = box.querySelector('[data-f="' + f + '"]'); return el ? el.value : ""; };
       save("episode " + id, function (n) {
         n.episodes[id] = { title: get("title"), short: get("short"), video: get("video"), status: get("status") };
+      });
+    }
+    if (t.dataset && t.dataset.publish) {
+      var pid = t.dataset.publish;
+      save("publish " + pid, function (n) {
+        n.episodes[pid] = n.episodes[pid] || {};
+        n.episodes[pid].status = "published";
       });
     }
     if (t.dataset && t.dataset.page) {
@@ -329,7 +488,7 @@
       });
     }
     if (t.dataset && t.dataset.tab) {
-      ["episodes", "pages", "site"].forEach(function (k) {
+      ["overview", "episodes", "pages", "site"].forEach(function (k) {
         $("#tab-" + k).classList.toggle("hide", k !== t.dataset.tab);
       });
       document.querySelectorAll(".tabs button").forEach(function (b) { b.classList.toggle("on", b === t); });

@@ -176,6 +176,25 @@ export default {
       return json({ ok: true, commit: r.body.commit && r.body.commit.sha, sha: r.body.content && r.body.content.sha });
     }
 
+    if (url.pathname === "/upload" && request.method === "POST") {
+      let body;
+      try { body = await request.json(); } catch (e) { return json({ error: "bad json" }, 400); }
+      const path = String(body.path || "");
+      if (!/^assets\/covers\/[A-Za-z0-9._-]+\.(jpg|jpeg|png|webp)$/.test(path)) return json({ error: "bad path" }, 422);
+      const data = String(body.data || "");
+      if (!data || data.length > 7000000) return json({ error: "too big" }, 413);
+      const cur = await gh(env, `/repos/${REPO}/contents/${path}?ref=${BRANCH}`);
+      const payload = { message: "owner panel: cover " + path.split("/").pop(), content: data, branch: BRANCH };
+      if (cur.ok && cur.body && cur.body.sha) payload.sha = cur.body.sha;
+      const up = await gh(env, `/repos/${REPO}/contents/${path}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      if (!up.ok) return json({ error: "github " + up.status }, 502);
+      return json({ ok: true, path: path });
+    }
+
     if (url.pathname === "/revert" && request.method === "POST") {
       const list = await gh(env, `/repos/${REPO}/commits?path=${encodeURIComponent(PATH)}&per_page=5`);
       if (!list.ok) return json({ error: "github " + list.status }, 502);
