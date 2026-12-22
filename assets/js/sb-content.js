@@ -29,7 +29,7 @@
 
   try {
     var x = new XMLHttpRequest();
-    x.open("GET", "data/content.json?cb=" + encodeURIComponent(window.SB_BUILD || String(Date.now())), false);
+    x.open("GET", "data/content.json?cb=" + Date.now(), false);
     x.send(null);
     if (x.status < 200 || x.status >= 300) {
       out.error = "http " + x.status;
