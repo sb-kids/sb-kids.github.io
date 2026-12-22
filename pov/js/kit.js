@@ -400,9 +400,11 @@ export function makeMonument(o = {}) {
     x.translate(w / 2, h * 0.33);
     x.fillStyle = '#eef8ff';
     x.shadowColor = 'rgba(130,205,255,0.95)'; x.shadowBlur = 46;
-    x.font = '800 205px Grotesk, system-ui, sans-serif';
+    x.font = '800 195px Grotesk, system-ui, sans-serif';
     x.textAlign = 'center'; x.textBaseline = 'middle';
-    x.fillText('SB', 0, 0);
+    x.letterSpacing = '22px';
+    x.fillText('SB', 11, 0);
+    x.letterSpacing = '0px';
     x.restore();
     // divider
     x.strokeStyle = 'rgba(240,198,122,0.6)'; x.lineWidth = 3;
@@ -418,12 +420,12 @@ export function makeMonument(o = {}) {
     x.restore();
   });
   const faceMat = new THREE.MeshBasicMaterial({ map: faceTex.texture, toneMapped: false });
-  const face = new THREE.Mesh(new THREE.PlaneGeometry(W * 0.9, H * 0.9), faceMat);
   const halfD = D / 2 + 0.1; // bevel adds thickness on both sides of the extrude
-  face.position.z = halfD + 0.02;
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(W * 0.9, H * 0.9), faceMat);
+  face.position.z = halfD + 0.06;
   g.add(face);
   const face2 = face.clone();
-  face2.position.z = -halfD - 0.02;
+  face2.position.z = -halfD - 0.06;
   face2.rotation.y = Math.PI;
   g.add(face2);
 
@@ -481,9 +483,6 @@ export function makeMonument(o = {}) {
   const under = new THREE.PointLight(0x9fd8ff, 9, 7, 2);
   under.position.set(0, -H / 2 - 0.18, 0);
   g.add(under);
-  const underGlow = glowSprite(0x8ecbff, W * 1.5, 0.34);
-  underGlow.position.y = -H / 2 - 0.12;
-  g.add(underGlow);
 
   // ---- side lights that rake the form so the face turns away from the camera
   const keyLight = new THREE.PointLight(0xffd9a0, 20, 16, 2);
@@ -499,22 +498,27 @@ export function makeMonument(o = {}) {
   const haloRing = new THREE.Mesh(new THREE.TorusGeometry(W * 1.15, 0.05, 10, 96), ringMat);
   haloRing.rotation.x = Math.PI / 2;
   haloRing.rotation.z = 0.06;
-  haloRing.position.y = 0.1;
+  haloRing.position.y = -H / 2 - 0.42;
   g.add(haloRing);
   const vertRing = new THREE.Mesh(new THREE.TorusGeometry(W * 0.86, 0.035, 10, 96), ringMat2);
   vertRing.rotation.x = 0.42;
   vertRing.rotation.z = 0.12;
+  vertRing.position.y = -H / 2 - 0.42;
   g.add(vertRing);
   const nodes = new THREE.Group();
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2;
     const n = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 6), M.emissive(0xbfe6ff, 2.6));
-    n.position.set(Math.cos(a) * W * 1.15, 0.1, Math.sin(a) * W * 1.15);
+    n.position.set(Math.cos(a) * W * 1.15, -H / 2 - 0.42, Math.sin(a) * W * 1.15);
     nodes.add(n);
   }
   g.add(nodes);
 
-  const halo = glowSprite(0x7fc4ff, W * 3.6, 0.22);
+  // no additive sprite on the monument: a camera-facing sprite quad cut a straight
+  // edged lighter wedge across the face. The glow is emissive geometry instead.
+  const halo = new THREE.Mesh(new THREE.TorusGeometry(W * 0.72, 0.09, 8, 64),
+    new THREE.MeshBasicMaterial({ color: 0x2b6ea8, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+  halo.position.z = -halfD - 0.35;
   g.add(halo);
 
   // the slab itself turns; the plinth does not
@@ -530,10 +534,9 @@ export function makeMonument(o = {}) {
       rimMat.emissiveIntensity = 0.55 + 1.7 * k;
       ringMat.emissiveIntensity = 1.1 + 2.0 * k;
       ringMat2.emissiveIntensity = 0.7 + 1.3 * k;
-      halo.material.opacity = 0.1 + 0.34 * k;
-      halo.scale.setScalar(W * (2.0 + 1.2 * k));
+      halo.material.opacity = 0.16 + 0.5 * k;
+      halo.scale.setScalar(1 + 0.22 * k);
       under.intensity = 6 + 8 * k;
-      underGlow.material.opacity = 0.2 + 0.3 * k;
       keyLight.intensity = 13 + 12 * k;
     }
   };

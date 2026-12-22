@@ -81,7 +81,13 @@ export class Engine {
     const h = this.canvas.clientHeight || window.innerHeight;
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / Math.max(1, h);
-    this.camera.fov = (w > h) ? (this.mobile ? CONFIG.FOV_MOBILE : CONFIG.FOV_DESKTOP) : CONFIG.FOV_MOBILE + 4;
+    const base = (w > h) ? (this.mobile ? CONFIG.FOV_MOBILE : CONFIG.FOV_DESKTOP) : CONFIG.FOV_MOBILE + 4;
+    // fov is vertical: on a tall viewport that squeezes the horizontal field down to a
+    // slice of the room, so widen the vertical fov until the horizontal one is usable
+    const MIN_H_FOV = 62 * Math.PI / 180;
+    const hHalf = Math.atan(Math.tan(base * Math.PI / 360) * this.camera.aspect);
+    const vFromH = 2 * Math.atan(Math.tan(MIN_H_FOV / 2) / this.camera.aspect) * 180 / Math.PI;
+    this.camera.fov = (hHalf * 2 < MIN_H_FOV) ? Math.min(96, vFromH) : base;
     this.camera.updateProjectionMatrix();
   }
 

@@ -49,6 +49,7 @@ button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit
 #reticle{position:absolute;left:50%;top:50%;width:20px;height:20px;margin:-10px 0 0 -10px;display:grid;place-items:center}
 #reticle i{width:4px;height:4px;border-radius:50%;background:rgba(230,244,255,.75);box-shadow:0 0 8px rgba(150,210,255,.7);transition:.16s}
 #reticle.hot i{width:9px;height:9px;background:var(--gold);box-shadow:0 0 14px rgba(240,198,122,.9)}
+#reticle.fade i{opacity:.14}
 
 #prompt{position:absolute;left:50%;top:calc(50% + 26px);transform:translateX(-50%);
   background:rgba(4,9,18,.62);border:1px solid rgba(240,198,122,.35);border-radius:999px;padding:5px 14px;
@@ -143,9 +144,12 @@ button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit
 .final-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 .skip{position:fixed;top:calc(var(--safe-t) + 14px);left:calc(var(--safe-l) + 14px);z-index:22;opacity:.75}
 
-#rotate{position:fixed;left:50%;top:calc(var(--safe-t) + 8px);transform:translateX(-50%);z-index:30;
-  background:rgba(4,9,18,.8);border:1px solid var(--line);border-radius:999px;padding:6px 16px;
-  display:flex;gap:10px;align-items:center;font-size:11px;color:var(--muted)}
+#rotate{position:fixed;left:50%;top:calc(var(--safe-t) + 58px);transform:translateX(-50%);z-index:30;
+  max-width:min(92vw,360px);pointer-events:none;
+  background:rgba(4,9,18,.86);border:1px solid rgba(240,198,122,.32);border-radius:14px;padding:9px 18px;
+  display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;
+  font-size:12px;line-height:1.5;color:var(--muted);text-align:center;
+  box-shadow:0 10px 30px rgba(0,0,0,.45)}
 #rotate b{color:var(--gold);font-weight:600}
 
 @media (max-width:520px){

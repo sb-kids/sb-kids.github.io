@@ -139,10 +139,11 @@ class Game {
   }
 
   checkOrient() {
+    // the hint stays up for as long as the phone is held in portrait and goes the
+    // moment it turns; it never blocks play
     const portrait = window.innerHeight > window.innerWidth;
     const touch = matchMedia('(pointer: coarse)').matches;
     this.ui.showRotate(portrait && touch && this.running);
-    if (portrait && touch) setTimeout(() => this.ui.showRotate(false), 4200);
   }
 
   start(resume) {

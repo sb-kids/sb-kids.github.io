@@ -71,7 +71,7 @@ export class UI {
   hideTimer() { this.el.timer.classList.add('hidden'); }
 
   setPrompt(label) {
-    if (!label) { this.el.prompt.classList.add('hidden'); this.el.reticle.classList.remove('hot'); this.el.interact.classList.add('hidden'); return; }
+    if (!label) { this.el.prompt.classList.add('hidden'); this.el.reticle.classList.remove('hot', 'fade'); this.el.interact.classList.add('hidden'); return; }
     this.el.promptLabel.textContent = label;
     this.el.prompt.classList.remove('hidden');
     this.el.reticle.classList.add('hot');
@@ -79,6 +79,7 @@ export class UI {
     this.el.interact.setAttribute('aria-label', label);
     this.el.interact.setAttribute('title', label);
     this.el.interact.classList.remove('hidden');
+    this.el.reticle.classList.add('fade');
   }
 
   setStick(active, x, y, ox, oy) {
