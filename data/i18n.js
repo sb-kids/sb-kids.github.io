@@ -19,6 +19,7 @@ window.SB_I18N = {
       subscribeLabel: "اشترك في SB على تيك توك"
     },
     footer: {
+      visits: "زيارة",
       tagline: "كل حلقة بتتحول لتجربة تفتحها وتستكشفها. مصادر كل حلقة مذكورة في صفحتها.",
       site: "الموقع",
       home: "الرئيسية",
@@ -143,6 +144,7 @@ window.SB_I18N = {
       subscribeLabel: "Subscribe to SB on TikTok"
     },
     footer: {
+      visits: "Visits",
       tagline: "Every episode becomes an experience you open and explore yourself. Each episode lists its own sources on its page.",
       site: "Site",
       home: "Home",

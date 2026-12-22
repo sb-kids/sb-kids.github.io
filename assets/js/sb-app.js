@@ -162,6 +162,7 @@
             "<div><h5>" + esc(T("footer.episodes")) + "</h5><ul>" + (epLinks || "<li>—</li>") + "</ul></div>" +
           "</div>" +
           '<div class="footer-bottom"><span>© ' + new Date().getFullYear() + " " + esc(T("footer.rights")) + "</span>" +
+          '<span class="footer-visits">' + esc(T("footer.visits")) + " <b data-sb-visits>—</b></span>" +
           "<span>" + esc(T("footer.sourcesNote")) + "</span></div>" +
         "</div>";
     }
