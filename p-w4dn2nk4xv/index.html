@@ -52,8 +52,8 @@
   #toast.err { background:#3a1620; color:#ffd9df; border-color:#6b2436; }
 </style>
 <!-- sb-build:start -->
-<meta name="sb-build" content="ebac5bc0">
-<script>window.SB_BUILD="ebac5bc0";
+<meta name="sb-build" content="562e5038">
+<script>window.SB_BUILD="562e5038";
 (function(){try{
   if(sessionStorage.getItem("sb.build.tried")===window.SB_BUILD)return;
   fetch("build.json",{cache:"no-store"}).then(function(r){return r.json()}).then(function(b){
@@ -343,7 +343,18 @@
     launchRow(host, "الصفحة الرئيسية", "/index.html", "live", "الواجهة");
     launchRow(host, "صفحة المراجع", "/references.html", "live", "المصادر");
     launchRow(host, "مشهد أنتيكيثيرا", "/antikythera/", "live", "المشهد ثلاثي الأبعاد");
-    launchRow(host, "POV", "/pov.html", "wip", "لسه تحت الإنشاء، بتفتح لك انت بس");
+    launchRow(host, "POV", "#owner-open:/pov.html", "wip", "لسه تحت الإنشاء، بتفتح لك انت بس");
+
+    var extra = [];
+    Object.keys(content.pages || {}).forEach(function (pg) {
+      if ((content.pages[pg] || {}).status !== "wip") return;
+      if (pg === "pov.html") return;
+      extra.push(pg);
+    });
+    extra.forEach(function (pg) {
+      launchRow(host, pg, "#owner-open:/" + pg, "wip", "لسه تحت الإنشاء، بتفتح لك انت بس");
+    });
+    fillOwnerLinks();
 
     var h1 = document.createElement("div");
     h1.className = "sect";
@@ -407,6 +418,25 @@
       u.textContent = "آخر تحديث: " + work.updated;
       host.appendChild(u);
     }
+  }
+
+  var gateToken = null, gateTokenAsked = false;
+
+  function fillOwnerLinks() {
+    var links = document.querySelectorAll('a[href^="#owner-open:"]');
+    if (!links.length) return;
+    function apply(tok) {
+      for (var i = 0; i < links.length; i++) {
+        var target = links[i].getAttribute("href").slice("#owner-open:".length);
+        links[i].setAttribute("href", target + (target.indexOf("?") > -1 ? "&" : "?") + "k=" + encodeURIComponent(tok));
+      }
+    }
+    if (gateToken) { apply(gateToken); return; }
+    if (gateTokenAsked) return;
+    gateTokenAsked = true;
+    api("/gate-token").then(function (r) {
+      if (r.status === 200 && r.body && r.body.token) { gateToken = r.body.token; apply(gateToken); }
+    }).catch(function () {});
   }
 
   function render() { renderOverview(); renderEpisodes(); renderPages(); renderSite(); }

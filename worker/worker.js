@@ -176,6 +176,11 @@ export default {
       return json({ ok: true, commit: r.body.commit && r.body.commit.sha, sha: r.body.content && r.body.content.sha });
     }
 
+    if (url.pathname === "/gate-token" && request.method === "GET") {
+      if (!env.GATE_TOKEN) return json({ error: "no token" }, 503);
+      return json({ token: env.GATE_TOKEN });
+    }
+
     if (url.pathname === "/upload" && request.method === "POST") {
       let body;
       try { body = await request.json(); } catch (e) { return json({ error: "bad json" }, 400); }
