@@ -447,7 +447,13 @@
       facts.innerHTML = LST(ep, "facts").map(function (f) {
         return '<div class="fact"><b>' + esc(f.value) + "</b><span>" + esc(f.label) + "</span></div>";
       }).join("");
-      if (!LST(ep, "facts").length) facts.parentNode.style.display = "none";
+      if (!LST(ep, "facts").length) {
+        facts.style.display = "none";
+        var fh = facts.parentNode ? facts.parentNode.querySelector("h3") : null;
+        if (fh) fh.style.display = "none";
+        var fn = facts.parentNode ? facts.parentNode.querySelector("p") : null;
+        if (fn && fn.getAttribute("data-i18n") === "episode.factsNote") fn.style.display = "none";
+      }
     }
     var tlTitle = qs("#timeline-title");
     if (tlTitle) tlTitle.textContent = F(ep, "timelineTitle") || T("episode.timeline");
@@ -456,8 +462,8 @@
       tl.innerHTML = LST(ep, "timeline").map(function (t) {
         return "<li><time>" + esc(t.date) + "</time><b>" + esc(t.title) + "</b><p>" + esc(t.text) + "</p></li>";
       }).join("");
-      var tlSection = tl.closest("section");
-      if (tlSection && !LST(ep, "timeline").length) tlSection.style.display = "none";
+      var tlCol = tl.closest(".ep-body > div");
+      if (tlCol && !LST(ep, "timeline").length) tlCol.style.display = "none";
     }
     var wf = qs("#ep-watchfor");
     if (wf) {
