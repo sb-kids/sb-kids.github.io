@@ -263,7 +263,7 @@ window.SB_DATA = {
       hero: "assets/covers/ep02-wide.png",
       video: "assets/video/sb-originals-ep02.mp4",
       poster: "assets/covers/ep02-poster.png",
-      duration: "2:10",
+      duration: "2:17",
       published: "ديسمبر 2026",
       vertical: true,
       sourcesCaveat:
@@ -310,7 +310,7 @@ window.SB_DATA = {
         categoryLabel: "Mind and choice",
         overline: "SB ORIGINALS",
         short: "An episode about freedom: is the decision you make every day really yours, or is something else choosing it for you?",
-        duration: "2:10",
+        duration: "2:17",
         published: "December 2026",
         sourcesCaveat:
           "The illusory truth effect, social influence, emotional marketing and recommendation algorithms are four different concepts, and the episode does not present them as one mechanism controlling the mind."
@@ -324,7 +324,7 @@ window.SB_DATA = {
       categoryLabel: "التكنولوجيا والذكاء الاصطناعي",
       title: "الحلقة القادمة",
       short: "قيد الإنتاج. نفس الفكرة: فيلم قصير، وبعده تجربة تفاعلية تفتحها بنفسك.",
-      cover: "assets/covers/soon-03.svg?v=04dbfda1",
+      cover: "assets/covers/soon-03.svg?v=6be5f45d",
       duration: "—",
       published: "قريبًا"
     },
@@ -336,7 +336,7 @@ window.SB_DATA = {
       categoryLabel: "التاريخ والحضارات",
       title: "الحلقة القادمة",
       short: "قيد الإنتاج. نفس الفكرة: فيلم قصير، وبعده تجربة تفاعلية تفتحها بنفسك.",
-      cover: "assets/covers/soon-04.svg?v=04dbfda1",
+      cover: "assets/covers/soon-04.svg?v=6be5f45d",
       duration: "—",
       published: "قريبًا"
     }
