@@ -46,21 +46,37 @@
     return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
   }
 
+  var lastTotal = null;
+
   function paint(total) {
+    lastTotal = total;
     var els = document.querySelectorAll("[data-sb-visits]");
     for (var i = 0; i < els.length; i++) els[i].textContent = fmt(total);
+    return els.length;
+  }
+
+  // the footer is built by the page's own script, so the element can appear
+  // after this file runs: keep trying briefly, and stop once it is filled
+  function paintWhenReady(total) {
+    lastTotal = total;
+    if (paint(total)) return;
+    var tries = 0;
+    var t = setInterval(function () {
+      tries++;
+      if (paint(lastTotal) || tries > 20) clearInterval(t);
+    }, 250);
   }
 
   function loadTotal() {
     var cached = null;
     try { cached = JSON.parse(localStorage.getItem(CACHE) || "null"); } catch (e) {}
-    if (cached && cached.total != null) paint(cached.total);
+    if (cached && cached.total != null) paintWhenReady(cached.total);
     if (cached && Date.now() - cached.t < 300000) return;
     fetch(API + "/api/visits", { cache: "no-store" })
       .then(function (r) { return r.json(); })
       .then(function (d) {
         if (!d || typeof d.total !== "number") return;
-        paint(d.total);
+        paintWhenReady(d.total);
         try { localStorage.setItem(CACHE, JSON.stringify({ t: Date.now(), total: d.total })); } catch (e) {}
       }).catch(function () {});
   }
