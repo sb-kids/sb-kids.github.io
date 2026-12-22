@@ -259,10 +259,10 @@ window.SB_DATA = {
       subtitleEn: "THE ILLUSION OF FREE CHOICE",
       short:
         "حلقة عن الحرية: هل القرار اللي بتاخده كل يوم هو قرارك فعلاً، ولا حاجة تانية بتختاره بدالك؟",
-      cover: "assets/covers/ep02-poster.png",
+      cover: "assets/covers/ep02-poster-v9.png",
       hero: "assets/covers/ep02-wide.png",
       video: "assets/video/sb-originals-ep02.mp4",
-      poster: "assets/covers/ep02-poster.png",
+      poster: "assets/covers/ep02-poster-v9.png",
       duration: "2:17",
       published: "ديسمبر 2026",
       vertical: true,
@@ -324,7 +324,7 @@ window.SB_DATA = {
       categoryLabel: "التكنولوجيا والذكاء الاصطناعي",
       title: "الحلقة القادمة",
       short: "قيد الإنتاج. نفس الفكرة: فيلم قصير، وبعده تجربة تفاعلية تفتحها بنفسك.",
-      cover: "assets/covers/soon-03.svg?v=043d38d7",
+      cover: "assets/covers/soon-03.svg?v=7592310c",
       duration: "—",
       published: "قريبًا"
     },
@@ -336,7 +336,7 @@ window.SB_DATA = {
       categoryLabel: "التاريخ والحضارات",
       title: "الحلقة القادمة",
       short: "قيد الإنتاج. نفس الفكرة: فيلم قصير، وبعده تجربة تفاعلية تفتحها بنفسك.",
-      cover: "assets/covers/soon-04.svg?v=043d38d7",
+      cover: "assets/covers/soon-04.svg?v=7592310c",
       duration: "—",
       published: "قريبًا"
     }
