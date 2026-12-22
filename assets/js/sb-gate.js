@@ -81,7 +81,11 @@
     + "#sb-gate-card h1{font-size:20px;margin:0 0 10px;font-weight:800}"
     + "#sb-gate-card p{font-size:14px;line-height:1.8;margin:0 0 18px;color:#a9c2de}"
     + "#sb-gate-card a{display:inline-block;background:#12c2b4;color:#03110f;font-weight:800;font-size:14px;text-decoration:none;padding:11px 20px;border-radius:12px}"
-    + ".sb-wip-ribbon{position:fixed;bottom:12px;inset-inline-start:12px;top:auto;pointer-events:none;z-index:2147482000;background:#ffb020;color:#20160a;font:800 12px/1 Cairo,system-ui,sans-serif;padding:8px 12px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.35)}"
+    + ".sb-wip-ribbon{position:fixed;pointer-events:none;z-index:2147482000;background:#ffb020;color:#20160a;font:800 11px/1 Cairo,system-ui,sans-serif;padding:7px 11px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.35);white-space:nowrap;max-width:46vw}"
+    + ".sb-wip-ribbon[data-sb-corner=bl]{left:10px;right:auto;bottom:10px;top:auto}"
+    + ".sb-wip-ribbon[data-sb-corner=br]{right:10px;left:auto;bottom:10px;top:auto}"
+    + ".sb-wip-ribbon[data-sb-corner=tl]{left:10px;right:auto;top:10px;bottom:auto}"
+    + ".sb-wip-ribbon[data-sb-corner=tr]{right:10px;left:auto;top:10px;bottom:auto}"
     + ".sb-wip-badge{display:inline-block;margin-inline-start:8px;background:#ffb020;color:#20160a;font:800 11px/1 Cairo,system-ui,sans-serif;padding:4px 8px;border-radius:999px;vertical-align:middle}"
     + "a[data-sb-wip-locked]{opacity:.55;pointer-events:none}";
 
@@ -106,12 +110,47 @@
     if (old) old.style.display = "none";
   }
 
+  // The badge must never sit on top of a control. It takes the first screen
+  // corner that no button, link or input is using, re-checked on resize and
+  // once the page's own controls (game HUDs, overlays) have appeared.
+  var CORNERS = ["bl", "br", "tl", "tr"];
+
+  function ribbonClash(r) {
+    var a = r.getBoundingClientRect(), hits = 0;
+    var els = document.querySelectorAll("a[href],button,input,select,textarea,[role=button]");
+    for (var i = 0; i < els.length; i++) {
+      var e = els[i];
+      if (r.contains(e)) continue;
+      var s = window.getComputedStyle(e);
+      if (s.display === "none" || s.visibility === "hidden" || parseFloat(s.opacity) < 0.05) continue;
+      var b = e.getBoundingClientRect();
+      if (b.width < 2 || b.height < 2) continue;
+      if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0 &&
+          Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0) hits++;
+    }
+    return hits;
+  }
+
+  function placeRibbon(r) {
+    for (var i = 0; i < CORNERS.length; i++) {
+      r.setAttribute("data-sb-corner", CORNERS[i]);
+      if (!ribbonClash(r)) return CORNERS[i];
+    }
+    return r.getAttribute("data-sb-corner");
+  }
+
   function addRibbon(entry) {
     if (document.querySelector(".sb-wip-ribbon")) return;
     var r = document.createElement("div");
     r.className = "sb-wip-ribbon";
     r.textContent = badgeText(entry.badge);
     document.body.appendChild(r);
+    placeRibbon(r);
+    var re = function () { placeRibbon(r); };
+    window.addEventListener("resize", re);
+    window.addEventListener("orientationchange", re);
+    setTimeout(re, 1500);
+    setTimeout(re, 5000);
   }
 
   function badgeLinks(locked) {
