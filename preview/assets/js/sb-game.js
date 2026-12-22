@@ -50,7 +50,7 @@
     audio: $("#g-audio"), full: $("#g-full"), armZone: $("#g-armzone"), startAudio: $("#g-start-audio"), nameInput: $("#g-name"),
     bombs: $("#g-bombs"), laserLvl: $("#g-laserlvl"), shield: $("#g-shieldt"), bombBtn: $("#g-bomb"), mark: $("#g-mark"),
     chapter: $("#g-chapter"), chapterName: $("#g-chaptername"), edge: $("#g-edge"), boss: $("#g-boss"), bossBar: $("#g-bossbar"), bossHp: $("#g-bosshp"),
-    scope: $("#g-scope"), scImg: $("#sc-img"), scWall: $("#sc-wall"), scFocus: $("#sc-focus"), scMsg: $("#sc-msg"),
+    scope: $("#g-scope"), scImg: $("#sc-img"), scField: $("#sc-field"), scCredit: $("#sc-credit"), scWall: $("#sc-wall"), scFocus: $("#sc-focus"), scMsg: $("#sc-msg"),
     boardWrap: document.querySelector("[data-board-wrap]"), labPanel: $("#g-lab"),
     loadPct: $("#g-loadpct"), loadNote: $("#g-loadnote"), build: $("#g-build"), startNote: $("#g-start-audio")
   };
@@ -719,6 +719,7 @@
     if (el.build) el.build.textContent = BUILD;
   }
   function startMission() {
+    dbgInit();
     if (missionStarted) return;
     missionStarted = true;
     unlockAudio();
@@ -727,9 +728,19 @@
     setTimeout(function () { try { AUD.ambient(true); } catch (e) {} paintAudio(); }, 200);
     if (el.start) el.start.classList.add("gone");
     loadProgress();
+    /* a new start always begins at chapter 1: saved progress is still written, but it
+       no longer decides where starting the game lands */
+    S.chapter = 1;
     loadZ();
     paintChapter();
-    if (S.chapter === 3 && missionStarted) { if (el.play) el.play.disabled = false; beginLab(); return; }
+    if (S.chapter === 3 && missionStarted) {
+      /* resuming saved progress: the loop has to start here too, or nothing is ever drawn */
+      if (el.play) el.play.disabled = false;
+      S.running = true; last = 0;
+      requestAnimationFrame(loop);
+      beginLab();
+      return;
+    }
     if (S.chapter === 2) { setStage("approach"); beginApproach(); }
     if (el.settings) el.settings.classList.remove("on");
     if (S.running) return;
@@ -2001,8 +2012,10 @@
   };
   /* ---------- chapter 3: the microscope ---------- */
   var SCOPE = { i: 0, sharp: false, done: 0, list: [] };
-  /* Every specimen is our own drawn illustration, built to the feature that decides
-     the answer in the spotting key. No photographed slide is claimed. */
+  /* Two of the twelve are real CC-licensed photographs, shown exactly as published and
+     unmodified, with author and licence under the eyepiece. The other ten are our own
+     drawn illustrations, built to the feature that decides the answer in the spotting key.
+     Nothing here claims to be a photographed slide. */
   var SPECIMENS = [
     { img: "assets/lab/spec-absorptive.jpg", ar: "ظهارة عمودية بسيطة ماصة", en: "Simple absorptive columnar epithelium",
       siteAr: "الأمعاء الدقيقة", siteEn: "small intestine",
@@ -2022,24 +2035,28 @@
       d2ar: "ظهارة عمودية بسيطة مهدبة", d2en: "Simple ciliated columnar epithelium",
       factAr: "نواة في مستويات مختلفة فتبان كأنها صفوف، مع أهداب وخلايا جوبلت — طبقة واحدة بجد مش طبقتين.",
       factEn: "Nuclei at several levels with cilia and goblet cells. It only looks layered; every cell reaches the basement membrane." },
-    { img: "assets/lab/spec-strat.jpg", ar: "ظهارة حرشفية مطبقة غير متقرنة", en: "Non-keratinised stratified squamous epithelium",
+    { img: "assets/lab/real-oesophagus.png", real: true, ar: "ظهارة حرشفية مطبقة غير متقرنة", en: "Non-keratinised stratified squamous epithelium",
       siteAr: "المريء", siteEn: "oesophagus",
+      who: "Dimitar Mitev", lic: "CC BY-SA 3.0",
+      src: "https://commons.wikimedia.org/wiki/File:Oesophagus.jpg",
       d1ar: "ظهارة حرشفية مطبقة متقرنة", d1en: "Keratinised stratified squamous epithelium",
-      d2ar: "ظهارية انتقالية", d2en: "Transitional epithelium",
+      d2ar: "ظهارة انتقالية", d2en: "Transitional epithelium",
       factAr: "طبقات كتير، السطحية حرشفية ولسه فيها نواة، ومفيش طبقة كيراتين — دي المريء.",
       factEn: "Many layers, flat surface cells that still have nuclei, and no keratin band. That is oesophagus." },
     { img: "assets/lab/spec-keratin.jpg", ar: "ظهارة حرشفية مطبقة متقرنة", en: "Keratinised stratified squamous epithelium",
       siteAr: "الجلد", siteEn: "skin",
       d1ar: "ظهارة حرشفية مطبقة غير متقرنة", d1en: "Non-keratinised stratified squamous epithelium",
-      d2ar: "ظهارية انتقالية", d2en: "Transitional epithelium",
+      d2ar: "ظهارة انتقالية", d2en: "Transitional epithelium",
       factAr: "شريط كيراتين سميك وردي من غير نوايا فوق الطبقات — الكيراتين هو اللي بيحسم الإجابة.",
       factEn: "A thick pink keratin band with no nuclei over the layered epithelium. The keratin band is the whole answer." },
-    { img: "assets/lab/spec-transitional.jpg", ar: "ظهارية انتقالية", en: "Transitional epithelium",
+    { img: "assets/lab/real-bladder.png", real: true, ar: "ظهارة انتقالية", en: "Transitional epithelium",
       siteAr: "المثانة", siteEn: "urinary bladder",
+      who: "Echinaceapallida", lic: "CC BY-SA 4.0",
+      src: "https://commons.wikimedia.org/wiki/File:Epith_transitional.jpg",
       d1ar: "ظهارة حرشفية مطبقة غير متقرنة", d1en: "Non-keratinised stratified squamous epithelium",
       d2ar: "ظهارة مكعبة مطبقة", d2en: "Stratified cuboidal epithelium",
-      factAr: "خلايا سطحية كبيرة مقببة وكتير منها بنواتين، والسطح بارز — دي علامة المثانة.",
-      factEn: "Large dome-shaped surface cells, many of them binucleate. The dome is what rules out squamous." },
+      factAr: "طبقات كتير تحت سطح مقبب — السطح المستدير فوق كذا طبقة هو اللي بيفرقها عن الحرشفية المطبقة.",
+      factEn: "Several layers of cells under a rounded, domed surface. Layers under a dome are what separate it from stratified squamous." },
     { img: "assets/lab/spec-hyaline.jpg", ar: "غضروف زجاجي", en: "Hyaline cartilage",
       siteAr: "القصبة الهوائية", siteEn: "trachea",
       d1ar: "غضروف مرن", d1en: "Elastic cartilage",
@@ -2093,7 +2110,14 @@
     if (el.scImg) el.scImg.src = sp.img;
     SCOPE.sharp = false;
     if (el.scFocus) el.scFocus.value = 12;
-    if (el.scImg) el.scImg.style.filter = "blur(9px) saturate(1.05)";
+    if (el.scImg) el.scImg.style.filter = sp.real ? "none" : "blur(9px) saturate(1.05)";
+    if (el.scField) el.scField.classList.toggle("real", !!sp.real);
+    if (el.scCredit) {
+      el.scCredit.innerHTML = sp.real
+        ? (isEN() ? "Photo: " : "صورة: ") + '<a href="' + sp.src + '" target="_blank" rel="noopener">' + sp.who + "</a>" +
+          (isEN() ? " — licence " : " — رخصة ") + sp.lic + (isEN() ? " — Wikimedia Commons — unmodified" : " — ويكيميديا كومنز — بدون تعديل")
+        : (isEN() ? "Illustration drawn for SB — not a photographed slide." : "رسمة اتعملت لـ SB — مش صورة شريحة حقيقية.");
+    }
     if (el.scMsg) el.scMsg.textContent = TR("game.scopeSharpen", "حرّك التركيز لحد ما الصورة تبقى واضحة");
     if (el.scWall) {
       el.scWall.innerHTML = "";
@@ -2138,9 +2162,61 @@
     var v = +el.scFocus.value;
     var blur = Math.max(0, (100 - v) / 100) * 11;
     SCOPE.sharp = v >= 84;
-    if (el.scImg) el.scImg.style.filter = "blur(" + blur.toFixed(1) + "px) saturate(1.05)";
+    var spNow = SPECIMENS[SCOPE.list.length ? SCOPE.list[SCOPE.i] : SCOPE.i];
+    if (el.scImg) el.scImg.style.filter = (spNow && spNow.real) ? "none" : "blur(" + blur.toFixed(1) + "px) saturate(1.05)";
     if (SCOPE.sharp && el.scMsg) el.scMsg.textContent = isEN() ? "Sharp. Now identify it from the wall chart." : "واضحة. عرّفها من الشارت.";
   });
+
+  /* If the device cannot draw, the chapter still has to be readable: the written
+     specimen cards come back instead of a black rectangle. */
+  var LAB_FELL_BACK = false;
+  function labFallback(why) {
+    if (LAB_FELL_BACK || S.stage !== "lab") return;
+    LAB_FELL_BACK = true;
+    if (el.scope) el.scope.classList.remove("on");
+    var box = document.getElementById("g-lab-fail");
+    if (!box) {
+      box = document.createElement("div");
+      box.id = "g-lab-fail";
+      box.setAttribute("role", "status");
+      box.textContent = "في مشكلة في عرض المعمل على الجهاز ده. حدّث الصفحة وجرّب تاني، ولو لسه واقفة قولّي.";
+      document.body.appendChild(box);
+    }
+    box.style.display = "block";
+    dbg("fallback: " + why);
+  }
+  function labWatchdog() {
+    setTimeout(function () {
+      if (S.stage !== "lab") return;
+      var scopeOk = !!(el.scope && el.scope.classList.contains("on") && el.scope.getBoundingClientRect().height > 40);
+      var drawn = 0;
+      try { drawn = renderer.info.render.calls; } catch (e) {}
+      if (!scopeOk) labFallback("scope did not mount");
+      else if (!drawn) labFallback("no frames drawn");
+    }, 1600);
+  }
+  /* ?debug=1 puts the live state on screen, so one screenshot is enough to see why it failed */
+  var DBG = /[?&]debug=1/.test(location.search), dbgEl = null, dbgLast = "";
+  function dbg(msg) { dbgLast = msg; if (dbgEl) dbgEl.textContent = dbgText(); }
+  function dbgText() {
+    var gl = "?";
+    try { gl = renderer.getContext().isContextLost() ? "LOST" : "ok"; } catch (e) { gl = "err"; }
+    var calls = 0; try { calls = renderer.info.render.calls; } catch (e) {}
+    var cw = 0, ch = 0; try { cw = renderer.domElement.width; ch = renderer.domElement.height; } catch (e) {}
+    return "stage=" + S.stage + " running=" + (!!S.running) + " gl=" + gl + " calls=" + calls +
+      " canvas=" + cw + "x" + ch + " scope=" + (el.scope ? (el.scope.classList.contains("on") ? "on" : "off") : "missing") +
+      " lab=" + (document.body.classList.contains("lab-fallback") ? "fallback" : "scene") +
+      (dbgLast ? " | " + dbgLast : "");
+  }
+  function dbgInit() {
+    if (!DBG) return;
+    dbgEl = document.createElement("div");
+    dbgEl.style.cssText = "position:fixed;left:8px;top:8px;z-index:9999;max-width:92vw;padding:6px 8px;border-radius:8px;background:rgba(0,0,0,.82);color:#7fe6ff;font:11px/1.45 monospace;direction:ltr;text-align:left;pointer-events:none;white-space:pre-wrap";
+    document.body.appendChild(dbgEl);
+    window.addEventListener("error", function (e) { dbg("ERR " + (e && e.message ? e.message : "unknown")); });
+    setInterval(function () { dbgEl.textContent = dbgText(); }, 900);
+    dbgEl.textContent = dbgText();
+  }
 
   function beginLab() {
     setStage("lab");
@@ -2149,10 +2225,13 @@
     if (earth) earth.visible = false;
     lab.children.forEach(function (c) { if (c.userData && c.userData.pads) c.userData.pads.forEach(function (p) { p.userData.done = false; }); });
     S.labDone = 0; saveProgress();
-    paintLab();
+    LAB_FELL_BACK = false;
+    document.body.classList.remove("lab-fallback");
     AUD.ambient(true);
     zenoAct("think");
-    say(Z.lab || "وصلنا المعمل. دوس على جهاز تحليل عشان تعرف إيه اللي جوه العينة.", 4200, "lab");
+    openScope();
+    labWatchdog();
+    say(Z.lab || "وصلنا المعمل. حرّك التركيز لحد ما العينة تبان واضحة، وبعدها عرّفها من الشارت.", 4600, "lab");
   }
   function paintLab() {
     if (!el.labPanel) return;
