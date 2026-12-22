@@ -2423,6 +2423,41 @@
     dbgEl.textContent = dbgText();
   }
 
+  /* ---------- the way out: always on screen, and the phone's back button goes to the library ---------- */
+  var EXIT_URL = "episodes.html";
+  function exitNow() { try { location.replace(EXIT_URL); } catch (e) { location.href = EXIT_URL; } }
+  function wireExit() {
+    var a = document.getElementById("g-exit");
+    if (a) a.addEventListener("click", function (ev) { ev.preventDefault(); exitNow(); });
+    if (window.history && history.pushState) {
+      try { history.pushState({ sbExit: 1 }, ""); } catch (e) {}
+      window.addEventListener("popstate", function () { setTimeout(exitNow, 0); });
+    }
+    document.addEventListener("keydown", function (ev) {
+      if (ev.key === "Escape" || ev.keyCode === 27) exitNow();
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", wireExit);
+  else wireExit();
+
+  /* ---------- fullscreen on the first touch: no button to hunt for ---------- */
+  var FS_TRIED = false;
+  function enterFullscreenOnce() {
+    if (FS_TRIED) return;
+    FS_TRIED = true;
+    var d = document;
+    if (d.fullscreenElement || d.webkitFullscreenElement) return;
+    try { toggleFull(); } catch (e) {}
+  }
+  function wireFullscreen() {
+    var opts = { passive: true };
+    document.addEventListener("pointerdown", enterFullscreenOnce, opts);
+    document.addEventListener("touchstart", enterFullscreenOnce, opts);
+    document.addEventListener("click", enterFullscreenOnce, opts);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", wireFullscreen);
+  else wireFullscreen();
+
   function beginLab() {
     setStage("lab");
     S.chapter = 3; saveProgress(); paintChapter();
