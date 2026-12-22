@@ -28,7 +28,7 @@ button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit
 #pov-fade{position:fixed;inset:0;pointer-events:none;z-index:8;opacity:0;background:#000;transition:opacity .5s ease}
 
 #hud{position:fixed;inset:0;z-index:5;pointer-events:none}
-#hud-top{position:absolute;top:calc(var(--safe-t) + 10px);left:calc(var(--safe-l) + 14px);right:calc(var(--safe-r) + 14px);
+#hud-top{position:absolute;top:calc(var(--safe-t) + 10px);left:calc(var(--safe-l) + 14px);right:calc(var(--safe-r) + 84px);
   display:flex;align-items:center;gap:12px;justify-content:space-between}
 #hud-level{display:flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.14em;color:var(--muted);
   background:rgba(4,9,18,.5);border:1px solid var(--line);border-radius:999px;padding:5px 12px;backdrop-filter:blur(6px)}
@@ -242,3 +242,14 @@ button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit
 }
 
 [dir=rtl] .eyebrow{letter-spacing:0}
+
+/* the way out: always on screen, above every overlay, so he can never be stuck
+   inside the experience with no door back to the library */
+#btn-exit{position:fixed;top:calc(var(--safe-t) + 10px);right:calc(var(--safe-r) + 14px);z-index:60;
+  display:flex;align-items:center;gap:7px;height:40px;padding:0 14px;border-radius:999px;
+  background:rgba(8,15,28,.86);border:1px solid rgba(240,198,122,.5);color:var(--gold);
+  font-family:var(--font-ar);font-size:13px;font-weight:600;cursor:pointer;
+  box-shadow:0 8px 24px -14px rgba(0,0,0,.9);-webkit-tap-highlight-color:transparent}
+#btn-exit .ico{font-size:15px;line-height:1}
+#btn-exit:active{transform:translateY(1px);background:rgba(18,32,52,.92)}
+@media (max-height:440px){#btn-exit{height:34px;padding:0 11px;font-size:12px}}

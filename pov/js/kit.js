@@ -1,7 +1,7 @@
 /* Shared construction kit: every room in the game is built from these pieces. */
-import * as THREE from './vendor/three.module.js?v=760d3354';
-import { panelTexture, floorTexture, glowSprite, lightPoolTexture, screenTexture, roundedSlab, canvas, fitText, mulberry32, clamp } from './util.js?v=760d3354';
-import { LANG } from './config.js?v=760d3354';
+import * as THREE from './vendor/three.module.js';
+import { panelTexture, floorTexture, glowSprite, lightPoolTexture, screenTexture, roundedSlab, canvas, fitText, mulberry32, clamp } from './util.js';
+import { LANG } from './config.js';
 
 const geoCache = new Map();
 export function boxGeo(w, h, d) {
@@ -34,10 +34,10 @@ export const M = {
       return new THREE.MeshStandardMaterial({ map, color: 0xffffff, roughness: rough, metalness: metal, envMapIntensity: 0.75 });
     });
   },
-  floor(base = '#0b1424', repX = 4, repY = 4, metal = 0.6, rough = 0.26) {
-    return cached('flr' + base + repX + repY + rough, () => {
+  floor(base = '#0b1424', repX = 4, repY = 4, metal = 0.6) {
+    return cached('flr' + base + repX + repY, () => {
       const map = floorTexture({ base, repeatX: repX, repeatY: repY });
-      return new THREE.MeshStandardMaterial({ map, color: 0xffffff, roughness: rough, metalness: metal, envMapIntensity: 1.3 });
+      return new THREE.MeshStandardMaterial({ map, color: 0xffffff, roughness: 0.26, metalness: metal, envMapIntensity: 1.3 });
     });
   },
   emissive(color = 0x8fd4ff, intensity = 2.2) {
@@ -62,7 +62,7 @@ export function makeRoom(o) {
   const g = new THREE.Group();
   const w = o.w, d = o.d, h = o.h;
   const wallMat = o.wallMat || M.panel(o.wall || '#0a1424', Math.max(2, Math.round(w / 2.2)), Math.max(2, Math.round(h / 1.6)));
-  const floorMat = o.floorMat || M.floor(o.floor || '#070c16', Math.max(2, Math.round(w / 2)), Math.max(2, Math.round(d / 2)), 0.6, o.floorRough === undefined ? 0.26 : o.floorRough);
+  const floorMat = o.floorMat || M.floor(o.floor || '#070c16', Math.max(2, Math.round(w / 2)), Math.max(2, Math.round(d / 2)));
 
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(w, d), floorMat);
   floor.rotation.x = -Math.PI / 2;
@@ -102,33 +102,18 @@ export function makeRoom(o) {
 
 export function ceilingPanel(x, z, w, d, y, color = 0xd8ecff, intensity = 2.6) {
   const g = new THREE.Group();
-  // a shallow fixture that hangs from the slab: from below you see its sides and
-  // a rim around the lit face, so it reads as attached instead of floating
-  const drop = 0.17;
-  const housing = box(w + 0.16, drop, d + 0.16, M.metal(0x1c2637, 0.62, 0.7, 0.55));
-  housing.position.set(0, -drop / 2, 0);
+  const housing = box(w + 0.12, 0.1, d + 0.12, M.metal(0x141e2e, 0.6, 0.7, 0.6));
+  housing.position.set(0, 0.02, 0);
   g.add(housing);
-  for (const s of [-1, 1]) {
-    const rod = box(0.035, 0.1, 0.035, M.metal(0x33425a, 0.5, 0.8, 0.5));
-    rod.position.set(s * (w / 2 - 0.1), 0.03, 0);
-    g.add(rod);
-  }
-  const p = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.08, d - 0.08), M.emissive(color, intensity));
+  const p = new THREE.Mesh(new THREE.PlaneGeometry(w, d), M.emissive(color, intensity));
   p.rotation.x = Math.PI / 2;
-  p.position.y = -drop - 0.012;
+  p.position.y = -0.04;
   g.add(p);
-  // a rim that stands proud of the lit face, so the face reads as inset in a fixture
-  const rimMat = M.metal(0x3a4a63, 0.45, 0.85, 0.8);
-  const rw = 0.09, rh = 0.055;
-  const rf = box(w + 0.16, rh, rw, rimMat); rf.position.set(0, -drop - 0.02, d / 2 + 0.03); g.add(rf);
-  const rb = box(w + 0.16, rh, rw, rimMat); rb.position.set(0, -drop - 0.02, -d / 2 - 0.03); g.add(rb);
-  const rl = box(rw, rh, d + 0.16, rimMat); rl.position.set(w / 2 + 0.03, -drop - 0.02, 0); g.add(rl);
-  const rr = box(rw, rh, d + 0.16, rimMat); rr.position.set(-w / 2 - 0.03, -drop - 0.02, 0); g.add(rr);
-  const gl = glowSprite(color, Math.max(w, d) * 1.05, 0.1);
-  gl.position.set(0, -drop - 0.16, 0);
+  const gl = glowSprite(color, Math.max(w, d) * 1.1, 0.14);
+  gl.position.set(0, -0.22, 0);
   g.add(gl);
-  const pool = new THREE.Mesh(new THREE.PlaneGeometry(w * 2.2, d * 3.0),
-    new THREE.MeshBasicMaterial({ map: lightPoolTexture(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.18, toneMapped: false }));
+  const pool = new THREE.Mesh(new THREE.PlaneGeometry(w * 3.0, d * 4.0),
+    new THREE.MeshBasicMaterial({ map: lightPoolTexture(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.52, toneMapped: false }));
   pool.rotation.x = -Math.PI / 2;
   pool.position.set(0, -(y || 3) + 0.02, 0);
   g.add(pool);
@@ -246,45 +231,58 @@ export function makeDoor(o = {}) {
 
   const slab = new THREE.Group();
   const sd = 0.19;
-  const s = box(w, h, sd, M.metal(o.slab || 0x8ba4c7, 0.30, 0.72, 1.25));
-  slab.add(s);
-  // chamfer: two thin edge strips catch the light along the slab's thickness
-  const chamferMat = M.metal(0xb8cde6, 0.24, 0.95, 1.4);
-  [[-1, 0], [1, 0]].forEach(([sx]) => {
-    const c = box(0.028, h, sd * 0.92, chamferMat);
-    c.position.set(sx * (w / 2 - 0.014), 0, 0);
-    slab.add(c);
-  });
-  // recessed panel lines (dark, not glowing: the seam read as a bright crack)
-  for (let i = 0; i < 2; i++) {
-    const p = box(w * 0.8, 0.028, 0.02, M.metal(0x0c1523, 0.7, 0.6, 0.5));
-    p.position.set(0, h * 0.18 + i * h * 0.5, sd / 2 + 0.002);
+  const face = 0.02;                 // the leaf's front face: the shape plate sits on this
+  const woodMat = M.metal(o.slab || 0x6b4a2e, 0.62, 0.16, 0.5);
+  const woodDark = M.metal(0x3f2a19, 0.72, 0.12, 0.4);
+  const brass = M.metal(0xc7a063, 0.30, 0.95, 1.25);
+
+  // the leaf, set back so the stiles and rails stand proud of the panels
+  const leaf = box(w, h, sd - 0.05, woodDark);
+  leaf.position.z = (face - 0.03) - (sd - 0.05) / 2;
+  slab.add(leaf);
+
+  const st = 0.135;                  // stile width
+  const railTop = 0.17, railBot = 0.25, railMid = 0.13;
+  const part = (pw, ph, px, py) => {
+    const p = box(pw, ph, sd, woodMat);
+    p.position.set(px, py, face - sd / 2);
     slab.add(p);
+  };
+  part(st, h, -w / 2 + st / 2, 0);                       // left stile
+  part(st, h, w / 2 - st / 2, 0);                        // right stile
+  part(w - st * 2, railTop, 0, h / 2 - railTop / 2);     // top rail
+  part(w - st * 2, railBot, 0, -h / 2 + railBot / 2);    // bottom rail
+  part(w - st * 2, railMid, 0, 0.06);                    // lock rail
+
+  // three hinges on the left edge, brass, proud of the stile
+  for (const hy of [-h * 0.34, 0, h * 0.34]) {
+    const hg = box(0.055, 0.15, 0.03, brass);
+    hg.position.set(-w / 2 + 0.02, hy, face - 0.005);
+    slab.add(hg);
+    const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.19, 8), brass);
+    pin.position.set(-w / 2 + 0.012, hy, face + 0.012);
+    slab.add(pin);
   }
-  const groove = box(0.022, h * 0.92, 0.02, M.metal(0x0b1320, 0.75, 0.6, 0.45));
-  groove.position.set(w * 0.34, 0, sd / 2 + 0.002);
-  slab.add(groove);
-  // hardware: a horizontal push bar and a vertical pull handle
-  const barMat = M.metal(0x93aac8, 0.22, 1, 1.4);
-  const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, w * 0.62, 10), barMat);
-  bar.rotation.z = Math.PI / 2;
-  bar.position.set(-w * 0.06, h * 0.04, sd / 2 + 0.11);
-  slab.add(bar);
-  [-1, 1].forEach(sx => {
-    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.12, 8), barMat);
-    post.rotation.x = Math.PI / 2;
-    post.position.set(-w * 0.06 + sx * w * 0.29, h * 0.04, sd / 2 + 0.055);
-    slab.add(post);
-  });
-  const pull = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.5, 10), barMat);
-  pull.position.set(w * 0.38, h * 0.42, sd / 2 + 0.06);
-  slab.add(pull);
-  [0.2, 0.62].forEach(dy => {
-    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.09, 8), barMat);
-    p.rotation.x = Math.PI / 2;
-    p.position.set(w * 0.38, h * dy, sd / 2 + 0.03);
-    slab.add(p);
-  });
+
+  // lever handle on the right stile, at the height a hand expects it
+  const backplate = box(0.075, 0.24, 0.02, brass);
+  backplate.position.set(w / 2 - st * 0.62, -0.16, face + 0.012);
+  slab.add(backplate);
+  const rose = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.03, 14), brass);
+  rose.rotation.x = Math.PI / 2;
+  rose.position.set(w / 2 - st * 0.62, -0.16, face + 0.03);
+  slab.add(rose);
+  const lever = box(0.15, 0.032, 0.032, brass);
+  lever.position.set(w / 2 - st * 0.62 - 0.07, -0.16, face + 0.055);
+  slab.add(lever);
+  const leverTip = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.036, 10), brass);
+  leverTip.position.set(w / 2 - st * 0.62 - 0.145, -0.16, face + 0.055);
+  slab.add(leverTip);
+  // keyhole under the lever
+  const hole = new THREE.Mesh(new THREE.CircleGeometry(0.022, 12), M.metal(0x0a0f18, 0.8, 0.3, 0.3));
+  hole.position.set(w / 2 - st * 0.62, -0.30, face + 0.005);
+  slab.add(hole);
+
   slab.position.set(0, h / 2, 0);
   g.add(slab);
 

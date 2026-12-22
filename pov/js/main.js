@@ -1,16 +1,16 @@
 import * as THREE from 'three';
-import { Engine } from './engine.js?v=760d3354';
-import { GameAudio } from './audio.js?v=760d3354';
-import { UI } from './ui.js?v=760d3354';
-import { CONFIG, T, LANG, setLang } from './config.js?v=760d3354';
-import { disposeTree } from './util.js?v=760d3354';
-import * as LV from './levels.js?v=760d3354';
-import { levelShapes, levelMirror, levelDark } from './ladder.js?v=760d3354';
+import { Engine } from './engine.js';
+import { GameAudio } from './audio.js';
+import { UI } from './ui.js';
+import { CONFIG, T, LANG, setLang } from './config.js';
+import { disposeTree } from './util.js';
+import * as LV from './levels.js';
+import { levelShapes, levelMirror, levelDark, levelLure, levelPainted } from './ladder.js';
 
 const LEVELS = {
-  l1: levelShapes, l2: levelMirror, l3: levelDark,
+  l1: levelShapes, l2: levelMirror, l3: levelDark, l4: levelLure, l5: levelPainted,
   screens: LV.roomScreens, alarm: LV.roomAlarm, puzzle: LV.roomPuzzle,
-  l3old: LV.level3, l4: LV.level4, l5: LV.level5, l6: LV.level6,
+  l3old: LV.level3, l6: LV.level6,
   arena: LV.arena
 };
 
@@ -26,7 +26,7 @@ class Game {
     this.running = false;
     this.pendingWindow = null;
 
-    const hemi = new THREE.HemisphereLight(0x3d5c8a, 0x05070e, 0.85);
+    const hemi = new THREE.HemisphereLight(0x445f8d, 0x070b14, 1.2);
     this.engine.scene.add(hemi);
     const dir = new THREE.DirectionalLight(0xbcd6ff, 0.8);
     dir.position.set(4, 9, 5);
@@ -114,6 +114,18 @@ class Game {
       rg.addEventListener(ev, cancelHold));
     this.engine.onInputEnabled = v => this.ui.setRedoEnabled(v);
     $('btn-audio').addEventListener('click', () => this.toggleAudio());
+    const exitBtn = $('btn-exit');
+    if (exitBtn) exitBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); this.leaveExperience(); });
+    // the phone's back button must never leave a dead screen
+    window.addEventListener('popstate', () => {
+      const pause = document.getElementById('pause');
+      if (pause && !pause.classList.contains('hidden')) {
+        const r = document.getElementById('btn-resume');
+        if (r) r.click();
+        return;
+      }
+      if (this.running) { this.save(); location.replace('./'); }
+    });
     const ib = $('btn-interact');
     ib.addEventListener('click', (e) => { e.preventDefault(); this.engine.tryInteract(); });
     ib.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); this.engine.tryInteract(); }, { passive: false });
@@ -273,6 +285,19 @@ class Game {
     });
     this.save();
     this.audio.uiTick();
+  }
+
+  leaveExperience() {
+    // out of the experience and back to the library he came from
+    try { this.save(); } catch (e) { }
+    // if the site ever opens the game inside a frame, the frame is not the
+    // thing to navigate: send the page that holds it back instead
+    if (window.self !== window.top) {
+      try { window.top.history.back(); return; } catch (e) { }
+      try { window.top.location.href = './'; return; } catch (e) { }
+    }
+    if (history.length > 1) { history.back(); return; }
+    location.href = './';
   }
 
   systemChose() {
