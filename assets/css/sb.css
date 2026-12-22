@@ -861,3 +861,34 @@ html[dir="ltr"] .sub-btn{font-family:"Inter",system-ui,sans-serif}
   .header-inner .sub-long{display:none}
   .header-inner .sub-short{display:inline}
 }
+
+/* ---------- Zeno's voice control, and his place on an episode page ---------- */
+.sb-sound{
+  width:40px;height:40px;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;
+  border-radius:50%;border:1px solid rgba(150,200,230,.3);background:rgba(12,24,44,.9);
+  color:#9fe9ff;cursor:pointer;padding:0;transition:background .15s ease,color .15s ease
+}
+.sb-sound:hover{background:rgba(92,230,214,.18);color:#eafffb}
+.sb-sound svg{width:20px;height:20px}
+.sb-sound .spk{fill:currentColor}
+.sb-sound .wv{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}
+.sb-sound .cut{fill:none;stroke:#f08a8a;stroke-width:1.9;stroke-linecap:round;display:none}
+.sb-sound.is-off .wv{display:none}
+.sb-sound.is-off .cut{display:block}
+.sb-sound.is-off{color:#8ea6bd;border-color:rgba(150,200,230,.18)}
+.sb-sound:focus-visible{outline:2px solid #5ce6d6;outline-offset:2px}
+@keyframes sbTalk{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-2px) rotate(-1.2deg)}}
+.sb-figure.is-talking .sb-figure-in{animation:sbTalk .82s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.sb-figure.is-talking .sb-figure-in{animation:none}}
+
+/* he stands under the player instead of covering it */
+body.sb-inline-mascot{padding-bottom:22px}
+.sb-mascot.is-inline{
+  position:static;inset-inline:auto;z-index:2;min-height:0;margin:6px 0 14px;padding:12px 0 0;
+  background:transparent;border-top:1px solid rgba(150,200,230,.16);justify-content:flex-end
+}
+.sb-mascot.is-inline .sb-tip{max-width:26ch}
+
+/* between the phone layout and a wide desktop the header CTA has no room left:
+   without this the language switch slides off the left edge */
+@media (min-width:761px) and (max-width:900px){.header-inner > .nav-cta{display:none}}
