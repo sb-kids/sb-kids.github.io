@@ -38,7 +38,10 @@
       body: JSON.stringify({ sid: sid(), path: location.pathname, ref: ref }),
       keepalive: true
     }).then(function (r) {
-      if (r.ok) { try { localStorage.setItem(DAY, day); } catch (e) {} }
+      if (!r.ok) return;
+      try { localStorage.setItem(DAY, day); localStorage.removeItem(CACHE); } catch (e) {}
+      // this visitor's own visit just landed: show the number that includes it
+      loadTotal();
     }).catch(function () {});
   }
 
