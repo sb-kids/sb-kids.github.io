@@ -27,6 +27,10 @@
     "pov.html": {
       "status": "wip",
       "badge": "build"
+    },
+    "game.html": {
+      "status": "wip",
+      "badge": "build"
     }
   }
 }

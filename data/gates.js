@@ -8,6 +8,7 @@ window.SB_GATES = {
     maintenance: { ar: "تحت الصيانة", en: "Under maintenance" }
   },
   pages: {
-    "pov.html": { status: "wip", badge: "build" }
+    "pov.html": { status: "wip", badge: "build" },
+    "game.html": { status: "wip", badge: "build" }
   }
 };
