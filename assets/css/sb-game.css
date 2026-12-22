@@ -75,6 +75,7 @@ body[data-stage="flight"] #g-controls, body[data-stage="approach"] #g-controls {
 body[data-stage="approach"] #g-fire { display: none; }
 body[data-stage="flight"] .g-pad-arm { display: none; }
 body[data-stage="launch"] #g-strip, body[data-stage="result"] #g-strip { opacity: 0; }
+body[data-stage="lab"] #g-strip { opacity: 0; pointer-events: none; }
 
 /* ---------- result ---------- */
 #g-result { position: fixed; inset: 0; z-index: 40; display: none; place-items: center; background: rgba(2,6,12,.82); backdrop-filter: blur(6px); padding: 20px; }
