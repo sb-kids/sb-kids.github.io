@@ -52,8 +52,8 @@
   #toast.err { background:#3a1620; color:#ffd9df; border-color:#6b2436; }
 </style>
 <!-- sb-build:start -->
-<meta name="sb-build" content="bcecd6e9">
-<script>window.SB_BUILD="bcecd6e9";
+<meta name="sb-build" content="f0d11334">
+<script>window.SB_BUILD="f0d11334";
 (function(){try{
   if(sessionStorage.getItem("sb.build.tried")===window.SB_BUILD)return;
   fetch("build.json",{cache:"no-store"}).then(function(r){return r.json()}).then(function(b){
@@ -277,6 +277,10 @@
       var path = "assets/covers/" + id + "-" + Date.now() + ".jpg";
       api("/upload", { method: "POST", body: { path: path, data: b64 } }).then(function (r) {
         if (r.status === 200 && r.body.ok) {
+          var im = document.querySelector('[data-coverimg="' + id + '"]');
+          if (im) im.src = "/" + r.body.path;
+          var pp = document.querySelector('[data-coverpath="' + id + '"]');
+          if (pp) pp.textContent = r.body.path;
           save("cover " + id, function (n) {
             n.episodes[id] = n.episodes[id] || {};
             n.episodes[id].cover = r.body.path;
