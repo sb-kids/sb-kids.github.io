@@ -52,8 +52,8 @@
   #toast.err { background:#3a1620; color:#ffd9df; border-color:#6b2436; }
 </style>
 <!-- sb-build:start -->
-<meta name="sb-build" content="d438a802">
-<script>window.SB_BUILD="d438a802";
+<meta name="sb-build" content="bf50c987">
+<script>window.SB_BUILD="bf50c987";
 (function(){try{
   if(sessionStorage.getItem("sb.build.tried")===window.SB_BUILD)return;
   fetch("build.json",{cache:"no-store"}).then(function(r){return r.json()}).then(function(b){
@@ -355,8 +355,9 @@
       extra.push(pg);
     });
     var LABEL = { "game.html": "لعبة أنتيكيثيرا ٣D", "pov.html": "POV" };
+    var PATHS = { "game.html": "/antikythera-game/game.html" };
     extra.forEach(function (pg) {
-      launchRow(host, LABEL[pg] || pg, "#owner-open:/" + pg, "wip", "لسه تحت الإنشاء، بتفتح لك انت بس");
+      launchRow(host, LABEL[pg] || pg, "#owner-open:" + (PATHS[pg] || "/" + pg), "wip", "لسه تحت الإنشاء، بتفتح لك انت بس");
     });
     fillOwnerLinks();
 
