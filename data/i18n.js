@@ -104,6 +104,8 @@ window.SB_I18N = {
       quality: "جودة الرسم", high: "عالية", low: "منخفضة",
       fullscreen: "الشاشة الكاملة", fsOn: "شغالة", fsOff: "مقفولة",
       language: "اللغة",
+      scopeQ: "إيه اللي بتشوفه في العينة؟", scopeFocus: "التركيز",
+
       done: "تم",
       soundLive: "الصوت شغال", soundTap: "دوس لتشغيل الصوت",
       stageTag: "المرحلة", stage1: "الإطلاق", stage2: "الرحلة", stage3: "الاقتراب", stage4: "النتيجة", stage5: "المعمل",
@@ -229,6 +231,8 @@ window.SB_I18N = {
       quality: "Graphics", high: "High", low: "Low",
       fullscreen: "Fullscreen", fsOn: "On", fsOff: "Off",
       language: "Language",
+      scopeQ: "What do you see in the specimen?", scopeFocus: "Focus",
+
       done: "Done",
       soundLive: "Sound on", soundTap: "Tap to turn sound on",
       stageTag: "Stage", stage1: "Launch", stage2: "Flight", stage3: "Approach", stage4: "Result", stage5: "The lab",
