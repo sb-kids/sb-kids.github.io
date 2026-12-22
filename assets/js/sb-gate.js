@@ -173,8 +173,7 @@
     if (isUnlocked()) {
       if (selfWip) addRibbon(entry);
       badgeLinks(false);
-      setTimeout(function () { badgeLinks(false); }, 700);
-      setTimeout(function () { badgeLinks(false); }, 1800);
+      sweep(false);
       return;
     }
 
@@ -196,8 +195,17 @@
 
     if (selfWip) showVeil(entry);
     badgeLinks(true);
-    setTimeout(function () { badgeLinks(true); }, 700);
-    setTimeout(function () { badgeLinks(true); }, 1800);
+    sweep(true);
+  }
+
+  /* links are often written into the page after it loads (the library fills its
+     cards from data), so keep checking for a little while */
+  function sweep(locked) {
+    var n = 0;
+    var t = setInterval(function () {
+      badgeLinks(locked);
+      if (++n >= 12) clearInterval(t);
+    }, 1200);
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
