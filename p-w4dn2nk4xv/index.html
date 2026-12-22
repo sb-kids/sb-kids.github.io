@@ -52,8 +52,8 @@
   #toast.err { background:#3a1620; color:#ffd9df; border-color:#6b2436; }
 </style>
 <!-- sb-build:start -->
-<meta name="sb-build" content="562e5038">
-<script>window.SB_BUILD="562e5038";
+<meta name="sb-build" content="4f6141d8">
+<script>window.SB_BUILD="4f6141d8";
 (function(){try{
   if(sessionStorage.getItem("sb.build.tried")===window.SB_BUILD)return;
   fetch("build.json",{cache:"no-store"}).then(function(r){return r.json()}).then(function(b){
@@ -156,7 +156,10 @@
         $("#gate").classList.add("hide");
         $("#app").classList.remove("hide");
         $("#forget").classList.remove("hide");
-        render();
+        api("/gate-token").then(function (g) {
+          if (g.status === 200 && g.body && g.body.token) { gateToken = g.body.token; gateTokenAsked = true; }
+          render();
+        }).catch(function () { render(); });
       } else if (r.status === 401) {
         try { localStorage.removeItem(KEY_STORE); } catch (e) {}
         msg($("#gateMsg"), "المفتاح غلط.", "err");
