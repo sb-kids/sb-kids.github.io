@@ -82,6 +82,8 @@ h2{font-size:clamp(27px,3.8vw,42px)}
   border:1px solid rgba(92,230,214,.5);color:#e6fffb;font-weight:700;font-size:16px
 }
 .nav-cta:hover{background:rgba(92,230,214,.28)}
+.header-inner > .brand,.header-inner > .nav,.header-inner > .nav-cta,.header-inner > .sub-btn,.header-inner > .lang-switch{flex:0 0 auto}
+.header-inner > .nav-cta{white-space:nowrap}
 .burger{display:none;margin-inline-start:auto;width:56px;height:56px;border-radius:18px;background:rgba(255,255,255,.07);border:1px solid var(--line);color:#fff;align-items:center;justify-content:center;cursor:pointer}
 .burger span{display:block;width:22px;height:2px;background:#fff;position:relative;border-radius:2px}
 .burger span::before,.burger span::after{content:"";position:absolute;left:0;width:22px;height:2px;background:#fff;border-radius:2px}
