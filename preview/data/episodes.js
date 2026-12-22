@@ -71,7 +71,7 @@ window.SB_DATA = {
     stats: [
       { value: "6", label: "محاور معرفية" },
       { value: "3D", label: "تجارب تفاعلية" },
-      { value: "1", label: "حلقة متاحة الآن" }
+      { value: "2", label: "حلقة متاحة الآن" }
     ]
   },
 
@@ -248,16 +248,73 @@ window.SB_DATA = {
       }
     },
     {
-      id: "next-medicine",
+      id: "free-choice",
       number: 2,
-      status: "soon",
-      category: "medicine",
-      categoryLabel: "الطب والأحياء",
-      title: "الحلقة القادمة",
-      short: "قيد الإنتاج. نفس الفكرة: فيلم قصير، وبعده تجربة تفاعلية تفتحها بنفسك.",
-      cover: "assets/covers/soon-02.svg?v=5aa05dff",
-      duration: "—",
-      published: "قريبًا"
+      status: "published",
+      category: "mind",
+      categoryLabel: "العقل والقرار",
+      overline: "SB ORIGINALS",
+      title: "هل أنت حر فعلاً؟",
+      titleEn: "THE ILLUSION OF FREE CHOICE",
+      subtitleEn: "THE ILLUSION OF FREE CHOICE",
+      short:
+        "حلقة عن الحرية: هل القرار اللي بتاخده كل يوم هو قرارك فعلاً، ولا حاجة تانية بتختاره بدالك؟",
+      cover: "assets/covers/ep02-poster.png",
+      hero: "assets/covers/ep02-wide.png",
+      video: "assets/video/sb-originals-ep02.mp4",
+      poster: "assets/covers/ep02-poster.png",
+      duration: "2:17",
+      published: "ديسمبر 2026",
+      vertical: true,
+      sourcesCaveat:
+        "التأثير الإدراكي للحقيقة الوهمية، والتأثير الاجتماعي، والتسويق العاطفي، وخوارزميات التوصية أربعة مفاهيم مختلفة — والحلقة مش بتقدّمهم كآلية واحدة بتتحكم في العقل.",
+      sources: [
+        {
+          label: "Hasher, Goldstein & Toppino (1977) — Frequency and the conference of referential validity",
+          url: "https://doi.org/10.1016/S0022-5371(77)80012-1",
+          credit: "Journal of Verbal Learning and Verbal Behavior",
+          note: "الورقة الأصلية اللي وصفت تأثير الحقيقة الوهمية: التكرار بيخلّي الجملة تبان صح.",
+          noteEn: "The original paper describing the illusory truth effect: repetition makes a claim feel true."
+        },
+        {
+          label: "Fazio, Brashier, Payne & Marsh (2015) — Knowledge does not protect against illusory truth",
+          url: "https://pubmed.ncbi.nlm.nih.gov/26301795/",
+          credit: "Journal of Experimental Psychology: General",
+          note: "التأثير بيحصل حتى مع الناس اللي عندها معرفة بالموضوع، مش بسبب الجهل.",
+          noteEn: "The effect happens even in people who know the subject; it is not about ignorance."
+        },
+        {
+          label: "Asch (1951) — Effects of group pressure upon the modification and distortion of judgments",
+          url: "https://gwern.net/doc/psychology/1952-asch.pdf",
+          credit: "Groups, Leadership and Men",
+          note: "تجربة آخ الأساسية في التأثير الاجتماعي على الحكم.",
+          noteEn: "Asch's basic experiment on social influence over judgement."
+        },
+        {
+          label: "Covington, Adams & Sargin (2016) — Deep Neural Networks for YouTube Recommendations",
+          url: "https://dl.acm.org/doi/10.1145/2959100.2959190",
+          credit: "RecSys '16",
+          note: "إزاي نظام توصية بيختار الفيديو اللي بعده.",
+          noteEn: "How a recommendation system picks the next video."
+        },
+        {
+          label: "Bruns (2019) — Filter bubble",
+          url: "https://doi.org/10.14763/2019.4.1426",
+          credit: "Internet Policy Review",
+          note: "مراجعة نقدية لفكرة «فقاعة الفلتر».",
+          noteEn: "A critical review of the filter-bubble idea."
+        }
+      ],
+      en: {
+        title: "The Illusion of Free Choice",
+        categoryLabel: "Mind and choice",
+        overline: "SB ORIGINALS",
+        short: "An episode about freedom: is the decision you make every day really yours, or is something else choosing it for you?",
+        duration: "2:17",
+        published: "December 2026",
+        sourcesCaveat:
+          "The illusory truth effect, social influence, emotional marketing and recommendation algorithms are four different concepts, and the episode does not present them as one mechanism controlling the mind."
+      }
     },
     {
       id: "next-tech",
@@ -267,7 +324,7 @@ window.SB_DATA = {
       categoryLabel: "التكنولوجيا والذكاء الاصطناعي",
       title: "الحلقة القادمة",
       short: "قيد الإنتاج. نفس الفكرة: فيلم قصير، وبعده تجربة تفاعلية تفتحها بنفسك.",
-      cover: "assets/covers/soon-03.svg?v=5aa05dff",
+      cover: "assets/covers/soon-03.svg?v=f8028ff2",
       duration: "—",
       published: "قريبًا"
     },
@@ -279,7 +336,7 @@ window.SB_DATA = {
       categoryLabel: "التاريخ والحضارات",
       title: "الحلقة القادمة",
       short: "قيد الإنتاج. نفس الفكرة: فيلم قصير، وبعده تجربة تفاعلية تفتحها بنفسك.",
-      cover: "assets/covers/soon-04.svg?v=5aa05dff",
+      cover: "assets/covers/soon-04.svg?v=f8028ff2",
       duration: "—",
       published: "قريبًا"
     }

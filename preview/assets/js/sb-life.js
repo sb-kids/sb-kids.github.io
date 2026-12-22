@@ -220,6 +220,13 @@
   mascot.className = "sb-mascot";
   mascot.innerHTML =
     '<div class="sb-tipbar"><p class="sb-tip" id="sb-tip"></p></div>' +
+    '<button type="button" class="sb-sound" id="sb-sound" aria-pressed="false" aria-label="صوت زينو">' +
+      '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+        '<path class="spk" d="M4 9.2h3.4L12.4 5v14L7.4 14.8H4z"/>' +
+        '<path class="wv" d="M15.2 9.2a4.1 4.1 0 0 1 0 5.6M17.8 6.6a7.6 7.6 0 0 1 0 10.8"/>' +
+        '<path class="cut" d="M4.6 4.2 19.4 19"/>' +
+      '</svg>' +
+    '</button>' +
     '<button type="button" class="sb-figure" id="sb-figure" aria-label="مساعد SB — اضغط للخيارات السريعة">' +
       '<span class="sb-figure-in">' +
         '<svg viewBox="' + RIG.viewBox + '" class="sb-svg" aria-hidden="true">' + RIG.markup +
@@ -240,6 +247,16 @@
       '</div>' +
     '</div>';
   document.body.appendChild(mascot);
+
+  /* On an episode page the dock would sit on top of the film and its controls,
+     so there he stands in the flow just under the player instead. */
+  var playerShell = document.querySelector(".player-shell");
+  if (playerShell && playerShell.parentNode) {
+    mascot.classList.add("is-inline");
+    document.body.classList.add("sb-inline-mascot");
+    playerShell.parentNode.insertBefore(mascot, playerShell.nextSibling);
+  }
+
   var scrim = document.createElement("div");
   scrim.className = "sb-scrim";
   document.body.appendChild(scrim);
@@ -638,4 +655,67 @@
     dressIn: function (root, key) { dressIn(root, OUTFITS[key] || null); },
     openBubble: openBubble, closeBubble: closeBubble, say: say
   };
+})();
+
+/* ---------------- Zeno's voice (site shell only) ----------------
+   Six recorded lines live in assets/audio/zeno. The home screen starts with
+   hello, then pick, then sub; an episode page starts with intro, then game,
+   then sub. Once the pool is spent he cycles zeno_tap. Nothing plays before a
+   tap, a new tap cuts the line that is playing, and the mute is the same key the
+   game uses, so one preference covers the whole site. */
+(function () {
+  "use strict";
+  var figure = document.getElementById("sb-figure");
+  if (!figure) return;
+  var DIR = "assets/audio/zeno/";
+  var isEpisode = !!document.querySelector(".player-shell") || /episode\.html/i.test(location.pathname);
+  var POOL = isEpisode ? ["ep_intro", "ep_game", "home_sub"] : ["home_hello", "home_pick", "home_sub"];
+  var TAIL = "zeno_tap";
+  var KEY = "sb.game.muted";
+  var audio = new Audio();
+  audio.preload = "none";
+  var step = 0, playing = false;
+
+  function isMuted() { try { return localStorage.getItem(KEY) === "1"; } catch (e) { return false; } }
+  function paint() {
+    var b = document.getElementById("sb-sound");
+    if (!b) return;
+    var m = isMuted();
+    b.setAttribute("aria-pressed", m ? "true" : "false");
+    b.classList.toggle("is-off", m);
+    b.setAttribute("aria-label", m ? "صوت زينو مقفول — اضغط لتشغيله" : "صوت زينو شغال — اضغط لكتمه");
+  }
+  function stop() {
+    playing = false;
+    try { if (!audio.paused) audio.pause(); } catch (e) {}
+    try { audio.currentTime = 0; } catch (e) {}
+    figure.classList.remove("is-talking");
+  }
+  function speak() {
+    if (isMuted()) { paint(); return; }
+    var name = step < POOL.length ? POOL[step++] : TAIL;
+    stop();
+    audio.src = DIR + name + ".mp3";
+    playing = true;
+    figure.classList.add("is-talking");
+    var p = audio.play();
+    if (p && p.catch) p.catch(function () { playing = false; figure.classList.remove("is-talking"); });
+  }
+  audio.addEventListener("ended", stop);
+  audio.addEventListener("error", stop);
+  audio.addEventListener("pause", function () { if (!playing) figure.classList.remove("is-talking"); });
+  figure.addEventListener("click", speak);
+
+  var btn = document.getElementById("sb-sound");
+  if (btn) btn.addEventListener("click", function (e) {
+    e.stopPropagation();
+    var m = !isMuted();
+    try { localStorage.setItem(KEY, m ? "1" : "0"); } catch (err) {}
+    if (window.SB_AUDIO && typeof window.SB_AUDIO.setMuted === "function") window.SB_AUDIO.setMuted(m);
+    if (m) stop();
+    paint();
+  });
+  window.addEventListener("storage", function (e) { if (e.key === KEY) paint(); });
+  paint();
+  window.SB_ZENO_VOICE = { speak: speak, stop: stop, muted: isMuted };
 })();
