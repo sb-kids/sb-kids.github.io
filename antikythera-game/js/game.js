@@ -4,6 +4,7 @@ import { UI } from './ui.js';
 import { Player } from './player.js';
 import { Shark } from './shark.js';
 import { initAssets, loadModel } from './assets.js';
+import { dressSite } from './site.js';
 
 const N = window.NZ, E = window.ENV;
 
@@ -141,6 +142,16 @@ class Game{
       const g = await loadModel('reef-shark');
       this.shark.useModel(g);
     }catch(e){ console.warn('shark model failed, using procedural stand-in', e); }
+
+    // licensed cargo and seabed life
+    try{
+      this.site = await dressSite(this.scene, {
+        heightAt: (x, z) => E.heightAt(x, z),
+        mechPos: this.mechPos,
+        wreckBox: new THREE.Box3().setFromObject(this.wreck),
+        onProgress: (p) => { const b=document.querySelector('#boot .b'); if(b) b.textContent='بحمّل الحطام… '+Math.round(p*100)+'%'; }
+      });
+    }catch(e){ console.warn('site dressing failed', e); }
 
     this.ui.bootOff();
     this.ui.screen('start');

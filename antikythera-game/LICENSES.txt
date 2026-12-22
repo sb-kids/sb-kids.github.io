@@ -46,7 +46,16 @@ Shark: "Reef Shark" by tevy.dev
            publisher's own checksum)
   Changes: scaled to about 4.6 m in game; swim clip played through three.js AnimationMixer.
 
-Models downloaded and licence-checked but not yet wired into this build (all tevy.dev,
+Models in use in this build (all tevy.dev, CC0 1.0, sha256 verified against the
+publisher's checksums; full record in assets/models/_licences.json):
+  reef-shark
+  standing-amphora, lying-amphora, broken-amphora
+  bronze-corinthian-helmet, bronze-leaf-blade-sword, marble-torso-sculpture,
+  fallen-marble-head, standing-bronze-figure, ancient-coin-tray
+  reef-rocks, table-coral, brain-coral, purple-sea-fan, kelp-stalk, seagrass-patch,
+  orange-starfish, yellow-vase-sponge, seabed-scatter
+
+Models downloaded and licence-checked but not used in this build (all tevy.dev,
 CC0 1.0, sha256 verified; full record in assets/models/_licences.json):
   shipwreck-bow / shipwreck-midship / shipwreck-stern, standing-amphora, lying-amphora,
   broken-amphora, half-buried-storage-jar, wooden-amphora-rack, bronze-corinthian-helmet,
