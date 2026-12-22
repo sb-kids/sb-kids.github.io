@@ -13,10 +13,7 @@ window.SB_I18N = {
       cta: "عِش التجربة",
       menu: "القائمة",
       switch: "English",
-      switchLabel: "تغيير اللغة",
-      subscribe: "اشترك في القناة",
-      subscribeShort: "اشترك",
-      subscribeLabel: "اشترك في قناة SB على تيك توك"
+      switchLabel: "تغيير اللغة"
     },
     footer: {
       tagline: "كل حلقة بتتحول لتجربة تفتحها وتستكشفها. مصادر كل حلقة مذكورة في صفحتها.",
@@ -61,7 +58,6 @@ window.SB_I18N = {
       howLead: "كل حلقات الموقع بتقرأ من data/episodes.js — زوّد عنصر واحد، حط الغلاف، وخلص."
     },
     episode: {
-      subscribeNext: "لو عايز الحلقة الجاية، اشترك في القناة",
       crumb: "الحلقة",
       eyebrow: "الحلقة",
       timeline: "أهم المحطات",
@@ -100,12 +96,10 @@ window.SB_I18N = {
       start: "ابدأ", episode1: "SB · الحلقة 1",
       settings: "الإعدادات",
       audioNote: "الصوت هيتشغل أول ما تدوس ابدأ",
-      sound: "الصوت", voice: "صوت زينو", boss: "المركبة الكبيرة", on: "شغال", off: "مقفول",
+      sound: "الصوت", voice: "صوت زينو", boss: "المركبة الكبيرة", scopeQ: "إيه اللي بتشوفه في العينة؟", scopeFocus: "التركيز", scopeSharpen: "حرّك التركيز لحد ما الصورة تبقى واضحة", scopeRight: "صح! ", scopeWrong: "مش دي. بص تاني.", on: "شغال", off: "مقفول",
       quality: "جودة الرسم", high: "عالية", low: "منخفضة",
       fullscreen: "الشاشة الكاملة", fsOn: "شغالة", fsOff: "مقفولة",
       language: "اللغة",
-      scopeQ: "إيه اللي بتشوفه في العينة؟", scopeFocus: "التركيز",
-
       done: "تم",
       soundLive: "الصوت شغال", soundTap: "دوس لتشغيل الصوت",
       stageTag: "المرحلة", stage1: "الإطلاق", stage2: "الرحلة", stage3: "الاقتراب", stage4: "النتيجة", stage5: "المعمل",
@@ -115,7 +109,7 @@ window.SB_I18N = {
       laser: "ليزر", grab: "اسحب", release: "ارمي",
       up: "فوق", down: "تحت", left: "شمال", right: "يمين",
       armUp: "ذراع ↑", armDown: "ذراع ↓",
-      score: "النقاط", zenoName: "زينو", back: "ارجع للحلقة",
+      score: "نقاطك", zenoName: "زينو", back: "ارجع للحلقة",
       rotate: "لف الموبايل بالعرض",
       rotateNote: "اللعبة معمولة بالعرض عشان الزراير تبقى تحت إيديك",
       hint: "تلات أنوار واحدة ورا التانية… دوس أول ما النور يطفي",
@@ -140,10 +134,7 @@ window.SB_I18N = {
       cta: "Play the experience",
       menu: "Menu",
       switch: "العربية",
-      switchLabel: "Switch language",
-      subscribe: "Subscribe on TikTok",
-      subscribeShort: "Subscribe",
-      subscribeLabel: "Subscribe to the SB channel on TikTok"
+      switchLabel: "Switch language"
     },
     footer: {
       tagline: "Every episode becomes an experience you open and explore yourself. Each episode lists its own sources on its page.",
@@ -188,7 +179,6 @@ window.SB_I18N = {
       howLead: "Every episode on the site reads from data/episodes.js — add one object, drop the cover, done."
     },
     episode: {
-      subscribeNext: "Want the next episode? Subscribe to the channel",
       crumb: "Episode",
       eyebrow: "Episode",
       timeline: "Key moments",
@@ -227,12 +217,10 @@ window.SB_I18N = {
       start: "Start", episode1: "SB · EPISODE 1",
       settings: "Settings",
       audioNote: "Sound starts the moment you tap Start",
-      sound: "Sound", voice: "Zeno's voice", boss: "The big ship", on: "On", off: "Off",
+      sound: "Sound", voice: "Zeno's voice", boss: "The big ship", scopeQ: "What are you looking at?", scopeFocus: "Focus", scopeSharpen: "Move the focus until the field is sharp", scopeRight: "Correct! ", scopeWrong: "Not that one. Look again.", on: "On", off: "Off",
       quality: "Graphics", high: "High", low: "Low",
       fullscreen: "Fullscreen", fsOn: "On", fsOff: "Off",
       language: "Language",
-      scopeQ: "What do you see in the specimen?", scopeFocus: "Focus",
-
       done: "Done",
       soundLive: "Sound on", soundTap: "Tap to turn sound on",
       stageTag: "Stage", stage1: "Launch", stage2: "Flight", stage3: "Approach", stage4: "Result", stage5: "The lab",

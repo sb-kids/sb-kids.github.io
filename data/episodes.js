@@ -71,7 +71,7 @@ window.SB_DATA = {
     stats: [
       { value: "6", label: "محاور معرفية" },
       { value: "3D", label: "تجارب تفاعلية" },
-      { value: "2", label: "حلقة متاحة الآن" }
+      { value: "1", label: "حلقة متاحة الآن" }
     ]
   },
 
@@ -156,18 +156,102 @@ window.SB_DATA = {
           noteEn: "The real surface mosaic mapped onto the shape in the game."
         },
         {
-          label: "Wikimedia Commons — Oesophagus (Dimitar Mitev, CC BY-SA 3.0)",
-          url: "https://commons.wikimedia.org/wiki/File:Oesophagus.jpg",
-          credit: "Dimitar Mitev — CC BY-SA 3.0",
-          note: "صورة حقيقية للمريء في فصل المعمل: الصورة كاملة كما نشرت، من غير قص أو تعديل.",
-          noteEn: "The real oesophagus photograph in the lab chapter, shown unmodified."
+          label: "Nature Astronomy — Abundant ammonia and nitrogen-rich soluble organic matter in samples from asteroid (101955) Bennu",
+          url: "https://www.nature.com/articles/s41550-024-02472-9",
+          credit: "Nature Astronomy — 29 يناير 2025",
+          note: "الورقة الأساسية للمركبات: 33 حمض أميني منهم 14 من الـ20 اللي بتكوّن البروتين والجليسين أكترهم (44 نانومول/جرام)، أمينات، فورمالدهيد، أحماض كربوكسيلية، هيدروكربونات عطرية متعددة الحلقات، حلقات نيتروجينية فيها الخمس قواعد، وأمونيا أعلى من أي نيزك تاني.",
+          noteEn: "The main organics paper: 33 amino acids including 14 of the 20 protein ones with glycine most abundant (44 nmol/g), amines, formaldehyde, carboxylic acids, PAHs, N-heterocycles carrying all five nucleobases, and more ammonia than any other meteorite."
         },
         {
-          label: "Wikimedia Commons — Epith transitional (Echinaceapallida, CC BY-SA 4.0)",
-          url: "https://commons.wikimedia.org/wiki/File:Epith_transitional.jpg",
-          credit: "Echinaceapallida — CC BY-SA 4.0",
-          note: "صورة حقيقية للمثانة في فصل المعمل: الصورة كاملة كما نشرت، من غير قص أو تعديل.",
-          noteEn: "The real bladder photograph in the lab chapter, shown unmodified."
+          label: "PNAS — Prebiotic organic compounds in samples of asteroid Bennu indicate heterogeneous aqueous alteration",
+          url: "https://www.pnas.org/doi/10.1073/pnas.2512461122",
+          credit: "PNAS 122 (49) — 24 نوفمبر 2025",
+          note: "قارنت أنواع الحصى المختلفة في العينة، ولقت إن توزيع المركبات العضوية مختلف بينهم — يعني التغيير المائي حصل على أكتر من مرحلة.",
+          noteEn: "Compared the different particle types in the sample and found the organic distributions differ between them, meaning aqueous alteration happened in more than one stage."
+        },
+        {
+          label: "Nature Geoscience — Bio-essential sugars in samples from asteroid Bennu",
+          url: "https://www.nature.com/articles/s41561-025-01838-6",
+          credit: "Nature Geoscience — 2 ديسمبر 2025",
+          note: "السكريات: ريبوز وجلوكوز وليكسوز وزايلوز وأرابينوز وجالاكتوز. والديوكسي ريبوز (سكر الـDNA) مش موجود — وده اللي بيخلي «RNA الأول» نقطة العينة بتقولها بنفسها.",
+          noteEn: "The sugars: ribose, glucose, lyxose, xylose, arabinose and galactose. Deoxyribose, the DNA sugar, is not there, which is what makes the RNA-first point something the sample says on its own."
+        },
+        {
+          label: "Wikimedia Commons — NWA 5930 barred-olivine chondrule (Solar Anamnesis, CC0)",
+          url: "https://commons.wikimedia.org/wiki/File:NWA_5930_Meteorite_Thin_Section_Chondrule_-_Image_7.jpg",
+          credit: "Solar Anamnesis — CC0",
+          note: "شريحة رقيقة حقيقية: كوندرول أوليفين مشبّك، معروضة زي ما هي بدون تعديل.",
+          noteEn: "A real thin section: a barred-olivine chondrule, shown unmodified."
+        },
+        {
+          label: "Wikimedia Commons — NWA 2224 whole thin section (Solaranamnesis, CC0)",
+          url: "https://commons.wikimedia.org/wiki/File:Northwest_Africa_(NWA)_2224_Meteorite_Thin_Section.jpg",
+          credit: "Solaranamnesis — CC0",
+          note: "مقطع كامل لكوندرايت كربوني CV3، معروض زي ما هو بدون تعديل.",
+          noteEn: "A whole CV3 carbonaceous chondrite section, shown unmodified."
+        },
+        {
+          label: "Wikimedia Commons — Hart CK3 chondrule (North Creaton, CC BY-SA 4.0)",
+          url: "https://commons.wikimedia.org/wiki/File:Hart_CK3_Chondrule-5mmFOV-01.jpg",
+          credit: "North Creaton، تصوير Keith D. Lemons — CC BY-SA 4.0",
+          note: "كوندرول واحد في مجال 5 مم، معروض زي ما هو بدون تعديل.",
+          noteEn: "One chondrule in a 5 mm field, shown unmodified."
+        },
+        {
+          label: "Wikimedia Commons — JaH 026 L3.1 in cross-polarised light (Jeff Barton, CC BY 2.0)",
+          url: "https://commons.wikimedia.org/wiki/File:JaH_026_type_L3.1_xpolar.jpg",
+          credit: "Jeff Barton — CC BY 2.0",
+          note: "كوندرايت عادي تحت ضوء مستقطب متقاطع، معروض زي ما هو بدون تعديل.",
+          noteEn: "An ordinary chondrite under crossed polarisers, shown unmodified."
+        },
+        {
+          label: "Wikimedia Commons — Glassy chondrule (Bérczi Szaniszló, CC BY-SA 3.0)",
+          url: "https://commons.wikimedia.org/wiki/File:Glassy_chondrule.jpg",
+          credit: "Bérczi Szaniszló — CC BY-SA 3.0",
+          note: "كوندرول زجاجي، معروض زي ما هو بدون تعديل.",
+          noteEn: "A glassy chondrule, shown unmodified."
+        },
+        {
+          label: "Wikimedia Commons — Chilean ordinary chondrite L6 under the microscope (Camilacaviedescameron, CC BY-SA 4.0)",
+          url: "https://commons.wikimedia.org/wiki/File:Condrito_Ordinario_chileno_bajo_el_microscopio_con_luz_transmitida,_nicoles_cruzados.jpg",
+          credit: "Camilacaviedescameron — CC BY-SA 4.0",
+          note: "كوندرايت عادي L6 بضوء نافذ ونيكول متقاطع، معروض زي ما هو بدون تعديل.",
+          noteEn: "An L6 ordinary chondrite in transmitted light with crossed nicols, shown unmodified."
+        },
+        {
+          label: "Wikimedia Commons — Shock vein with ringwoodite (Ringwoodit, CC BY-SA 4.0)",
+          url: "https://commons.wikimedia.org/wiki/File:Schockader_mit_Ringwoodit.jpg",
+          credit: "Ringwoodit — CC BY-SA 4.0",
+          note: "عرق صدمة فيه رينجوودايت، معروض زي ما هو بدون تعديل.",
+          noteEn: "A shock vein carrying ringwoodite, shown unmodified."
+        },
+        {
+          label: "Wikimedia Commons — CV3 carbonaceous chondrule at 5x (Steve Jurvetson, CC BY 2.0)",
+          url: "https://commons.wikimedia.org/wiki/File:CV3_Carbonaceous_Chondrule_%E2%80%94_5x_Zoom_(50868372247).jpg",
+          credit: "Steve Jurvetson — CC BY 2.0",
+          note: "كوندرول كربوني بتكبير 5×، معروض زي ما هو بدون تعديل.",
+          noteEn: "A carbonaceous chondrule at 5x zoom, shown unmodified."
+        },
+        {
+          label: "Wikimedia Commons — Chondrules in a meteorite slice under the microscope (Estephend, CC BY 4.0)",
+          url: "https://commons.wikimedia.org/wiki/File:Microscopic_photo_of_a_meteorite_slice.jpg",
+          credit: "Estephend — CC BY 4.0",
+          note: "كوندرولات متزاحمة تحت الميكروسكوب، معروضة زي ما هي بدون تعديل.",
+          noteEn: "Packed chondrules under the microscope, shown unmodified."
+        },
+        {
+          label: "Wikimedia Commons — CV3 carbonaceous chondrules (Steve Jurvetson, CC BY 2.0)",
+          url: "https://commons.wikimedia.org/wiki/File:CV3_Carbonaceous_Chondrules_(50867554858).jpg",
+          credit: "Steve Jurvetson — CC BY 2.0",
+          note: "سطح مقطوع فيه كوندرولات، معروض زي ما هو بدون تعديل.",
+          noteEn: "A cut surface with chondrules, shown unmodified."
+        },
+        {
+          label: "Wikimedia Commons — Detailed meteorite slice (Ahmad Fairuz, CC BY 4.0)",
+          url: "https://commons.wikimedia.org/wiki/File:10499_-_Detailed_Slice.png",
+          credit: "Ahmad Fairuz — CC BY 4.0",
+          note: "شريحة نيزك كاملة مصوّرة بالعين مش من خلال الميكروسكوب، معروضة زي ما هي بدون تعديل.",
+          noteEn: "A whole meteorite slice photographed by eye rather than through a microscope, shown unmodified."
         }
       ],
       en: {
@@ -262,79 +346,16 @@ window.SB_DATA = {
       }
     },
     {
-      id: "free-choice",
+      id: "next-medicine",
       number: 2,
-      status: "published",
-      category: "mind",
-      categoryLabel: "العقل والقرار",
-      overline: "SB ORIGINALS",
-      title: "هل أنت حر فعلاً؟",
-      titleEn: "THE ILLUSION OF FREE CHOICE",
-      subtitleEn: "THE ILLUSION OF FREE CHOICE",
-      short:
-        "حلقة عن الحرية: هل القرار اللي بتاخده كل يوم هو قرارك فعلاً، ولا حاجة تانية بتختاره بدالك؟",
-      cover: "assets/covers/ep02-poster-v9.png",
-      hero: "assets/covers/ep02-wide.png",
-      video: "assets/video/sb-originals-ep02.mp4",
-      poster: "assets/covers/ep02-poster-v9.png",
-      experience: "pov.html",
-      duration: "2:17",
-      published: "ديسمبر 2026",
-      vertical: true,
-      sourcesCaveat:
-        "التأثير الإدراكي للحقيقة الوهمية، والتأثير الاجتماعي، والتسويق العاطفي، وخوارزميات التوصية أربعة مفاهيم مختلفة — والحلقة مش بتقدّمهم كآلية واحدة بتتحكم في العقل.",
-      sources: [
-        {
-          label: "Hasher, Goldstein & Toppino (1977) — Frequency and the conference of referential validity",
-          url: "https://doi.org/10.1016/S0022-5371(77)80012-1",
-          credit: "Journal of Verbal Learning and Verbal Behavior",
-          note: "الورقة الأصلية اللي وصفت تأثير الحقيقة الوهمية: التكرار بيخلّي الجملة تبان صح.",
-          noteEn: "The original paper describing the illusory truth effect: repetition makes a claim feel true."
-        },
-        {
-          label: "Fazio, Brashier, Payne & Marsh (2015) — Knowledge does not protect against illusory truth",
-          url: "https://pubmed.ncbi.nlm.nih.gov/26301795/",
-          credit: "Journal of Experimental Psychology: General",
-          note: "التأثير بيحصل حتى مع الناس اللي عندها معرفة بالموضوع، مش بسبب الجهل.",
-          noteEn: "The effect happens even in people who know the subject; it is not about ignorance."
-        },
-        {
-          label: "Asch (1951) — Effects of group pressure upon the modification and distortion of judgments",
-          url: "https://gwern.net/doc/psychology/1952-asch.pdf",
-          credit: "Groups, Leadership and Men",
-          note: "تجربة آخ الأساسية في التأثير الاجتماعي على الحكم.",
-          noteEn: "Asch's basic experiment on social influence over judgement."
-        },
-        {
-          label: "Covington, Adams & Sargin (2016) — Deep Neural Networks for YouTube Recommendations",
-          url: "https://dl.acm.org/doi/10.1145/2959100.2959190",
-          credit: "RecSys '16",
-          note: "إزاي نظام توصية بيختار الفيديو اللي بعده.",
-          noteEn: "How a recommendation system picks the next video."
-        },
-        {
-          label: "Bruns (2019) — Filter bubble",
-          url: "https://doi.org/10.14763/2019.4.1426",
-          credit: "Internet Policy Review",
-          note: "مراجعة نقدية لفكرة «فقاعة الفلتر».",
-          noteEn: "A critical review of the filter-bubble idea."
-        }
-      ],
-      character: {
-        outfit: "scholar",
-        moves: ["think", "scroll"],
-        moveEvery: 9000
-      },
-      en: {
-        title: "The Illusion of Free Choice",
-        categoryLabel: "Mind and choice",
-        overline: "SB ORIGINALS",
-        short: "An episode about freedom: is the decision you make every day really yours, or is something else choosing it for you?",
-        duration: "2:17",
-        published: "December 2026",
-        sourcesCaveat:
-          "The illusory truth effect, social influence, emotional marketing and recommendation algorithms are four different concepts, and the episode does not present them as one mechanism controlling the mind."
-      }
+      status: "soon",
+      category: "medicine",
+      categoryLabel: "الطب والأحياء",
+      title: "الحلقة القادمة",
+      short: "قيد الإنتاج. نفس الفكرة: فيلم قصير، وبعده تجربة تفاعلية تفتحها بنفسك.",
+      cover: "assets/covers/soon-02.svg?v=00aae16b",
+      duration: "—",
+      published: "قريبًا"
     },
     {
       id: "next-tech",
@@ -344,7 +365,7 @@ window.SB_DATA = {
       categoryLabel: "التكنولوجيا والذكاء الاصطناعي",
       title: "الحلقة القادمة",
       short: "قيد الإنتاج. نفس الفكرة: فيلم قصير، وبعده تجربة تفاعلية تفتحها بنفسك.",
-      cover: "assets/covers/soon-03.svg?v=ded5ab8e",
+      cover: "assets/covers/soon-03.svg?v=00aae16b",
       duration: "—",
       published: "قريبًا"
     },
@@ -356,7 +377,7 @@ window.SB_DATA = {
       categoryLabel: "التاريخ والحضارات",
       title: "الحلقة القادمة",
       short: "قيد الإنتاج. نفس الفكرة: فيلم قصير، وبعده تجربة تفاعلية تفتحها بنفسك.",
-      cover: "assets/covers/soon-04.svg?v=ded5ab8e",
+      cover: "assets/covers/soon-04.svg?v=00aae16b",
       duration: "—",
       published: "قريبًا"
     }

@@ -15,7 +15,7 @@
   var GNAME_EN = CFG.titleEn || "Mission Bennu";
   var FACTS = CFG.facts || ["بينو كويكب عرضه نص كيلومتر، ودورته حول نفسه 4.3 ساعة."];
 
-  var BUILD = "build 2026-12-21 · 23:00";
+  var BUILD = "build 2026-12-22 · 16:37";
   var $ = function (s) { return document.querySelector(s); };
   var LG = window.SB_LANG || null;
   function TR(k, fallback) { var v = LG ? LG.t(k) : k; return v === k && fallback ? fallback : v; }
@@ -1193,7 +1193,7 @@
     m.position.set(side * (1.6 + Math.random() * 1.2), (Math.random() - 0.5) * 1.2, -30 - Math.random() * 4);
     m.scale.setScalar(2.4);
     sceneSpace.add(m);
-    S.enemies.push({ mesh: m, hp: 2, state: "approach", t: 0, baseX: m.position.x, cool: 0, hitFlash: 0 });
+    S.enemies.push({ mesh: m, hp: 4, state: "approach", t: 0, baseX: m.position.x, cool: 0, hitFlash: 0 });
     zenoAct("think");
     toast("مركبة غريبة! هتضرب", 1600);
     say(Z.enemy || "مركبة غريبة جاية عليك! اضربها قبل ما تضربك.", 3200, "enemy_spawn");
@@ -1203,7 +1203,7 @@
     var b = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff6b4d }));
     b.position.copy(from.position);
     sceneSpace.add(b);
-    S.bullets.push({ mesh: b, vz: speed || 9.5, vx: vx || 0, vy: vy || 0 });
+    S.bullets.push({ mesh: b, vz: speed || 12.5, vx: vx || 0, vy: vy || 0 });
     AUD.laser();
   }
   function removeEnemy(e) {
@@ -1397,13 +1397,13 @@
         m.position.y = py * 0.6 + Math.sin(clock * 1.1 + e.baseX) * 0.5;
         m.rotation.z = Math.sin(clock * 3 + e.baseX) * 0.35;
         m.rotation.y = Math.sin(clock * 1.2) * 0.3;
-        if (e.t > 1.4) { e.state = "aim"; e.t = 0; zenoAct("knocked"); toast("خد بالك — بتصوّب عليك!", 1100); AUD.tick(880, 0.09, 0.14); }
+        if (e.t > 1.2) { e.state = "aim"; e.t = 0; zenoAct("knocked"); toast("خد بالك — بتصوّب عليك!", 1100); AUD.tick(880, 0.09, 0.14); }
       } else if (e.state === "aim") {
         var k = Math.min(1, e.t / 0.9);
         m.userData.warn.material.opacity = 0.35 + Math.sin(clock * 18) * 0.3;
         m.userData.warn.scale.setScalar(1 + k * 0.6);
         m.rotation.z = Math.sin(clock * 6) * 0.12;
-        if (e.t > 0.9) { enemyBullet(m); m.userData.warn.material.opacity = 0; e.state = "strafe"; e.t = 0; e.cool = clock; }
+        if (e.t > 0.8) { enemyBullet(m, -2.2); enemyBullet(m, 2.2); m.userData.warn.material.opacity = 0; e.state = "strafe"; e.t = 0; e.cool = clock; }
       } else if (e.state === "retreat") {
         m.position.z -= dt * 3.2;
         m.position.y += dt * 0.6;
@@ -1416,11 +1416,11 @@
       bl.mesh.position.z += bl.vz * dt;
       if (bl.vx) bl.mesh.position.x += bl.vx * dt;
       if (bl.vy) bl.mesh.position.y += bl.vy * dt;
-      bl.mesh.position.x += (S.ship.x * 6.2 - bl.mesh.position.x) * dt * 1.6;
-      bl.mesh.position.y += (S.ship.y * 3.6 - bl.mesh.position.y) * dt * 1.6;
+      bl.mesh.position.x += (S.ship.x * 6.2 - bl.mesh.position.x) * dt * 0.9;
+      bl.mesh.position.y += (S.ship.y * 3.6 - bl.mesh.position.y) * dt * 0.9;
       if (bl.mesh.position.z > -2.0) {
         sceneSpace.remove(bl.mesh); S.bullets.splice(b, 1);
-        takeHit(9);
+        takeHit(16);
         toast("ضربوك! الأكسجين بينزل", 1400);
       } else if (bl.mesh.position.z > 4) { sceneSpace.remove(bl.mesh); S.bullets.splice(b, 1); }
     }
@@ -1555,7 +1555,7 @@
       var d = rel.length();
       if (d < 1.4) {
         h.alive = false; clearHazard(h); S.hazards.splice(i, 1);
-        takeHit(12);
+        takeHit(18);
       } else if (h.mesh.position.z > 2) { h.alive = false; clearHazard(h); S.hazards.splice(i, 1); }
     }
     updateEnemies(dt);
@@ -1794,7 +1794,7 @@
     }
     if (firstEntry && firstEntry.enemy) {
       var en = firstEntry.enemy;
-      en.hp -= 1 + (S.laserLvl || 0); en.hitFlash = 0.22; en.state = "retreat"; en.t = 0;
+      en.hp -= 1 + Math.min(1, S.laserLvl || 0); en.hitFlash = 0.22; en.state = "retreat"; en.t = 0;
       AUD.impact(); zenoAct("cheer");
       sparkAt(to, true);
       if (en.hp > 0) {
@@ -1813,7 +1813,7 @@
         toast("أسقطت مركبة معادية!", 1200);
         say(Z.kill || "أسقطتها! المركبة دي كانت جاية تضربنا.", 2600, "enemy_kill");
       } else {
-        toast("ضربة! المركبة اتخضّت", 900);
+        toast("ضربة! فاضل " + en.hp + " من 4", 1000);
         say(Z.enemyHit || "ضربتها! بس لسه فيها.", 2200, "enemy_hit");
       }
       return;
@@ -2016,83 +2016,99 @@
      unmodified, with author and licence under the eyepiece. The other ten are our own
      drawn illustrations, built to the feature that decides the answer in the spotting key.
      Nothing here claims to be a photographed slide. */
+  /* Eleven real photographed meteorites. Every one is a Commons file shipped exactly as
+     downloaded: no crop, no grade, so the "unmodified" line on each credit stays true.
+     rock-11 is a cut slice photographed as an object, not through a lens, so it is kept
+     out of the first slot of every run. */
   var SPECIMENS = [
-    { img: "assets/lab/spec-absorptive.jpg", ar: "ظهارة عمودية بسيطة ماصة", en: "Simple absorptive columnar epithelium",
-      siteAr: "الأمعاء الدقيقة", siteEn: "small intestine",
-      d1ar: "ظهارة عمودية بسيطة إفرازية", d1en: "Simple secretory columnar epithelium",
-      d2ar: "ظهارة مكعبة بسيطة", d2en: "Simple cuboidal epithelium",
-      factAr: "صف واحد من خلايا عالية، حدود فرشائية واضحة على السطح، وخلايا جوبلت بينها — دي حاجة الأمعاء.",
-      factEn: "One row of tall cells, a crisp striated border and goblet cells between them. That pair is the intestine." },
-    { img: "assets/lab/spec-secretory.jpg", ar: "ظهارة عمودية بسيطة إفرازية", en: "Simple secretory columnar epithelium",
-      siteAr: "المعدة", siteEn: "stomach",
-      d1ar: "ظهارة عمودية بسيطة ماصة", d1en: "Simple absorptive columnar epithelium",
-      d2ar: "ظهارة كاذبة التطبق", d2en: "Pseudostratified columnar epithelium",
-      factAr: "نواة بيضاوية في القاعدة وسيتوبلازم فاتح مليان مخاط فوقها، ومفيش حدود فرشائية ولا جوبلت — دي المعدة.",
-      factEn: "Basal oval nucleus with pale mucin above it, no border and no goblet cells. That is stomach, not intestine." },
-    { img: "assets/lab/spec-pseudo.jpg", ar: "ظهارة عمودية كاذبة التطبق مهدبة", en: "Pseudostratified ciliated columnar epithelium",
-      siteAr: "القصبة الهوائية", siteEn: "trachea",
-      d1ar: "ظهارة عمودية مطبقة", d1en: "Stratified columnar epithelium",
-      d2ar: "ظهارة عمودية بسيطة مهدبة", d2en: "Simple ciliated columnar epithelium",
-      factAr: "نواة في مستويات مختلفة فتبان كأنها صفوف، مع أهداب وخلايا جوبلت — طبقة واحدة بجد مش طبقتين.",
-      factEn: "Nuclei at several levels with cilia and goblet cells. It only looks layered; every cell reaches the basement membrane." },
-    { img: "assets/lab/real-oesophagus.png", real: true, ar: "ظهارة حرشفية مطبقة غير متقرنة", en: "Non-keratinised stratified squamous epithelium",
-      siteAr: "المريء", siteEn: "oesophagus",
-      who: "Dimitar Mitev", lic: "CC BY-SA 3.0",
-      src: "https://commons.wikimedia.org/wiki/File:Oesophagus.jpg",
-      d1ar: "ظهارة حرشفية مطبقة متقرنة", d1en: "Keratinised stratified squamous epithelium",
-      d2ar: "ظهارة انتقالية", d2en: "Transitional epithelium",
-      factAr: "طبقات كتير، السطحية حرشفية ولسه فيها نواة، ومفيش طبقة كيراتين — دي المريء.",
-      factEn: "Many layers, flat surface cells that still have nuclei, and no keratin band. That is oesophagus." },
-    { img: "assets/lab/spec-keratin.jpg", ar: "ظهارة حرشفية مطبقة متقرنة", en: "Keratinised stratified squamous epithelium",
-      siteAr: "الجلد", siteEn: "skin",
-      d1ar: "ظهارة حرشفية مطبقة غير متقرنة", d1en: "Non-keratinised stratified squamous epithelium",
-      d2ar: "ظهارة انتقالية", d2en: "Transitional epithelium",
-      factAr: "شريط كيراتين سميك وردي من غير نوايا فوق الطبقات — الكيراتين هو اللي بيحسم الإجابة.",
-      factEn: "A thick pink keratin band with no nuclei over the layered epithelium. The keratin band is the whole answer." },
-    { img: "assets/lab/real-bladder.png", real: true, ar: "ظهارة انتقالية", en: "Transitional epithelium",
-      siteAr: "المثانة", siteEn: "urinary bladder",
-      who: "Echinaceapallida", lic: "CC BY-SA 4.0",
-      src: "https://commons.wikimedia.org/wiki/File:Epith_transitional.jpg",
-      d1ar: "ظهارة حرشفية مطبقة غير متقرنة", d1en: "Non-keratinised stratified squamous epithelium",
-      d2ar: "ظهارة مكعبة مطبقة", d2en: "Stratified cuboidal epithelium",
-      factAr: "طبقات كتير تحت سطح مقبب — السطح المستدير فوق كذا طبقة هو اللي بيفرقها عن الحرشفية المطبقة.",
-      factEn: "Several layers of cells under a rounded, domed surface. Layers under a dome are what separate it from stratified squamous." },
-    { img: "assets/lab/spec-hyaline.jpg", ar: "غضروف زجاجي", en: "Hyaline cartilage",
-      siteAr: "القصبة الهوائية", siteEn: "trachea",
-      d1ar: "غضروف مرن", d1en: "Elastic cartilage",
-      d2ar: "غضروف ليفي", d2en: "Fibrocartilage",
-      factAr: "مادة أساسية ملساء متجانسة بنفسجية، والخلايا في جوبات ومجموعات صغيرة، من غير حزم ألياف.",
-      factEn: "Smooth homogeneous violet matrix with chondrocytes in lacunae, often in small groups, and no fibre bundles." },
-    { img: "assets/lab/spec-adipose.jpg", ar: "نسيج دهني أبيض", en: "White adipose tissue",
-      siteAr: "جسم دهني", siteEn: "fat body",
-      d1ar: "نسيج ضام مخاطي", d1en: "Mucous connective tissue",
-      d2ar: "نسيج ضام رخو", d2en: "Loose areolar connective tissue",
-      factAr: "خلايا كبيرة فاضية شكلها زي خلية النحل، والنواة مزنوقة على الحرف — الدهون اتشالت في التحضير.",
-      factEn: "Large empty cells packed like honeycomb with the nucleus squeezed to the rim. The fat is washed out in preparation." },
-    { img: "assets/lab/spec-thyroid.jpg", ar: "جريبات الغدة الدرقية", en: "Thyroid follicles",
-      siteAr: "الغدة الدرقية", siteEn: "thyroid gland",
-      d1ar: "أنابيب كلوية", d1en: "Kidney tubules",
-      d2ar: "أسناخ بنكرياس", d2en: "Pancreatic acini",
-      factAr: "جريبات دائرية مليانة غرويد وردي، وحوافها صف مكعب واحد — الغرويد هو اللي يقولك درقية.",
-      factEn: "Round follicles full of pink colloid, lined by a single cuboidal ring. The colloid is what says thyroid." },
-    { img: "assets/lab/spec-smooth.jpg", ar: "عضلة ملساء", en: "Smooth muscle fibres",
-      siteAr: "الجهاز الهضمي", siteEn: "digestive tract",
-      d1ar: "عضلة قلبية", d1en: "Cardiac muscle fibres",
-      d2ar: "عضلة هيكلية", d2en: "Skeletal muscle fibres",
-      factAr: "خلايا مغزلية متوازية، نواة واحدة طويلة في النص، من غير خطوط عرضية ولا أقراص.",
-      factEn: "Spindle-shaped cells packed parallel, one long central nucleus each, no striations and no discs." },
-    { img: "assets/lab/spec-cardiac.jpg", ar: "عضلة قلبية", en: "Cardiac muscle fibres",
-      siteAr: "القلب", siteEn: "heart",
-      d1ar: "عضلة ملساء", d1en: "Smooth muscle fibres",
-      d2ar: "عضلة هيكلية", d2en: "Skeletal muscle fibres",
-      factAr: "ألياف متفرعة، النواة في النص، وأقراص بينية بتقطع الألياف — التفرع والأقراص بيفرقوا.",
-      factEn: "Branching fibres, central nuclei, and intercalated discs crossing them. Branching plus discs is the answer." },
-    { img: "assets/lab/spec-bone.jpg", ar: "عظم كثيف مقطع عرضي", en: "Compact bone, transverse section",
-      siteAr: "جذع عظمة طويلة", siteEn: "shaft of a long bone",
-      d1ar: "عظم كثيف مقطع طولي", d1en: "Compact bone, longitudinal section",
-      d2ar: "غضروف زجاجي", d2en: "Hyaline cartilage",
-      factAr: "دوائر حول قناة مركزية، صفائح متحدة المركز، وخلايا عظمية في جوبات بين الصفائح — الدوائر دي المقطع العرضي.",
-      factEn: "Osteons around a central canal, concentric lamellae, osteocytes in lacunae between them. Circles mean transverse." }
+    { img: "assets/lab/rock-01.jpg", real: true, who: "Solar Anamnesis", lic: "CC0",
+      src: "https://commons.wikimedia.org/wiki/File:NWA_5930_Meteorite_Thin_Section_Chondrule_-_Image_7.jpg",
+      ar: "كوندرول أوليفين مشبّك", en: "Barred-olivine chondrule",
+      siteAr: "نيزك NWA 5930", siteEn: "NWA 5930 meteorite",
+      d1ar: "كوندرول زجاجي", d1en: "Glassy chondrule",
+      d2ar: "كوندرول إشعاعي بيروكسيني", d2en: "Radial pyroxene chondrule",
+      factAr: "قضبان أوليفين متوازية جوه دايرة واحدة. القضبان بتبان لما الصهارة تتبرد بسرعة كبيرة، فالبلورات مالحقتش تكبر غير في اتجاه واحد.",
+      factEn: "Parallel olivine bars inside one circle. The bars appear when the melt cools fast, so the crystals only had time to grow in one direction." },
+    { img: "assets/lab/rock-02.jpg", real: true, who: "Solaranamnesis", lic: "CC0",
+      src: "https://commons.wikimedia.org/wiki/File:Northwest_Africa_(NWA)_2224_Meteorite_Thin_Section.jpg",
+      ar: "مقطع كامل لكوندرايت كربوني", en: "Whole section of a carbonaceous chondrite",
+      siteAr: "نيزك NWA 2224 — CV3", siteEn: "NWA 2224 meteorite — CV3",
+      d1ar: "كوندرايت عادي", d1en: "Ordinary chondrite",
+      d2ar: "أكوندريت", d2en: "Achondrite",
+      factAr: "الكور الصغيرة اللي جوه أرضية داكنة دي كوندرولات، والأرضية اللي بينهم هي المصفوفة — فيها طين ومادة عضوية وماء متحجّر.",
+      factEn: "The small round bodies in a dark groundmass are chondrules; the groundmass between them is the matrix, holding clay, organic matter and water." },
+    { img: "assets/lab/rock-03.jpg", real: true, who: "North Creaton (courtesy Keith D. Lemons)", lic: "CC BY-SA 4.0",
+      src: "https://commons.wikimedia.org/wiki/File:Hart_CK3_Chondrule-5mmFOV-01.jpg",
+      ar: "كوندرول واحد كبير", en: "One large chondrule",
+      siteAr: "نيزك Hart — CK3", siteEn: "Hart meteorite — CK3",
+      d1ar: "تجمّع غني بالكالسيوم والألومنيوم (CAI)", d1en: "Calcium-aluminium-rich inclusion (CAI)",
+      d2ar: "حبيبة أوليفين منفردة", d2en: "Single olivine grain",
+      factAr: "كوندرول واحد بحجم حبة رمل، حواليه هالة من الغبار. الكوندرولات من أقدم الحاجات اللي اتصلّبت في النظام الشمسي.",
+      factEn: "One chondrule the size of a grain of sand, wrapped in a dust rim. Chondrules are among the oldest solids that ever set in the solar system." },
+    { img: "assets/lab/rock-04.jpg", real: true, who: "Jeff Barton", lic: "CC BY 2.0",
+      src: "https://commons.wikimedia.org/wiki/File:JaH_026_type_L3.1_xpolar.jpg",
+      ar: "كوندرايت عادي تحت ضوء مستقطب", en: "Ordinary chondrite in cross-polarised light",
+      siteAr: "نيزك JaH 026 — L3.1", siteEn: "JaH 026 meteorite — L3.1",
+      d1ar: "كوندرايت كربوني", d1en: "Carbonaceous chondrite",
+      d2ar: "أكوندريت", d2en: "Achondrite",
+      factAr: "الألوان دي مش ألوان الصخر. دي ألوان البلورات تحت ضوء مستقطب متقاطع: كل لون معناه اتجاه بلورة مختلف، والرمادي معناه إن الحبيبة مش بلورة.",
+      factEn: "These are not the rock's colours. They are crystal colours under crossed polarisers: each colour is a different crystal orientation, and grey means the grain is not a crystal." },
+    { img: "assets/lab/rock-05.jpg", real: true, who: "Bérczi Szaniszló", lic: "CC BY-SA 3.0",
+      src: "https://commons.wikimedia.org/wiki/File:Glassy_chondrule.jpg",
+      ar: "كوندرول زجاجي", en: "Glassy chondrule",
+      siteAr: "شريحة نيزك", siteEn: "meteorite thin section",
+      d1ar: "كوندرول أوليفين مشبّك", d1en: "Barred-olivine chondrule",
+      d2ar: "حبيبة كوارتز", d2en: "Quartz grain",
+      factAr: "سطح أملس زي الزجاج وشقوق رفيعة جواه. الصهارة بردت بسرعة كبيرة، فمالحقتش البلورات تتكوّن — ده زجاج بركاني مش بلورة.",
+      factEn: "A glassy smooth body with fine cracks. The melt cooled too fast for crystals to form, so this is volcanic glass, not a crystal." },
+    { img: "assets/lab/rock-06.jpg", real: true, who: "Camilacaviedescameron", lic: "CC BY-SA 4.0",
+      src: "https://commons.wikimedia.org/wiki/File:Condrito_Ordinario_chileno_bajo_el_microscopio_con_luz_transmitida,_nicoles_cruzados.jpg",
+      ar: "مقطع كامل لكوندرايت عادي", en: "Whole section of an ordinary chondrite",
+      siteAr: "نيزك تشيلي — L6", siteEn: "Chilean meteorite — L6",
+      d1ar: "كوندرايت كربوني CV3", d1en: "CV3 carbonaceous chondrite",
+      d2ar: "كوندرايت CK", d2en: "CK chondrite",
+      factAr: "الـL6 معناها إن الصخر اتسخّن جامد جوه الكويكب الأم بعد ما اتكوّن، فمعالم الكوندرولات بقت باهتة ومندمجة في بعضها.",
+      factEn: "L6 means the rock was strongly heated inside its parent asteroid after it formed, so the chondrule outlines have blurred and merged." },
+    { img: "assets/lab/rock-07.jpg", real: true, who: "Ringwoodit", lic: "CC BY-SA 4.0",
+      src: "https://commons.wikimedia.org/wiki/File:Schockader_mit_Ringwoodit.jpg",
+      ar: "عرق صدمي فيه رينجوودايت", en: "Shock vein with ringwoodite",
+      siteAr: "شريحة نيزك", siteEn: "meteorite thin section",
+      d1ar: "عرق كربونات", d1en: "Carbonate vein",
+      d2ar: "كوندرول زجاجي", d2en: "Glassy chondrule",
+      factAr: "الشق الداكن ده عرق صدمة. ارتطام هائل دفع حبيبات الأوليفين لضغط عالي جداً، فاتحوّلت لرينجوودايت — معدن بيشيل ماء جوه تركيبته.",
+      factEn: "The dark cut is a shock vein. A huge impact drove olivine grains to very high pressure and they turned into ringwoodite, a mineral that carries water inside its structure." },
+    { img: "assets/lab/rock-08.jpg", real: true, who: "Steve Jurvetson", lic: "CC BY 2.0",
+      src: "https://commons.wikimedia.org/wiki/File:CV3_Carbonaceous_Chondrule_%E2%80%94_5x_Zoom_(50868372247).jpg",
+      ar: "كوندرول كربوني بتكبير عالي", en: "Carbonaceous chondrule at 5x zoom",
+      siteAr: "كوندرايت CV3", siteEn: "CV3 chondrite",
+      d1ar: "تجمّع غني بالكالسيوم والألومنيوم (CAI)", d1en: "Calcium-aluminium-rich inclusion (CAI)",
+      d2ar: "كوندرول زجاجي", d2en: "Glassy chondrule",
+      factAr: "كوندرول كبير في وسط مصفوفة داكنة. الاسم نفسه جاي من اليوناني chondros — حبة، لأنها بتبان كورة صغيرة.",
+      factEn: "A large chondrule in a dark matrix. The name comes from the Greek chondros, a grain, because it reads as a small round body." },
+    { img: "assets/lab/rock-09.jpg", real: true, who: "Estephend", lic: "CC BY 4.0",
+      src: "https://commons.wikimedia.org/wiki/File:Microscopic_photo_of_a_meteorite_slice.jpg",
+      ar: "كوندرولات متزاحمة في شريحة", en: "Packed chondrules in a section",
+      siteAr: "شريحة نيزك", siteEn: "meteorite slice",
+      d1ar: "كوندرول زجاجي", d1en: "Glassy chondrule",
+      d2ar: "عرق صدمي", d2en: "Shock vein",
+      factAr: "كوندرولات ورا بعض، كل واحد ليه حدوده. الصخر ده اتجمع من كور صغيرة اتلزقت في بعضها، مش من صهارة واحدة كبيرة.",
+      factEn: "Chondrules shoulder to shoulder, each with its own edge. The rock accreted from small round bodies that stuck together, not from one big melt." },
+    { img: "assets/lab/rock-10.jpg", real: true, who: "Steve Jurvetson", lic: "CC BY 2.0",
+      src: "https://commons.wikimedia.org/wiki/File:CV3_Carbonaceous_Chondrules_(50867554858).jpg",
+      ar: "كوندرولات على سطح مقطوع", en: "Chondrules on a cut surface",
+      siteAr: "كوندرايت CV3", siteEn: "CV3 chondrite",
+      d1ar: "مقطع كامل لكوندرايت كربوني", d1en: "Whole section of a carbonaceous chondrite",
+      d2ar: "كوندرول أوليفين مشبّك", d2en: "Barred-olivine chondrule",
+      factAr: "ده سطح مقطوع مش شريحة رقيقة، فالنور بيرتد منه مش بيعدّي منه. برضه الكوندرولات والـCAI بتبان بالشكل واللون.",
+      factEn: "A cut surface, not a thin section, so light reflects off it instead of passing through. Chondrules and CAIs still read by shape and colour." },
+    { img: "assets/lab/rock-11.jpg", real: true, who: "Ahmad Fairuz", lic: "CC BY 4.0",
+      src: "https://commons.wikimedia.org/wiki/File:10499_-_Detailed_Slice.png",
+      ar: "شريحة نيزك كاملة", en: "Whole meteorite slice",
+      siteAr: "نيزك — سطح مقطوع", siteEn: "meteorite — cut slice",
+      d1ar: "مقطع كامل لكوندرايت كربوني", d1en: "Whole section of a carbonaceous chondrite",
+      d2ar: "كوندرول واحد كبير", d2en: "One large chondrule",
+      factAr: "السطح المقطوع بيوريك الشكل العام: حبيبات فاتحة في أرضية داكنة، وقشرة رقيقة على الحدود. ده منظر بالعين، مش من خلال الميكروسكوب.",
+      factEn: "A cut face shows the whole sample at once: pale grains in a dark groundmass and a thin crust at the edge. This is the eye's view, not the microscope's." }
   ];
   function scopeOptions(correct) {
     var out = [isEN() ? correct.en : correct.ar];
@@ -2146,14 +2162,82 @@
     say(isEN() ? sp.factEn : sp.factAr, 4200);
     setTimeout(function () {
       if (SCOPE.i + 1 < (SCOPE.list.length || SPECIMENS.length)) { SCOPE.i++; paintScope(); }
-      else endMission(true, isEN() ? "All five specimens identified. That is the lab done." : "خمس عينات اتعرّفوا. كده المعمل خلص.");
+      else showCompounds();
     }, 1400);
   }
+  /* ---------- the memory phase: ten seconds with every specimen and its name ---------- */
+  var STUDY_SECS = 10;
+  function openStudy(cb) {
+    var ov = document.getElementById("g-study"), grid = document.getElementById("g-study-grid");
+    if (!ov || !grid) { cb(); return; }
+    grid.innerHTML = "";
+    /* the cut slice (last entry) always comes last: it is the weakest image and
+       it must not be the first thing he sees in a run */
+    var order = SPECIMENS.map(function (_, i) { return i; }).filter(function (i) { return i !== SPECIMENS.length - 1; });
+    order.push(SPECIMENS.length - 1);
+    order.forEach(function (i) {
+      var sp = SPECIMENS[i];
+      var fig = document.createElement("figure");
+      fig.className = "st-card";
+      var im = document.createElement("img");
+      im.src = sp.img; im.alt = isEN() ? sp.en : sp.ar; im.loading = "eager";
+      fig.appendChild(im);
+      var cap = document.createElement("figcaption");
+      cap.textContent = isEN() ? sp.en : sp.ar;
+      fig.appendChild(cap);
+      grid.appendChild(fig);
+    });
+    ov.classList.add("on");
+    var num = document.getElementById("g-study-t"), fill = document.getElementById("g-study-fill");
+    var left = STUDY_SECS;
+    if (num) num.textContent = String(left);
+    if (fill) fill.style.width = "100%";
+    AUD.tick(760, 0.08, 0.1);
+    var iv = setInterval(function () {
+      left -= 0.1;
+      if (left < 0) left = 0;
+      if (num) num.textContent = String(Math.ceil(left));
+      if (fill) fill.style.width = (left / STUDY_SECS * 100).toFixed(1) + "%";
+      if (left <= 0) { clearInterval(iv); ov.classList.remove("on"); setTimeout(cb, 280); }
+    }, 100);
+  }
+
+  /* ---------- what the sample actually carries, from the three returned-sample papers ---------- */
+  var COMPOUNDS = [
+    { ar: "<b>أحماض أمينية</b> ١٤ من الـ٢٠ اللي بتكوّن البروتين في الحياة، والجليسين أكترهم (٤٤ نانومول/جرام). وفي الإجمالي ٣٣ حمض أميني، منهم ١٩ مش من البروتين.",
+      en: "<b>Amino acids</b> 14 of the 20 that build proteins in life, glycine the most abundant (44 nmol/g). 33 amino acids in all, 19 of them not from proteins." },
+    { ar: "<b>سكريات</b> ريبوز وجلوكوز، ومعاهم ليكسوز وزايلوز وأرابينوز وجالاكتوز.",
+      en: "<b>Sugars</b> ribose and glucose, with lyxose, xylose, arabinose and galactose." },
+    { ar: "<b>الريبوز موجود، والديوكسي ريبوز — سكر الـDNA — مش موجود.</b> يعني العينة فيها اللي بتعمل RNA، ومفيهاش اللي بتعمل DNA.",
+      en: "<b>Ribose is there. Deoxyribose, the DNA sugar, is not.</b> The sample carries what makes RNA, not what makes DNA." },
+    { ar: "<b>قواعد نيتروجينية</b> الخمسة كلهم: أدينين وجوانين وسيتوزين وثايمين ويوراسيل، ومعاهم زانثين وهيبوزانثين وإيزوسيتوزين و٥-ميثيل سيتوزين.",
+      en: "<b>Nucleobases</b> all five canonical ones: adenine, guanine, cytosine, thymine, uracil, plus xanthine, hypoxanthine, isocytosine and 5-methylcytosine." },
+    { ar: "<b>نيتروجين كتير</b> أمونيا وأمينات وفورمالدهيد وأحماض كربوكسيلية وهيدروكربونات عطرية متعددة الحلقات ويوريا — حوالي ١٠٠٠٠ مركب فيه نيتروجين.",
+      en: "<b>Plenty of nitrogen</b> ammonia, amines, formaldehyde, carboxylic acids, polycyclic aromatic hydrocarbons and urea, around 10,000 nitrogen-bearing compounds." },
+    { ar: "<b>ومفيش بروتينات.</b> الأحماض الأمينية موجودة، البروتين لأ — البروتين الخلية هي اللي بتعمله، مش الصخر.",
+      en: "<b>And no proteins.</b> Amino acids, yes. Proteins no. A protein is made by a cell, not by a rock." }
+  ];
+  function showCompounds() {
+    var ov = document.getElementById("g-comp"), list = document.getElementById("g-comp-list");
+    if (!ov || !list) { endMission(true, isEN() ? "Five specimens identified. That is the lab done." : "خمس عينات اتعرّفوا. كده المعمل خلص."); return; }
+    list.innerHTML = COMPOUNDS.map(function (c) { return "<li>" + (isEN() ? c.en : c.ar) + "</li>"; }).join("");
+    ov.classList.add("on");
+    say(isEN() ? "Look at what came back inside it. Everything life needs to start — except the protein." : "بص العينة فيها إيه. كل حاجة الحياة محتاجاها عشان تبدأ… ما عدا البروتين.", 5200, "compounds");
+    var ok = document.getElementById("g-comp-ok");
+    if (ok) ok.onclick = function () {
+      ov.classList.remove("on");
+      endMission(true, isEN() ? "Five specimens identified and the sample analysed. That is the lab done." : "خمس عينات اتعرّفوا والعينة اتحللت. كده المعمل خلص.");
+    };
+  }
+
   function openScope() {
     SCOPE.i = 0; SCOPE.done = 0;
     SCOPE.list = SPECIMENS.map(function (_, k) { return k; });
     for (var q = SCOPE.list.length - 1; q > 0; q--) { var r = Math.floor(Math.random() * (q + 1)); var t = SCOPE.list[q]; SCOPE.list[q] = SCOPE.list[r]; SCOPE.list[r] = t; }
     SCOPE.list = SCOPE.list.slice(0, 5);
+    if (SCOPE.list[0] === SPECIMENS.length - 1) {
+      for (var w = 1; w < SCOPE.list.length; w++) if (SCOPE.list[w] !== SPECIMENS.length - 1) { var tmp = SCOPE.list[0]; SCOPE.list[0] = SCOPE.list[w]; SCOPE.list[w] = tmp; break; }
+    }
     if (el.scope) el.scope.classList.add("on");
     paintScope();
   }
@@ -2229,9 +2313,12 @@
     document.body.classList.remove("lab-fallback");
     AUD.ambient(true);
     zenoAct("think");
-    openScope();
-    labWatchdog();
-    say(Z.lab || "وصلنا المعمل. حرّك التركيز لحد ما العينة تبان واضحة، وبعدها عرّفها من الشارت.", 4600, "lab");
+    say("قبل ما نبدأ: بص في العينات دي كويس. عشر ثواني وهتختفي، وبعدها هتدوّر على كل واحدة بالاسم.", 5200, "study");
+    openStudy(function () {
+      openScope();
+      labWatchdog();
+      say(Z.lab || "وصلنا المعمل. حرّك التركيز لحد ما العينة تبان واضحة، وبعدها عرّفها من الشارت.", 4600, "lab");
+    });
   }
   function paintLab() {
     if (!el.labPanel) return;
@@ -2441,7 +2528,7 @@
         marked: !!S.marked, markedAlive: markedAlive(), launchScore: S.launchScore, runScore: runScore(), best: (function(){try{return localStorage.getItem('sb.game.best');}catch(e){return null;}})()
       };
     },
-    ramp: ramp, spawnBoss: spawnBoss, killBoss: killBoss, boss: function () { return S.boss ? { hp: S.boss.hp, maxHp: S.boss.maxHp, x: +S.boss.mesh.position.x.toFixed(2), z: +S.boss.mesh.position.z.toFixed(2) } : null; }, voice: function () { return { cur: CLIPS.cur ? CLIPS.cur.src.split("/").pop() : null, playing: CLIPS.cur ? !CLIPS.cur.paused : false, t: CLIPS.cur ? +CLIPS.cur.currentTime.toFixed(2) : 0, cached: Object.keys(CLIPS.cache).length, failed: Object.keys(CLIPS.failed) }; }, say: say, setStage: setStage, start: startMission, grab: grab, throwSample: throwSample,
+    ramp: ramp, spawnBoss: spawnBoss, killBoss: killBoss, enemies: function () { return S.enemies.map(function (e) { return { hp: e.hp, state: e.state }; }); }, bullets: function () { return S.bullets.length; }, boss: function () { return S.boss ? { hp: S.boss.hp, maxHp: S.boss.maxHp, x: +S.boss.mesh.position.x.toFixed(2), z: +S.boss.mesh.position.z.toFixed(2) } : null; }, voice: function () { return { cur: CLIPS.cur ? CLIPS.cur.src.split("/").pop() : null, playing: CLIPS.cur ? !CLIPS.cur.paused : false, t: CLIPS.cur ? +CLIPS.cur.currentTime.toFixed(2) : 0, cached: Object.keys(CLIPS.cache).length, failed: Object.keys(CLIPS.failed) }; }, say: say, setStage: setStage, start: startMission, grab: grab, throwSample: throwSample,
     takeHit: takeHit, restart: restartMission, runScore: runScore, markAt: markAt, clearMark: clearMark,
     beginLab: function () { beginLab(); }, openScope: openScope, scope: function () { return { i: SCOPE.i, sharp: SCOPE.sharp, done: SCOPE.done }; }, chapterCard: chapterCard, removeEnemy: removeEnemy, clearHazard: clearHazard, beginFlight: beginFlight, beginApproach: beginApproach, spawnEnemy: spawnEnemy, spawnHazard: spawnHazard, updateLock: updateLock,
     paintChapter: paintChapter, loadZ: loadZ, z: function () { return Z; }, ep: function () { return EP; }, isEN: isEN,
