@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no, maximum-scale=1">
+<title>مين اللي بيختار فعلًا؟ — SB</title>
+<meta name="description" content="لعبة من منظور الشخص الأول: ست مراحل، اختيارات حقيقية، وقت بيقصر، وفي الآخر ساحة فيها حاجة مستنياك.">
+<meta name="theme-color" content="#02030a">
+<link rel="icon" href="assets/favicon.svg?v=f6a10930" type="image/svg+xml">
+<link rel="stylesheet" href="pov/css/pov.css?v=f6a10930">
+<!-- sb-build:start -->
+<meta name="sb-build" content="f6a10930">
+<script>window.SB_BUILD="f6a10930";
+(function(){try{
+  if(sessionStorage.getItem("sb.build.tried")===window.SB_BUILD)return;
+  fetch("build.json",{cache:"no-store"}).then(function(r){return r.json()}).then(function(b){
+    if(!b||!b.version||b.version===window.SB_BUILD)return;
+    sessionStorage.setItem("sb.build.tried",b.version);
+    var u=location.pathname+location.search.replace(/([?&])v=[^&]*/,"$1").replace(/[?&]$/,"");
+    location.replace(u+(u.indexOf("?")>-1?"&":"?")+"v="+b.version);
+  }).catch(function(){});
+}catch(e){}})();
+</script>
+<!-- sb-build:end -->
+</head>
+<body data-page="pov">
+
+<canvas id="pov-canvas"></canvas>
+<div id="pov-vignette" aria-hidden="true"></div>
+<div id="pov-grain" aria-hidden="true"></div>
+<div id="pov-flash" aria-hidden="true"></div>
+<div id="pov-fade" aria-hidden="true"></div>
+
+<div id="hud" class="hidden">
+  <div id="hud-top">
+    <div id="hud-level"><span class="hud-num" id="hud-level-num">1</span><span class="hud-name" id="hud-level-name">الصحوة</span></div>
+    <div id="hud-timer" class="hidden">
+      <div class="hud-timer-bar"><i id="hud-timer-fill"></i></div>
+      <span id="hud-timer-num">25</span>
+    </div>
+    <div id="hud-btns">
+      <button id="btn-audio" aria-label="الصوت">♪</button>
+      <button id="btn-pause" aria-label="إيقاف">⏸</button>
+    </div>
+  </div>
+
+  <div id="reticle" aria-hidden="true"><i></i></div>
+
+  <div id="prompt" class="hidden"><b id="prompt-label"></b></div>
+
+  <div id="stick" class="hidden" aria-hidden="true"><i id="stick-knob"></i></div>
+  <button id="btn-interact" class="hidden" aria-label="استخدم" title="استخدم">
+    <svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+      <circle cx="24" cy="31" r="4.6" fill="currentColor"/>
+      <path d="M14.5 28.5a9.5 9.5 0 0 1 19 0" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" opacity=".9"/>
+      <path d="M8.5 27a15.5 15.5 0 0 1 31 0" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" opacity=".5"/>
+    </svg>
+    <span id="btn-interact-label" class="sr-only">استخدم</span>
+  </button>
+
+  <div id="sysmsg" class="hidden"></div>
+  <div id="toast" class="hidden"></div>
+  <div id="choice-echo" class="hidden"></div>
+</div>
+
+<div id="start" class="overlay">
+  <div class="start-bg" aria-hidden="true"></div>
+  <div class="start-inner">
+    <p class="eyebrow">SB · تجربة تفاعلية</p>
+    <h1>مين اللي بيختار فعلًا؟</h1>
+    <p class="start-sub" data-i18n="ui_start_sub">لعبة من منظور الشخص الأول</p>
+    <p class="start-lead" id="start-lead"></p>
+    <button id="btn-start" class="btn btn-gold">ادخل</button>
+    <button id="btn-continue" class="btn btn-ghost hidden">كمّل من آخر مرحلة</button>
+    <p class="start-hint" id="start-hint"></p>
+    <div class="start-row">
+      <button id="btn-lang" class="chip">English</button>
+      <button id="btn-start-settings" class="chip">إعدادات</button>
+    </div>
+  </div>
+</div>
+
+<div id="loading" class="overlay hidden">
+  <div class="load-inner">
+    <div class="load-bar"><i id="load-fill"></i></div>
+    <p id="load-text">بنجهّز المكان…</p>
+  </div>
+</div>
+
+<div id="pause" class="overlay hidden">
+  <div class="pause-inner">
+    <h2>وقفة</h2>
+    <button id="btn-resume" class="btn btn-gold">كمّل</button>
+    <div class="settings">
+      <label class="set-row">
+        <span>حساسية النظر</span>
+        <input id="set-sens" type="range" min="0.4" max="2.2" step="0.1" value="1">
+      </label>
+      <label class="set-row">
+        <span>حركة أقل</span>
+        <input id="set-motion" type="checkbox">
+      </label>
+      <label class="set-row">
+        <span>الصوت</span>
+        <input id="set-audio" type="checkbox" checked>
+      </label>
+    </div>
+    <button id="btn-restart" class="btn btn-ghost">من الأول</button>
+  </div>
+</div>
+
+<div id="final" class="overlay hidden">
+  <div class="final-inner">
+    <div id="final-lines"></div>
+    <div id="final-recap" class="hidden"></div>
+    <div id="final-end" class="hidden">
+      <p class="final-q">هل كل قراراتك فعلًا قراراتك؟</p>
+      <div class="final-logo"><span>SB</span></div>
+      <p class="final-think">فكّر قبل ما تختار.</p>
+      <div class="final-actions">
+        <a id="btn-channel" class="btn btn-gold" href="https://www.tiktok.com/@sb23132" target="_blank" rel="noopener">افتح حساب SB</a>
+        <button id="btn-again" class="btn btn-ghost">العب تاني</button>
+      </div>
+    </div>
+    <button id="btn-skip" class="chip skip">عدّي</button>
+  </div>
+</div>
+
+<div id="rotate" class="hidden"><b>لف الموبايل بالعرض</b><span>عشان تتحكم بسهولة</span></div>
+
+<script type="importmap">
+{ "imports": { "three": "./pov/js/vendor/three.module.js" } }
+</script>
+<script type="module" src="pov/js/main.js?v=f6a10930"></script>
+</body>
+</html>

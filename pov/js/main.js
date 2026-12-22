@@ -1,0 +1,329 @@
+import * as THREE from 'three';
+import { Engine } from './engine.js';
+import { GameAudio } from './audio.js';
+import { UI } from './ui.js';
+import { CONFIG, T, LANG, setLang } from './config.js';
+import { disposeTree } from './util.js';
+import * as LV from './levels.js';
+
+const LEVELS = {
+  l1: LV.level1, l2: LV.level2,
+  screens: LV.roomScreens, alarm: LV.roomAlarm, puzzle: LV.roomPuzzle,
+  l3: LV.level3, l4: LV.level4, l5: LV.level5, l6: LV.level6,
+  arena: LV.arena
+};
+
+class Game {
+  constructor() {
+    this.T = T;
+    this.engine = new Engine(document.getElementById('pov-canvas'));
+    this.audio = new GameAudio();
+    this.ui = new UI();
+    this.state = this.load();
+    this.current = null;
+    this.timer = null;
+    this.levelEnteredAt = Date.now();
+    this.running = false;
+    this.pendingWindow = null;
+
+    const hemi = new THREE.HemisphereLight(0x3d5c8a, 0x05070e, 0.85);
+    this.engine.scene.add(hemi);
+    const dir = new THREE.DirectionalLight(0xbcd6ff, 0.8);
+    dir.position.set(4, 9, 5);
+    this.engine.scene.add(dir);
+
+    this.engine.onStep = () => this.audio.step();
+    this.engine.onFocus = (f) => this.ui.setPrompt(f ? f.label : null);
+    this.engine.onPauseRequest = () => this.togglePause();
+
+    this.bindUI();
+    this.ui.boot();
+    this.ui.showStart(true);
+    this.ui.showHud(false);
+    this.loop = this.loop.bind(this);
+    requestAnimationFrame(this.loop);
+    window.SB_POV = {
+      game: this,
+      state: this.state,
+      goto: (id, o) => this.goto(id, o),
+      choose: (a, b, c) => this.choose(a, b, c),
+      engine: this.engine,
+      ui: this.ui,
+      debug: {
+        teleport: (x, z, yaw, pitch) => { this.engine.pos.x = x; this.engine.pos.z = z; if (yaw !== undefined) this.engine.lookAt(yaw, pitch || 0); },
+        interact: () => this.engine.tryInteract(),
+        focus: () => this.engine.focus && this.engine.focus.label,
+        level: () => this.current && this.current.id,
+        advance: (sec) => {
+          let t = 0;
+          while (t < sec) {
+            this.engine.update(0.033);
+            if (this.current && this.current.update) this.current.update(0.033);
+            t += 0.033;
+          }
+          return t;
+        }
+      }
+    };
+  }
+
+  load() {
+    try {
+      const raw = localStorage.getItem(CONFIG.STORAGE_KEY);
+      if (raw) {
+        const s = JSON.parse(raw);
+        if (s && s.version === 1) return s;
+      }
+    } catch (e) { }
+    return { version: 1, decisions: [], flags: {}, stage: null, variant: null, startedAt: null, finishedAt: null };
+  }
+  save() {
+    try { localStorage.setItem(CONFIG.STORAGE_KEY, JSON.stringify(this.state)); } catch (e) { }
+  }
+  reset() {
+    this.state = { version: 1, decisions: [], flags: {}, stage: null, variant: null, startedAt: null, finishedAt: null };
+    this.save();
+    if (window.SB_POV) window.SB_POV.state = this.state;
+  }
+
+  bindUI() {
+    const $ = id => document.getElementById(id);
+    $('btn-start').addEventListener('click', () => this.start(false));
+    $('btn-continue').addEventListener('click', () => this.start(true));
+    $('btn-resume').addEventListener('click', () => this.togglePause(false));
+    $('btn-restart').addEventListener('click', () => { this.reset(); this.togglePause(false); this.start(false); });
+    $('btn-again').addEventListener('click', () => {
+      document.getElementById('final').classList.add('hidden');
+      this.reset(); this.start(false);
+    });
+    $('btn-pause').addEventListener('click', () => this.togglePause());
+    $('btn-audio').addEventListener('click', () => this.toggleAudio());
+    const ib = $('btn-interact');
+    ib.addEventListener('click', (e) => { e.preventDefault(); this.engine.tryInteract(); });
+    ib.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); this.engine.tryInteract(); }, { passive: false });
+    $('btn-start-settings').addEventListener('click', () => {
+      document.getElementById('pause').classList.remove('hidden');
+    });
+    $('btn-lang').addEventListener('click', () => {
+      const next = LANG.current === 'ar' ? 'en' : 'ar';
+      try { localStorage.setItem('sb.pov.lang', next); } catch (e) { }
+      location.reload();
+    });
+    const sens = $('set-sens');
+    sens.addEventListener('input', () => { this.engine.sens = parseFloat(sens.value) || 1; this.saveSettings(); });
+    const mot = $('set-motion');
+    mot.addEventListener('change', () => { this.engine.reducedMotion = mot.checked; this.saveSettings(); });
+    const aud = $('set-audio');
+    aud.addEventListener('change', () => { this.audio.setMuted(!aud.checked); this.ui.setAudio(!aud.checked); });
+
+    const savedSens = parseFloat(localStorage.getItem('sb.pov.sens') || '1');
+    const savedMotion = localStorage.getItem('sb.pov.motion') === '1';
+    sens.value = String(savedSens); this.engine.sens = savedSens;
+    mot.checked = savedMotion; this.engine.reducedMotion = savedMotion;
+
+    if (this.state.decisions.length) document.getElementById('btn-continue').classList.remove('hidden');
+    this.devMode = /(^|[?&])dev=1/.test(location.search);
+    document.addEventListener('visibilitychange', () => {
+      if (this.devMode) return;
+      if (document.hidden && this.running && !this.engine.paused) this.togglePause(true);
+    });
+    window.addEventListener('resize', () => this.checkOrient());
+    this.checkOrient();
+  }
+
+  saveSettings() {
+    try {
+      localStorage.setItem('sb.pov.sens', String(this.engine.sens));
+      localStorage.setItem('sb.pov.motion', this.engine.reducedMotion ? '1' : '0');
+    } catch (e) { }
+  }
+
+  checkOrient() {
+    const portrait = window.innerHeight > window.innerWidth;
+    const touch = matchMedia('(pointer: coarse)').matches;
+    this.ui.showRotate(portrait && touch && this.running);
+    if (portrait && touch) setTimeout(() => this.ui.showRotate(false), 4200);
+  }
+
+  start(resume) {
+    this.audio.start();
+    this.ui.showStart(false);
+    this.ui.showLoading(true, 0.15);
+    setTimeout(() => this.ui.showLoading(true, 0.55), 180);
+    setTimeout(() => { this.ui.showLoading(true, 0.9); }, 420);
+    setTimeout(() => this.ui.showLoading(false), 900);
+    document.getElementById('pause').classList.add('hidden');
+    this.ui.showHud(true);
+    this.running = true;
+    this.checkOrient();
+    if (!document.fullscreenElement && document.documentElement.requestFullscreen && matchMedia('(pointer: coarse)').matches) {
+      document.documentElement.requestFullscreen().catch(() => { });
+    }
+    if (!this.state.startedAt) { this.state.startedAt = Date.now(); this.save(); }
+    if (resume && this.state.stage) this.goto(this.state.stage, { variant: this.state.variant });
+    else this.goto('l1', {});
+  }
+
+  togglePause(force) {
+    if (!this.running) return;
+    const next = force === undefined ? !this.engine.paused : force;
+    this.engine.paused = next;
+    this.ui.showPause(next);
+    if (next) { this.engine.setInputEnabled(false); if (document.exitPointerLock) document.exitPointerLock(); }
+    else this.engine.setInputEnabled(true);
+  }
+
+  toggleAudio() {
+    this.audio.setMuted(!this.audio.muted);
+    this.ui.setAudio(this.audio.muted);
+    const aud = document.getElementById('set-audio');
+    if (aud) aud.checked = !this.audio.muted;
+  }
+
+  goto(id, opts = {}) {
+    const build = LEVELS[id];
+    if (!build) return;
+    this.ui.fadeTo(430);
+    setTimeout(() => {
+      if (this.current) {
+        if (this.current.onExit) this.current.onExit();
+        this.engine.scene.remove(this.current.group);
+        disposeTree(this.current.group);
+      }
+      this.engine.interactables = [];
+      this.engine.colliders = [];
+      this.engine.focus = null;
+      this.ui.setPrompt(null);
+
+      const lvl = build(this);
+      this.current = lvl;
+      this.state.stage = id;
+      this.state.variant = opts.variant || null;
+      this.save();
+
+      this.engine.scene.add(lvl.group);
+      this.engine.scene.fog = lvl.fog ? new THREE.FogExp2(lvl.fog.color, lvl.fog.density) : null;
+      this.engine.bounds = lvl.bounds;
+      this.engine.colliders = lvl.colliders;
+      this.engine.interactables = lvl.interactables;
+      this.engine.pos.set(lvl.spawn.x, 0, lvl.spawn.z);
+      this.engine.eye = CONFIG.EYE_HEIGHT;
+      this.engine.eyeTarget = CONFIG.EYE_HEIGHT;
+      this.engine.lookAt(lvl.spawn.yaw, lvl.spawn.pitch || 0);
+      this.engine.vel.set(0, 0);
+      this.engine.setInputEnabled(true);
+      this.audio.ambience(lvl.ambience || 'room');
+      this.levelEnteredAt = Date.now();
+      this.timer = null;
+      this.ui.hideTimer();
+      this.engine.resize();
+      if (lvl.onEnter) lvl.onEnter();
+      this.ui.fadeFrom(750);
+    }, 460);
+  }
+
+  setLevelTitle(name, n) { this.ui.setLevel(name, n); }
+
+  choose(levelId, choiceId, meta = {}) {
+    const ms = Date.now() - this.levelEnteredAt;
+    this.state.decisions.push({
+      level: levelId,
+      choice: choiceId,
+      label: meta.label || choiceId,
+      ms,
+      timedOut: !!meta.timedOut,
+      variant: this.state.variant,
+      at: new Date().toISOString()
+    });
+    this.save();
+    this.audio.uiTick();
+    this.timer = null;
+    this.ui.hideTimer();
+  }
+
+  startTimer(seconds, cb) {
+    this.timer = { left: seconds, total: seconds, cb, fired: false };
+    this.ui.showTimer(seconds);
+  }
+
+  systemChose() {
+    this.ui.say(T('ui_system') + ': ' + T('ui_system_chose'), 2600);
+    this.audio.buzz();
+    this.ui.flash('#ff4a3a', 300);
+    this.engine.shake(0.08, 0.4);
+  }
+
+  say(text, ms) { this.ui.say(text, ms); }
+  toast(text, ms) { this.ui.toast(text, ms); }
+  flash(color, ms) { this.ui.flash(color, ms); }
+  fadeFromBlack(ms) { this.ui.fadeFrom(ms); }
+  fadeToBlack(ms) { this.ui.fadeTo(ms); }
+
+  prepareChannel() {
+    if (this.pendingWindow && !this.pendingWindow.closed) return;
+    try {
+      this.pendingWindow = window.open('about:blank', '_blank');
+      if (this.pendingWindow) {
+        this.pendingWindow.document.write('<!doctype html><title>SB</title><body style="margin:0;background:#02030a;color:#f0c67a;font:600 16px system-ui;display:grid;place-items:center;height:100vh">SB</body>');
+      }
+    } catch (e) { this.pendingWindow = null; }
+  }
+
+  openChannel() {
+    const url = CONFIG.CHANNEL_URL;
+    if (this.pendingWindow && !this.pendingWindow.closed) {
+      try { this.pendingWindow.location.replace(url); return; } catch (e) { }
+    }
+    try { window.open(url, '_blank', 'noopener'); } catch (e) { }
+    this.state.flags.channelBlocked = true;
+  }
+
+  finalSequence() {
+    this.state.finishedAt = Date.now();
+    this.save();
+    this.ui.showHud(false);
+    this.ui.finalSequence(this.state);
+    this.audio.ambience('calm');
+  }
+
+  loop() {
+    requestAnimationFrame(this.loop);
+    const now = performance.now();
+    const dt = Math.min(0.05, (now - (this.last || now)) / 1000);
+    this.last = now;
+    if (!this.running) return;
+
+    if (!this.engine.paused) {
+      this.engine.update(dt);
+      if (this.current && this.current.update) this.current.update(dt);
+      this.audio.update(dt);
+      if (this.timer && !this.timer.fired) {
+        this.timer.left -= dt;
+        this.ui.timer(this.timer.left, this.timer.total);
+        if (this.timer.left <= 0) { this.timer.fired = true; const cb = this.timer.cb; this.timer = null; if (cb) cb(); }
+      }
+    }
+    const s = this.engine.stick;
+    this.ui.setStick(s.active, s.knobX, s.knobY, s.ox, s.oy);
+    this.engine.render();
+    this.adapt(dt);
+  }
+
+  adapt(dt) {
+    this._acc = (this._acc || 0) + dt;
+    this._frames = (this._frames || 0) + 1;
+    if (this._acc > 2.5) {
+      const fps = this._frames / this._acc;
+      if (fps < 42 && this.engine.quality > 0) { this.engine.quality--; this.engine.applyQuality(); }
+      else if (fps > 58 && this.engine.quality < 2 && !this.engine.mobile) { this.engine.quality++; this.engine.applyQuality(); }
+      this._acc = 0; this._frames = 0;
+      this.fps = fps;
+    }
+  }
+}
+
+try {
+  const savedLang = localStorage.getItem('sb.pov.lang');
+  if (savedLang) setLang(savedLang);
+} catch (e) { }
+new Game();

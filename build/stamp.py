@@ -31,7 +31,7 @@ SKIP_DIRS = {".git", "build", "node_modules", "preview"}
 # --root preview stamps the private preview copy with its own build.json
 ROOT = os.path.join(BASE, sys.argv[sys.argv.index("--root") + 1]) if "--root" in sys.argv else BASE
 STAMPED_EXT = (".html",)
-ASSET_RE = re.compile(r'((?:href|src)=")((?:assets|data)/[^"?#]+)(?:\?v=[^"#]*)?(")')
+ASSET_RE = re.compile(r'((?:href|src)=")((?:assets|data|pov)/[^"?#]+)(?:\?v=[^"#]*)?(")')
 JS_ASSET_RE = re.compile(r'("|\')((?:assets|data)/[^"\'?#]+\.(?:js|css|svg))(\?v=[^"\'#]*)?(\1)')
 MARK_START = "<!-- sb-build:start -->"
 MARK_END = "<!-- sb-build:end -->"
