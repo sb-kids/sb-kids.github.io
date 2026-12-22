@@ -119,7 +119,10 @@ async function readContent(env) {
   const r = await gh(env, `/repos/${REPO}/contents/${PATH}?ref=${BRANCH}`);
   if (!r.ok) return { error: "github " + r.status };
   const b64 = (r.body.content || "").replace(/\n/g, "");
-  const text = atob(b64);
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const text = new TextDecoder("utf-8").decode(bytes);
   let content = null;
   try { content = JSON.parse(text); } catch (e) { content = null; }
   return { content, sha: r.body.sha, text };
@@ -127,7 +130,10 @@ async function readContent(env) {
 
 async function putContent(env, content, sha, message) {
   const text = JSON.stringify(content, null, 2) + "\n";
-  const b64 = btoa(unescape(encodeURIComponent(text)));
+  const bytes = new TextEncoder().encode(text);
+  let bin = "";
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  const b64 = btoa(bin);
   const r = await gh(env, `/repos/${REPO}/contents/${PATH}`, {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
@@ -179,7 +185,10 @@ export default {
       const parentSha = panel.parents[0].sha;
       const prev = await gh(env, `/repos/${REPO}/contents/${PATH}?ref=${parentSha}`);
       if (!prev.ok) return json({ error: "github " + prev.status }, 502);
-      const text = atob((prev.body.content || "").replace(/\n/g, ""));
+      const pbin = atob((prev.body.content || "").replace(/\n/g, ""));
+      const pbytes = new Uint8Array(pbin.length);
+      for (let i = 0; i < pbin.length; i++) pbytes[i] = pbin.charCodeAt(i);
+      const text = new TextDecoder("utf-8").decode(pbytes);
       let content;
       try { content = JSON.parse(text); } catch (e) { return json({ error: "previous file is not json" }, 500); }
       const cur = await readContent(env);
