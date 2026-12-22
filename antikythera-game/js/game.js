@@ -1,4 +1,4 @@
-import RAPIER from '../vendor/rapier.es.js';
+let RAPIER=null;   // loaded on demand in initPhysics(), so it never blocks the start card
 import { AudioManager } from './audio.js';
 import { UI } from './ui.js';
 import { Player } from './player.js';
@@ -29,9 +29,6 @@ class Game{
   }
 
   async boot(){
-    await RAPIER.init();
-    this.RAPIER=RAPIER;
-
     const canvas=document.getElementById('c');
     this.renderer=new THREE.WebGLRenderer({canvas, antialias:false, alpha:false,
       powerPreference:'high-performance', preserveDrawingBuffer:true});
@@ -83,9 +80,9 @@ class Game{
     const span=Math.max(ws.x, ws.z);
     const sx=wc.x+span*0.34, sz=wc.z+span*0.78;
     this.spawnXZ=[sx,sz];
-    this.spawnH=3.9;
+    this.spawnH=3.5;
     this.spawnYaw=Math.atan2(-(wc.x-sx), -(wc.z-sz));
-    this.spawnPitch=-0.045;
+    this.spawnPitch=-0.17;
     this.wreckCenter=wc;
     this.mechPos=new THREE.Vector3(3.42, E.heightAt(3.42,6.0)+0.105, 6.0);
     this.mech=window.MECH.build(this.scene, this.mechPos);
@@ -106,22 +103,12 @@ class Game{
     this.post.setSize(window.innerWidth, window.innerHeight);
     this.applyQuality(this.pickQuality());
 
-    // ---------- physics ----------
-    this.world=new RAPIER.World({x:0,y:0,z:0});
-    this.buildColliders();
-
     // ---------- air pockets ----------
     this.pockets=[
       {pos:new THREE.Vector3(-1.0, E.heightAt(-1.0,-5.6)+1.15, -5.6), r:2.6, name:'جيب هوا عند مقدمة السفينة'},
       {pos:new THREE.Vector3(7.4, E.heightAt(7.4,2.2)+1.05, 2.2), r:2.2, name:'جيب هوا عند الصخور'}
     ];
     this.pocketFx=this.pockets.map(p=>this.makeBubbleColumn(p.pos));
-
-    // ---------- player ----------
-    this.startPos=new THREE.Vector3(sx, E.heightAt(sx,sz)+this.spawnH, sz);
-    this.player=new Player(THREE, RAPIER, this.world, this.camera, this.startPos);
-    this.player.yaw=this.spawnYaw;
-    this.player.pitch=this.spawnPitch;
 
     // ---------- shark ----------
     const wp=[];
@@ -170,6 +157,30 @@ class Game{
 
     window.__game=this;
     this.ready=true;
+    this._t0=performance.now();
+    this.initPhysics().catch((e)=>console.warn('physics init failed', e));
+  }
+
+  // physics and the diver body come up after the start card is already on screen
+  async initPhysics(){
+    if(this.player) return;
+    if(!RAPIER){
+      const mod=await import('../vendor/rapier.es.js');
+      RAPIER=mod.default||mod;
+      await RAPIER.init();
+      this.RAPIER=RAPIER;
+    }
+    this.world=new RAPIER.World({x:0,y:0,z:0});
+    this.buildColliders();
+    const [sx,sz]=this.spawnXZ;
+    this.startPos=new THREE.Vector3(sx, E.heightAt(sx,sz)+this.spawnH, sz);
+    this.player=new Player(THREE, RAPIER, this.world, this.camera, this.startPos);
+    this.player.yaw=this.spawnYaw;
+    this.player.pitch=this.spawnPitch;
+    this.camera.position.copy(this.startPos);
+    this.camera.rotation.set(this.spawnPitch, this.spawnYaw, 0);
+    this._physicsMs=Math.round(performance.now()-this._t0);
+    console.log('physics ready in '+this._physicsMs+' ms');
   }
 
   // cargo and seabed dressing stream in after the diver is already swimming,
@@ -179,12 +190,23 @@ class Game{
     this._dressing=true;
     const t0=performance.now();
     const run=()=>{
+      const before=new Set(this.scene.children);
       dressSite(this.scene, {
         heightAt: (x, z) => E.heightAt(x, z),
         mechPos: this.mechPos,
         wreckBox: this.wreckBox
       }).then((site)=>{
         this.site=site;
+        // fade the props in over 0.6 s instead of popping them in one frame
+        const mats=[];
+        for(const obj of this.scene.children){
+          if(before.has(obj)) continue;
+          obj.traverse((m)=>{ if(m.isMesh && m.material){
+            const list=Array.isArray(m.material)?m.material:[m.material];
+            for(const mat of list){ if(mats.indexOf(mat)<0){ mats.push(mat); mat.transparent=true; mat.opacity=0; } }
+          }});
+        }
+        this._fade={mats, t:0};
         this._dressMs=Math.round(performance.now()-t0);
         console.log('site dressing ready in '+this._dressMs+' ms');
       }).catch((e)=>{ console.warn('site dressing failed', e); });
@@ -398,8 +420,7 @@ class Game{
     requestAnimationFrame(this.loop);
     const dt=Math.min(this.clock.getDelta(),0.05);
     const t=performance.now()*0.001;
-
-    if(this.running && !this.paused){
+    if(this.running && !this.paused && this.player){
       this.time+=dt;
       const k=this.keys, inp=this.ui.input;
       const fwd = (k.KeyW||k.ArrowUp?1:0) - (k.KeyS||k.ArrowDown?1:0) + (-inp.my);
@@ -462,6 +483,12 @@ class Game{
     this.snow.material.uniforms.uTime.value=t;
     this.snow.material.uniforms.uCam.value.copy(this.camera.position);
     this.snow.material.uniforms.uFocus.value=6.0;
+    if(this._fade){
+      this._fade.t+=dt;
+      const a=Math.min(1, this._fade.t/0.6);
+      for(const m of this._fade.mats) m.opacity=a;
+      if(a>=1) this._fade=null;
+    }
     this.pocketFx.forEach(p=>{ p.material.uniforms.uTime.value=t;
       p.material.uniforms.uPR.value=this.renderer.getPixelRatio(); });
 
