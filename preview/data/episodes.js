@@ -154,20 +154,6 @@ window.SB_DATA = {
           credit: "NASA / USGS / UArizona",
           note: "خريطة السطح الحقيقية اللي بتلبس الشكل في اللعبة.",
           noteEn: "The real surface mosaic mapped onto the shape in the game."
-        },
-        {
-          label: "Wikimedia Commons — Oesophagus (Dimitar Mitev, CC BY-SA 3.0)",
-          url: "https://commons.wikimedia.org/wiki/File:Oesophagus.jpg",
-          credit: "Dimitar Mitev — CC BY-SA 3.0",
-          note: "صورة حقيقية للمريء في فصل المعمل: الصورة كاملة كما نشرت، من غير قص أو تعديل.",
-          noteEn: "The real oesophagus photograph in the lab chapter, shown unmodified."
-        },
-        {
-          label: "Wikimedia Commons — Epith transitional (Echinaceapallida, CC BY-SA 4.0)",
-          url: "https://commons.wikimedia.org/wiki/File:Epith_transitional.jpg",
-          credit: "Echinaceapallida — CC BY-SA 4.0",
-          note: "صورة حقيقية للمثانة في فصل المعمل: الصورة كاملة كما نشرت، من غير قص أو تعديل.",
-          noteEn: "The real bladder photograph in the lab chapter, shown unmodified."
         }
       ],
       en: {

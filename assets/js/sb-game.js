@@ -50,7 +50,7 @@
     audio: $("#g-audio"), full: $("#g-full"), armZone: $("#g-armzone"), startAudio: $("#g-start-audio"), nameInput: $("#g-name"),
     bombs: $("#g-bombs"), laserLvl: $("#g-laserlvl"), shield: $("#g-shieldt"), bombBtn: $("#g-bomb"), mark: $("#g-mark"),
     chapter: $("#g-chapter"), chapterName: $("#g-chaptername"), edge: $("#g-edge"), boss: $("#g-boss"), bossBar: $("#g-bossbar"), bossHp: $("#g-bosshp"),
-    scope: $("#g-scope"), scImg: $("#sc-img"), scField: $("#sc-field"), scCredit: $("#sc-credit"), scWall: $("#sc-wall"), scFocus: $("#sc-focus"), scMsg: $("#sc-msg"),
+    scope: $("#g-scope"), scImg: $("#sc-img"), scWall: $("#sc-wall"), scFocus: $("#sc-focus"), scMsg: $("#sc-msg"),
     boardWrap: document.querySelector("[data-board-wrap]"), labPanel: $("#g-lab"),
     loadPct: $("#g-loadpct"), loadNote: $("#g-loadnote"), build: $("#g-build"), startNote: $("#g-start-audio")
   };
@@ -2001,10 +2001,8 @@
   };
   /* ---------- chapter 3: the microscope ---------- */
   var SCOPE = { i: 0, sharp: false, done: 0, list: [] };
-  /* Two of the twelve are real CC-licensed photographs, shown exactly as published and
-     unmodified, with author and licence under the eyepiece. The other ten are our own
-     drawn illustrations, built to the feature that decides the answer in the spotting key.
-     Nothing here claims to be a photographed slide. */
+  /* Every specimen is our own drawn illustration, built to the feature that decides
+     the answer in the spotting key. No photographed slide is claimed. */
   var SPECIMENS = [
     { img: "assets/lab/spec-absorptive.jpg", ar: "ظهارة عمودية بسيطة ماصة", en: "Simple absorptive columnar epithelium",
       siteAr: "الأمعاء الدقيقة", siteEn: "small intestine",
@@ -2024,28 +2022,24 @@
       d2ar: "ظهارة عمودية بسيطة مهدبة", d2en: "Simple ciliated columnar epithelium",
       factAr: "نواة في مستويات مختلفة فتبان كأنها صفوف، مع أهداب وخلايا جوبلت — طبقة واحدة بجد مش طبقتين.",
       factEn: "Nuclei at several levels with cilia and goblet cells. It only looks layered; every cell reaches the basement membrane." },
-    { img: "assets/lab/real-oesophagus.png", real: true, ar: "ظهارة حرشفية مطبقة غير متقرنة", en: "Non-keratinised stratified squamous epithelium",
+    { img: "assets/lab/spec-strat.jpg", ar: "ظهارة حرشفية مطبقة غير متقرنة", en: "Non-keratinised stratified squamous epithelium",
       siteAr: "المريء", siteEn: "oesophagus",
-      who: "Dimitar Mitev", lic: "CC BY-SA 3.0",
-      src: "https://commons.wikimedia.org/wiki/File:Oesophagus.jpg",
       d1ar: "ظهارة حرشفية مطبقة متقرنة", d1en: "Keratinised stratified squamous epithelium",
-      d2ar: "ظهارة انتقالية", d2en: "Transitional epithelium",
+      d2ar: "ظهارية انتقالية", d2en: "Transitional epithelium",
       factAr: "طبقات كتير، السطحية حرشفية ولسه فيها نواة، ومفيش طبقة كيراتين — دي المريء.",
       factEn: "Many layers, flat surface cells that still have nuclei, and no keratin band. That is oesophagus." },
     { img: "assets/lab/spec-keratin.jpg", ar: "ظهارة حرشفية مطبقة متقرنة", en: "Keratinised stratified squamous epithelium",
       siteAr: "الجلد", siteEn: "skin",
       d1ar: "ظهارة حرشفية مطبقة غير متقرنة", d1en: "Non-keratinised stratified squamous epithelium",
-      d2ar: "ظهارة انتقالية", d2en: "Transitional epithelium",
+      d2ar: "ظهارية انتقالية", d2en: "Transitional epithelium",
       factAr: "شريط كيراتين سميك وردي من غير نوايا فوق الطبقات — الكيراتين هو اللي بيحسم الإجابة.",
       factEn: "A thick pink keratin band with no nuclei over the layered epithelium. The keratin band is the whole answer." },
-    { img: "assets/lab/real-bladder.png", real: true, ar: "ظهارة انتقالية", en: "Transitional epithelium",
+    { img: "assets/lab/spec-transitional.jpg", ar: "ظهارية انتقالية", en: "Transitional epithelium",
       siteAr: "المثانة", siteEn: "urinary bladder",
-      who: "Echinaceapallida", lic: "CC BY-SA 4.0",
-      src: "https://commons.wikimedia.org/wiki/File:Epith_transitional.jpg",
       d1ar: "ظهارة حرشفية مطبقة غير متقرنة", d1en: "Non-keratinised stratified squamous epithelium",
       d2ar: "ظهارة مكعبة مطبقة", d2en: "Stratified cuboidal epithelium",
-      factAr: "طبقات كتير تحت سطح مقبب — السطح المستدير فوق كذا طبقة هو اللي بيفرقها عن الحرشفية المطبقة.",
-      factEn: "Several layers of cells under a rounded, domed surface. Layers under a dome are what separate it from stratified squamous." },
+      factAr: "خلايا سطحية كبيرة مقببة وكتير منها بنواتين، والسطح بارز — دي علامة المثانة.",
+      factEn: "Large dome-shaped surface cells, many of them binucleate. The dome is what rules out squamous." },
     { img: "assets/lab/spec-hyaline.jpg", ar: "غضروف زجاجي", en: "Hyaline cartilage",
       siteAr: "القصبة الهوائية", siteEn: "trachea",
       d1ar: "غضروف مرن", d1en: "Elastic cartilage",
@@ -2099,14 +2093,7 @@
     if (el.scImg) el.scImg.src = sp.img;
     SCOPE.sharp = false;
     if (el.scFocus) el.scFocus.value = 12;
-    if (el.scImg) el.scImg.style.filter = sp.real ? "none" : "blur(9px) saturate(1.05)";
-    if (el.scField) el.scField.classList.toggle("real", !!sp.real);
-    if (el.scCredit) {
-      el.scCredit.innerHTML = sp.real
-        ? (isEN() ? "Photo: " : "صورة: ") + '<a href="' + sp.src + '" target="_blank" rel="noopener">' + sp.who + "</a>" +
-          (isEN() ? " — licence " : " — رخصة ") + sp.lic + (isEN() ? " — Wikimedia Commons — unmodified" : " — ويكيميديا كومنز — الصورة كاملة بدون تعديل")
-        : (isEN() ? "Illustration drawn for SB — not a photographed slide." : "رسمة اتعملت لـ SB — مش صورة شريحة حقيقية.");
-    }
+    if (el.scImg) el.scImg.style.filter = "blur(9px) saturate(1.05)";
     if (el.scMsg) el.scMsg.textContent = TR("game.scopeSharpen", "حرّك التركيز لحد ما الصورة تبقى واضحة");
     if (el.scWall) {
       el.scWall.innerHTML = "";
@@ -2151,8 +2138,7 @@
     var v = +el.scFocus.value;
     var blur = Math.max(0, (100 - v) / 100) * 11;
     SCOPE.sharp = v >= 84;
-    var spNow = SPECIMENS[SCOPE.list.length ? SCOPE.list[SCOPE.i] : SCOPE.i];
-    if (el.scImg) el.scImg.style.filter = (spNow && spNow.real) ? "none" : "blur(" + blur.toFixed(1) + "px) saturate(1.05)";
+    if (el.scImg) el.scImg.style.filter = "blur(" + blur.toFixed(1) + "px) saturate(1.05)";
     if (SCOPE.sharp && el.scMsg) el.scMsg.textContent = isEN() ? "Sharp. Now identify it from the wall chart." : "واضحة. عرّفها من الشارت.";
   });
 
@@ -2163,10 +2149,10 @@
     if (earth) earth.visible = false;
     lab.children.forEach(function (c) { if (c.userData && c.userData.pads) c.userData.pads.forEach(function (p) { p.userData.done = false; }); });
     S.labDone = 0; saveProgress();
+    paintLab();
     AUD.ambient(true);
     zenoAct("think");
-    openScope();
-    say(Z.lab || "وصلنا المعمل. حرّك التركيز لحد ما العينة تبان واضحة، وبعدها عرّفها من الشارت.", 4600, "lab");
+    say(Z.lab || "وصلنا المعمل. دوس على جهاز تحليل عشان تعرف إيه اللي جوه العينة.", 4200, "lab");
   }
   function paintLab() {
     if (!el.labPanel) return;
