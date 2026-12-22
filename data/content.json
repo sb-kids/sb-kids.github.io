@@ -1,7 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-22T18:00:00Z",
-  "note": "Edited by the owner panel. Every field is optional: anything missing or invalid falls back to the defaults in data/episodes.js and data/gates.js.",
+  "updated": "2026-12-22T16:40:55.725Z",
   "site": {
     "heroLine": "كل حلقة… عالم تقدر تدخله",
     "heroLead": "علوم وفضاء، طب وأحياء، تكنولوجيا وهندسة، تاريخ وحضارات. كل فيلم بننشره بيتحوّل لتجربة رقمية تفتحها وتلعبها وتستكشفها بنفسك — مش فيديو بتتفرج عليه وخلاص.",
@@ -17,7 +16,7 @@
       "title": "بينو — رسالة من فجر النظام الشمسي",
       "short": "كويكب بعرض نص كيلومتر، مكوناته أقدم من الأرض نفسها، ورجعت منه ناسا 121.6 جرام من الغبار والحجارة. الحلقة بتحكي الرحلة من أول صورة لحد الكبسولة وهي نازلة في صحراء يوتا.",
       "video": "assets/videos/bennu.mp4",
-      "cover": "assets/covers/bennu-game-card.png",
+      "cover": "assets/covers/bennu-1797957653539.jpg",
       "status": "published"
     }
   },
