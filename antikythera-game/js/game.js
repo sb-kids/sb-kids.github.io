@@ -52,6 +52,13 @@ class Game{
     this.sun.position.set(9,30,12);
     this.sun.target.position.set(0,0,3);
     this.sun.castShadow=true;
+    // the default shadow camera only covers 10 m around its target, which left the
+    // whole wreck site unshadowed and made everything look pasted onto the sand
+    this.sun.shadow.camera.left=-34; this.sun.shadow.camera.right=34;
+    this.sun.shadow.camera.top=34; this.sun.shadow.camera.bottom=-34;
+    this.sun.shadow.camera.near=1; this.sun.shadow.camera.far=95;
+    this.sun.shadow.bias=-0.0009;
+    this.sun.shadow.normalBias=0.04;
     this.scene.add(this.sun); this.scene.add(this.sun.target);
 
     this.hemi=new THREE.HemisphereLight(0x2a6484, 0x05121a, 1.05); this.scene.add(this.hemi);
@@ -69,10 +76,21 @@ class Game{
     E.walls(this.scene);
     E.rubble(this.scene);
     this.wreck=window.WRECK.build(this.scene);
+    // spawn framed on the wreck: the first frame has to read as a ship, not an empty slope
+    this.wreckBox=new THREE.Box3().setFromObject(this.wreck);
+    const wc=this.wreckBox.getCenter(new THREE.Vector3());
+    const ws=this.wreckBox.getSize(new THREE.Vector3());
+    const span=Math.max(ws.x, ws.z);
+    const sx=wc.x+span*0.34, sz=wc.z+span*0.78;
+    this.spawnXZ=[sx,sz];
+    this.spawnH=3.9;
+    this.spawnYaw=Math.atan2(-(wc.x-sx), -(wc.z-sz));
+    this.spawnPitch=-0.045;
+    this.wreckCenter=wc;
     this.mechPos=new THREE.Vector3(3.42, E.heightAt(3.42,6.0)+0.105, 6.0);
     this.mech=window.MECH.build(this.scene, this.mechPos);
 
-    this.hero=new THREE.SpotLight(0xe6f1f6, 14.0, 7.0, 0.62, 0.55, 1.6);
+    this.hero=new THREE.SpotLight(0xe6f1f6, 8.5, 8.5, 0.62, 0.55, 1.6);
     this.hero.position.set(this.mechPos.x-1.1, this.mechPos.y+4.4, this.mechPos.z+0.9);
     this.hero.target.position.copy(this.mechPos);
     this.scene.add(this.hero); this.scene.add(this.hero.target);
@@ -100,10 +118,10 @@ class Game{
     this.pocketFx=this.pockets.map(p=>this.makeBubbleColumn(p.pos));
 
     // ---------- player ----------
-    this.startPos=new THREE.Vector3(7.5, E.heightAt(7.5,17)+9.0, 17);
+    this.startPos=new THREE.Vector3(sx, E.heightAt(sx,sz)+this.spawnH, sz);
     this.player=new Player(THREE, RAPIER, this.world, this.camera, this.startPos);
-    this.player.yaw=Math.PI*0.92;
-    this.player.pitch=-0.16;
+    this.player.yaw=this.spawnYaw;
+    this.player.pitch=this.spawnPitch;
 
     // ---------- shark ----------
     const wp=[];
@@ -143,16 +161,6 @@ class Game{
       this.shark.useModel(g);
     }catch(e){ console.warn('shark model failed, using procedural stand-in', e); }
 
-    // licensed cargo and seabed life
-    try{
-      this.site = await dressSite(this.scene, {
-        heightAt: (x, z) => E.heightAt(x, z),
-        mechPos: this.mechPos,
-        wreckBox: new THREE.Box3().setFromObject(this.wreck),
-        onProgress: (p) => { const b=document.querySelector('#boot .b'); if(b) b.textContent='بحمّل الحطام… '+Math.round(p*100)+'%'; }
-      });
-    }catch(e){ console.warn('site dressing failed', e); }
-
     this.ui.bootOff();
     this.ui.screen('start');
 
@@ -162,6 +170,27 @@ class Game{
 
     window.__game=this;
     this.ready=true;
+  }
+
+  // cargo and seabed dressing stream in after the diver is already swimming,
+  // so the cold load only has to carry the wreck and the shark
+  dressLater(){
+    if(this._dressing || this.site) return;
+    this._dressing=true;
+    const t0=performance.now();
+    const run=()=>{
+      dressSite(this.scene, {
+        heightAt: (x, z) => E.heightAt(x, z),
+        mechPos: this.mechPos,
+        wreckBox: this.wreckBox
+      }).then((site)=>{
+        this.site=site;
+        this._dressMs=Math.round(performance.now()-t0);
+        console.log('site dressing ready in '+this._dressMs+' ms');
+      }).catch((e)=>{ console.warn('site dressing failed', e); });
+    };
+    // give the first frames of the dive a clear run at it
+    setTimeout(run, 900);
   }
 
   pickQuality(){
@@ -309,6 +338,7 @@ class Game{
     this.ui.screen(null);
     this.running=true; this.paused=false;
     this.clock.getDelta();
+    this.dressLater();
     this.ui.mission('انزل ناحية الحطام — خلي عينك على الأكسجين');
     // first touch anywhere also goes fullscreen, like the rest of the site
     if(!this._fsHooked){
@@ -336,7 +366,7 @@ class Game{
   restart(){
     this.player.teleport(this.startPos);
     this.player.oxy=100; this.player.hp=100; this.player.alive=true;
-    this.player.yaw=Math.PI*0.92; this.player.pitch=-0.16;
+    this.player.yaw=this.spawnYaw; this.player.pitch=this.spawnPitch;
     this.found=false;
     this.shark.setState('patrol');
     this.shark.group.position.set(-12, E.heightAt(-12,-4)+7, -4);

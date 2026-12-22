@@ -51,7 +51,9 @@ export async function dressSite(scene, opts){
     const x = sideX - r() * 4.2 - (r() < 0.25 ? 2.0 : 0);
     const z = zMid - 8 + r() * 16;
     const lying = name === 'lying-amphora';
-    const holder = placeOnSeabed(o, x, z, heightAt, lying ? 0.10 : 0.16, r() * Math.PI * 2, 0.92 + r() * 0.2);
+    // sunk a little deeper than the model's own base: the sand mesh interpolates
+    // between vertices, so the analytic height can sit a few centimetres above it
+    const holder = placeOnSeabed(o, x, z, heightAt, lying ? 0.17 : 0.24, r() * Math.PI * 2, 0.92 + r() * 0.2);
     if (!lying && r() < 0.35) holder.rotation.z = (r() - 0.5) * 0.5;   // some tipped over
     scene.add(holder); out.cargo.push(holder);
   }
@@ -88,6 +90,16 @@ export async function dressSite(scene, opts){
     if (inHull(x, z)) continue;                                        // not inside the hull
     if (Math.hypot(x - mechPos.x, z - mechPos.z) < 2.6) continue;      // not on the artifact
     const o = instance(set[name]);
+    // the weed and coral read as bright saturated green against the blue scene;
+    // pull their base colour down so they sit in the water instead of on top of it
+    if (name === 'kelp-stalk' || name === 'seagrass-patch' || name === 'table-coral' || name === 'purple-sea-fan'){
+      o.traverse((m) => {
+        if (m.isMesh && m.material){
+          m.material = m.material.clone();
+          if (m.material.color) m.material.color.multiplyScalar(0.45);
+        }
+      });
+    }
     const s = name === 'kelp-stalk' ? 0.7 + r() * 0.5 : 0.8 + r() * 0.6;
     const holder = placeOnSeabed(o, x, z, heightAt, 0.05, r() * Math.PI * 2, s);
     scene.add(holder); out.seabed.push(holder);
