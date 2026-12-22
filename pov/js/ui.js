@@ -193,6 +193,11 @@ export class UI {
     const finish = () => {
       nodes.forEach(n => { if (n.recap) recap(); else n.node.classList.add('on'); });
       el.finalEnd.classList.remove('hidden');
+      // the closing text is taller than a landscape phone, so bring the ending into view
+      setTimeout(() => {
+        const box = document.getElementById('final');
+        if (box) box.scrollTo({ top: box.scrollHeight, behavior: 'smooth' });
+      }, 420);
     };
     const step = () => {
       if (i >= nodes.length) { finish(); return; }

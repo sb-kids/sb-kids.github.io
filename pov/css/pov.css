@@ -122,7 +122,9 @@ button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit
 .set-row input[type=range]{width:130px;accent-color:#f0c67a}
 .set-row input[type=checkbox]{width:18px;height:18px;accent-color:#5ce6d6}
 
-#final{background:radial-gradient(120% 100% at 50% 20%,#081426 0%,#04070f 60%,#010206 100%);overflow:auto}
+#final{background:radial-gradient(120% 100% at 50% 20%,#081426 0%,#04070f 60%,#010206 100%);
+  overflow-y:auto;align-content:start;justify-items:center;
+  padding-top:max(22px,var(--safe-t));padding-bottom:max(22px,var(--safe-b))}
 .final-inner{max-width:660px;text-align:center;position:relative;padding:30px 0}
 #final-lines p{font-size:clamp(15px,2.6vw,20px);line-height:1.9;color:#dbe9f8;margin:0 0 14px;opacity:0;
   transform:translateY(10px);transition:opacity .7s,transform .7s}
@@ -151,6 +153,19 @@ button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit
   font-size:12px;line-height:1.5;color:var(--muted);text-align:center;
   box-shadow:0 10px 30px rgba(0,0,0,.45)}
 #rotate b{color:var(--gold);font-weight:600}
+
+@media (max-height:440px){
+  .final-inner{padding:12px 0;max-width:96vw}
+  #final-lines p{font-size:14px;line-height:1.55;margin:0 0 8px}
+  #final-lines p.big{font-size:19px}
+  #final-recap{margin:12px 0 6px;gap:6px}
+  .recap-chip{font-size:10px;padding:4px 9px}
+  #final-end{margin-top:14px}
+  .final-q{font-size:16px;margin:0 0 12px}
+  .final-logo{width:60px;height:60px;margin-bottom:10px;border-radius:16px}
+  .final-logo span{font-size:22px}
+  .final-think{font-size:11px;margin:0 0 12px}
+}
 
 @media (max-width:520px){
   .start-inner h1{font-size:26px}
