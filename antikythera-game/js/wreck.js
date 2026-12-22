@@ -70,11 +70,15 @@ window.WRECK = (function(){
     var pos=[], uv=[], idx=[];
     function hw(t){ return B*Math.pow(Math.sin(Math.PI*N.clamp(t,0.001,0.999)),0.58); }
     function dp(t){ return D*(0.40+0.60*Math.pow(Math.sin(Math.PI*N.clamp(t,0.001,0.999)),0.72)); }
+    // how far up the hull arc the planking survives at station t. It used to
+    // average 0.7 of the arc, which buried most of the shell below the sand and
+    // left the ribs standing alone like fence posts. Keep it near the gunwale
+    // except where the ship is actually broken open.
     function topA(t){
-      var rag = 0.40 + 0.60*N.fbm2(t*5.2+2.3, 7.1, 4);
-      if(t>0.32 && t<0.60) rag *= 0.58;
-      if(t>0.86) rag *= 0.72;
-      return N.clamp(rag, 0.26, 0.99);
+      var rag = 0.72 + 0.27*N.fbm2(t*5.2+2.3, 7.1, 4);
+      if(t>0.32 && t<0.60) rag *= 0.80;
+      if(t>0.86) rag *= 0.86;
+      return N.clamp(rag, 0.52, 0.99);
     }
     function hole(t,a){
       var m1 = (t>0.34 && t<0.54 && a>0.40);
@@ -126,14 +130,20 @@ window.WRECK = (function(){
 
   function ribs(){
     var L=19.5, B=2.55, D=2.35, geos=[];
+    var rndR = N.mulberry32(4451);
     for(var i=1;i<16;i++){
       var t=i/16;
       var w = B*Math.pow(Math.sin(Math.PI*t),0.58);
       var d = D*(0.40+0.60*Math.pow(Math.sin(Math.PI*t),0.72));
+      // each surviving frame broke at its own height, and the broken ones lean
+      var reach = 0.55 + rndR()*0.42;
+      if(t>0.36 && t<0.58) reach *= 0.78;
+      var lean = (rndR()-0.5)*0.16;
       var pts=[];
       for(var s=0;s<=12;s++){
-        var a=s/12, ang=a*Math.PI*0.5;
-        pts.push(new THREE.Vector3(Math.sin(ang)*w*0.965, -Math.cos(ang)*d*0.965, (t-0.5)*L));
+        var a=(s/12)*reach, ang=a*Math.PI*0.5;
+        var yy = -Math.cos(ang)*d*0.965;
+        pts.push(new THREE.Vector3(Math.sin(ang)*w*0.965 + lean*(yy/d)*w*0.5, yy, (t-0.5)*L));
       }
       for(var m=-1;m<=1;m+=2){
         var p2 = pts.map(function(p){ return new THREE.Vector3(p.x*m, p.y, p.z); });
@@ -146,6 +156,39 @@ window.WRECK = (function(){
     return window.UTIL.merge(geos);
   }
 
+  function keel(){
+    var L=19.5, B=2.55, D=2.35, pts=[];
+    for(var i=0;i<=24;i++){
+      var t=i/24;
+      var d = D*(0.40+0.60*Math.pow(Math.sin(Math.PI*t),0.72));
+      pts.push(new THREE.Vector3(0, -d*0.985, (t-0.5)*L));
+    }
+    var g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 48, 0.115, 6, false);
+    var sc = new THREE.BoxGeometry(0.26, 0.30, 1.0);
+    return window.UTIL.merge([g]);
+  }
+
+  // a stem that rises clear of the broken deck line, so the silhouette has a direction
+  function stem(){
+    var geos=[];
+    var bow=[
+      new THREE.Vector3(0,-2.26,9.55),
+      new THREE.Vector3(0,-1.75,9.85),
+      new THREE.Vector3(0,-0.95,10.10),
+      new THREE.Vector3(0,-0.10,10.22),
+      new THREE.Vector3(0, 0.78,10.14)
+    ];
+    geos.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(bow), 26, 0.145, 6, false));
+    var stern=[
+      new THREE.Vector3(0,-2.26,-9.55),
+      new THREE.Vector3(0,-1.55,-9.80),
+      new THREE.Vector3(0,-0.65,-9.92),
+      new THREE.Vector3(0, 0.34,-9.96)
+    ];
+    geos.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(stern), 22, 0.125, 6, false));
+    return window.UTIL.merge(geos);
+  }
+
   function looseTimbers(){
     var rnd = N.mulberry32(1717), geos=[];
     for(var i=0;i<22;i++){
@@ -153,7 +196,7 @@ window.WRECK = (function(){
       var w = 0.09+rnd()*0.14, th = 0.03+rnd()*0.05;
       var g = new THREE.BoxGeometry(w, th, len);
       var q = new THREE.Quaternion().setFromEuler(new THREE.Euler((rnd()-0.5)*1.1, rnd()*Math.PI*2, (rnd()-0.5)*1.1));
-      var ang = rnd()*Math.PI*2, rad = 1.2+Math.pow(rnd(),0.7)*8.5;
+      var ang = Math.PI + (rnd()-0.5)*2.0, rad = 1.2+Math.pow(rnd(),0.7)*8.5;
       var x = Math.cos(ang)*rad, z = -1.5+Math.sin(ang)*rad*0.8;
       var p = new THREE.Vector3(x, E.heightAt(x,z)+0.03+rnd()*0.12, z);
       g.applyMatrix4(new THREE.Matrix4().compose(p,q,new THREE.Vector3(1,1,1)));
@@ -169,6 +212,8 @@ window.WRECK = (function(){
     hull.castShadow = true; hull.receiveShadow = true;
     grp.add(hull);
     var rb = new THREE.Mesh(ribs(), mat); rb.castShadow=true; rb.receiveShadow=true; grp.add(rb);
+    var kl = new THREE.Mesh(keel(), mat); kl.castShadow=true; kl.receiveShadow=true; grp.add(kl);
+    var st = new THREE.Mesh(stem(), mat); st.castShadow=true; st.receiveShadow=true; grp.add(st);
     var lt = new THREE.Mesh(looseTimbers(), mat); lt.castShadow=true; lt.receiveShadow=true; grp.add(lt);
 
     // the fallen spar lies across the wreck's own end, clear of the artifact site
@@ -211,12 +256,12 @@ window.WRECK = (function(){
     var spill = new THREE.InstancedMesh(aGeo, aMat, spillN);
     spill.castShadow=true; spill.receiveShadow=true;
     for(var k=0;k<spillN;k++){
-      var ang = rnd()*Math.PI*2, rad = 3.0+Math.pow(rnd(),0.8)*7.5;
+      var ang = Math.PI + (rnd()-0.5)*2.1, rad = 3.0+Math.pow(rnd(),0.8)*7.5;
       var x2 = 1.2+Math.cos(ang)*rad, z2 = -1.5+Math.sin(ang)*rad*0.85;
       for(var guard=0; guard<6; guard++){
         var dxg = x2-3.42, dzg = z2-6.0;
         if(dxg*dxg+dzg*dzg > 2.9) break;
-        ang = rnd()*Math.PI*2; rad = 3.0+Math.pow(rnd(),0.8)*7.5;
+        ang = Math.PI + (rnd()-0.5)*2.1; rad = 3.0+Math.pow(rnd(),0.8)*7.5;
         x2 = 1.2+Math.cos(ang)*rad; z2 = -1.5+Math.sin(ang)*rad*0.85;
       }
       var sc2 = 0.85+rnd()*0.25, lying2 = rnd()<0.7;
@@ -234,12 +279,12 @@ window.WRECK = (function(){
     var rimGeo = new THREE.TorusGeometry(0.088,0.026,6,14);
     var rims = new THREE.InstancedMesh(rimGeo, aMat, 40);
     for(var r=0;r<40;r++){
-      var ang3=rnd()*Math.PI*2, rad3=1.4+Math.pow(rnd(),0.7)*8.5;
+      var ang3=Math.PI+(rnd()-0.5)*2.1, rad3=1.4+Math.pow(rnd(),0.7)*8.5;
       var rx=1.0+Math.cos(ang3)*rad3, rz=-1.2+Math.sin(ang3)*rad3*0.9;
       for(var gd=0; gd<8; gd++){
         var dxr=rx-3.42, dzr=rz-6.0;
         if(dxr*dxr+dzr*dzr > 10.5) break;          // keep broken rims out of the hero shots
-        ang3=rnd()*Math.PI*2; rad3=1.4+Math.pow(rnd(),0.7)*8.5;
+        ang3=Math.PI+(rnd()-0.5)*2.1; rad3=1.4+Math.pow(rnd(),0.7)*8.5;
         rx=1.0+Math.cos(ang3)*rad3; rz=-1.2+Math.sin(ang3)*rad3*0.9;
       }
       P.set(rx, E.heightAt(rx,rz)+0.04, rz);
@@ -250,7 +295,7 @@ window.WRECK = (function(){
     rims.instanceMatrix.needsUpdate=true; rims.castShadow=true; scene.add(rims);
 
     var gy = E.heightAt(0,-1.5);
-    grp.position.set(-1.2, gy+1.62, -1.5);
+    grp.position.set(-1.2, gy+2.24, -1.5);
     grp.rotation.set(0.05, 0.28, 0.12);
     scene.add(grp);
     return grp;

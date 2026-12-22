@@ -62,7 +62,7 @@ class Game{
     this.amb=new THREE.AmbientLight(0x0e3044, 0.8); this.scene.add(this.amb);
 
     // diver lamp: follows the camera, lights what you look at
-    this.lamp=new THREE.SpotLight(0xdff0ff, 24.0, 30.0, 0.62, 0.55, 1.3);
+    this.lamp=new THREE.SpotLight(0xdff0ff, 58.0, 46.0, 0.60, 0.62, 0.95);
     this.lamp.position.set(0,0,0);
     this.lamp.target.position.set(0,0,-1);
     this.camera.add(this.lamp); this.camera.add(this.lamp.target);
@@ -75,14 +75,22 @@ class Game{
     this.wreck=window.WRECK.build(this.scene);
     // spawn framed on the wreck: the first frame has to read as a ship, not an empty slope
     this.wreckBox=new THREE.Box3().setFromObject(this.wreck);
-    const wc=this.wreckBox.getCenter(new THREE.Vector3());
+    // the box is not stable across builds (instanced cargo has no bounds until its
+    // first render), so the spawn uses the hull's own known centre, not the box centre
     const ws=this.wreckBox.getSize(new THREE.Vector3());
-    const span=Math.max(ws.x, ws.z);
-    const sx=wc.x+span*0.34, sz=wc.z+span*0.78;
+    const wc=new THREE.Vector3(-1.2, E.heightAt(-1.2,-1.5)+1.1, -1.5);
+    // three-quarter on the hull rather than down its length: the broadside angle is
+    // what makes it read as a ship, so the spawn sits off the bow-quarter, close in
+    const ax=Math.sin(0.28), az=Math.cos(0.28);      // hull long axis, from grp rotation
+    const bx=az, bz=-ax;                              // broadside
+    const dx=0.75*bx+0.55*ax, dz=0.75*bz+0.55*az;
+    const dl=Math.hypot(dx,dz)||1;
+    const dist=19.0;
+    const sx=wc.x+dx/dl*dist, sz=wc.z+dz/dl*dist;
     this.spawnXZ=[sx,sz];
-    this.spawnH=3.5;
-    this.spawnYaw=Math.atan2(-(wc.x-sx), -(wc.z-sz));
-    this.spawnPitch=-0.17;
+    this.spawnH=6.5;
+    this.spawnYaw=Math.atan2(-(wc.x-sx), -(wc.z-sz))+0.17;
+    this.spawnPitch=-0.30;
     this.wreckCenter=wc;
     this.mechPos=new THREE.Vector3(3.42, E.heightAt(3.42,6.0)+0.105, 6.0);
     this.mech=window.MECH.build(this.scene, this.mechPos);
