@@ -5,7 +5,8 @@ export class Shark{
     this.matBody = new THREE.MeshStandardMaterial({color:0x2b343a, roughness:0.78, metalness:0.04,
       vertexColors:true, normalScale:new THREE.Vector2(1,1)});
     this.matDark = new THREE.MeshStandardMaterial({color:0x1b2429, roughness:0.8, metalness:0.0});
-    this.matMouth = new THREE.MeshStandardMaterial({color:0x5c2f33, roughness:0.9, metalness:0.0});
+    this.matFin = new THREE.MeshStandardMaterial({color:0x2a343a, roughness:0.8, metalness:0.03});
+    this.matMouth = new THREE.MeshStandardMaterial({color:0x2a1b1c, roughness:0.9, metalness:0.0});
     this.matTeeth = new THREE.MeshStandardMaterial({color:0xe8e4d8, roughness:0.5, metalness:0.0});
     this._build(opts.scale||1);
     this.group.position.copy(opts.pos||new THREE.Vector3(0,6,0));
@@ -36,7 +37,7 @@ export class Shark{
       const pts=prof.map(p=>new THREE.Vector2(p[0],p[1]));
       const g=new THREE.LatheGeometry(pts, 20);
       g.rotateX(-Math.PI/2);
-      g.scale(0.95,0.72,1);
+      g.scale(0.86,0.62,1);
       return g;
     })();
     // darker on the back, pale on the belly
@@ -57,10 +58,13 @@ export class Shark{
 
     // dorsal fin
     const finShape=new THREE.Shape();
-    finShape.moveTo(-0.55,0); finShape.lineTo(0.30,0); finShape.lineTo(-0.05,1.05);
-    finShape.lineTo(-0.42,0.35); finShape.closePath();
+    finShape.moveTo(-0.62,0);          // trailing base
+    finShape.lineTo(0.34,0);           // leading base
+    finShape.quadraticCurveTo(0.10,0.62,-0.16,1.02);   // leading edge up to the tip
+    finShape.quadraticCurveTo(-0.30,0.52,-0.62,0);     // concave trailing edge
+    finShape.closePath();
     const finGeo=new THREE.ExtrudeGeometry(finShape,{depth:0.09,bevelEnabled:false});
-    const dorsal=new THREE.Mesh(finGeo,this.matBody);
+    const dorsal=new THREE.Mesh(finGeo,this.matFin);
     dorsal.rotation.y=Math.PI/2; dorsal.position.set(0,0.62,0.15);
     dorsal.scale.setScalar(1.25*s); dorsal.castShadow=true;
     this.group.add(dorsal);
@@ -68,7 +72,7 @@ export class Shark{
     // pectoral fins
     this.fins=[];
     for(let i=-1;i<=1;i+=2){
-      const f=new THREE.Mesh(finGeo,this.matBody);
+      const f=new THREE.Mesh(finGeo,this.matFin);
       f.rotation.set(0.15, Math.PI/2+i*0.75, i*0.35);
       f.position.set(i*0.55,0.02,0.62);
       f.scale.setScalar(0.85*s); f.castShadow=true;
@@ -81,7 +85,7 @@ export class Shark{
     const lobeShape=new THREE.Shape();
     lobeShape.moveTo(0,0); lobeShape.lineTo(0.18,1.15); lobeShape.lineTo(-0.10,1.30);
     lobeShape.lineTo(-0.30,0.55); lobeShape.lineTo(-0.18,0); lobeShape.closePath();
-    const upper=new THREE.Mesh(new THREE.ExtrudeGeometry(lobeShape,{depth:0.07,bevelEnabled:false}),this.matBody);
+    const upper=new THREE.Mesh(new THREE.ExtrudeGeometry(lobeShape,{depth:0.07,bevelEnabled:false}),this.matFin);
     upper.rotation.y=Math.PI/2; upper.position.set(0,-0.1,0); upper.scale.setScalar(0.95*s);
     const lower=upper.clone(); lower.rotation.z=Math.PI*1.02; lower.scale.setScalar(0.62*s);
     this.tail.add(upper); this.tail.add(lower);
@@ -89,7 +93,7 @@ export class Shark{
 
     // mouth: dark cavity + a jaw that opens
     const mouth=new THREE.Mesh(new THREE.SphereGeometry(0.42,14,10,0,Math.PI*2,0,Math.PI*0.6),this.matMouth);
-    mouth.scale.set(1.0,0.42,1.35); mouth.position.set(0,-0.30,1.72*s);
+    mouth.scale.set(0.86,0.30,1.05); mouth.position.set(0,-0.30,1.72*s);
     mouth.rotation.x=Math.PI;
     this.group.add(mouth);
     this.jaw=new THREE.Group();
