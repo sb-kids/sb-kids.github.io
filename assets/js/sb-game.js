@@ -49,7 +49,7 @@
     setFull: $("#g-set-full"), setLang: $("#g-set-lang"), closeSettings: $("#g-close-settings"),
     audio: $("#g-audio"), full: $("#g-full"), armZone: $("#g-armzone"), startAudio: $("#g-start-audio"), nameInput: $("#g-name"),
     bombs: $("#g-bombs"), laserLvl: $("#g-laserlvl"), shield: $("#g-shieldt"), bombBtn: $("#g-bomb"), mark: $("#g-mark"),
-    chapter: $("#g-chapter"), chapterName: $("#g-chaptername"), edge: $("#g-edge"),
+    chapter: $("#g-chapter"), chapterName: $("#g-chaptername"), edge: $("#g-edge"), boss: $("#g-boss"), bossBar: $("#g-bossbar"), bossHp: $("#g-bosshp"),
     boardWrap: document.querySelector("[data-board-wrap]"), labPanel: $("#g-lab"),
     loadPct: $("#g-loadpct"), loadNote: $("#g-loadnote"), build: $("#g-build"), startNote: $("#g-start-audio")
   };
@@ -830,6 +830,8 @@
     if (el.progressBar) el.progressBar.style.width = pct(S.progress) + "%";
     if (el.armBar) el.armBar.style.width = Math.round(S.armPos * 100) + "%";
     if (el.score) el.score.textContent = S.score;
+    if (el.bossBar) el.bossBar.style.width = S.boss ? Math.max(0, (S.boss.hp / S.boss.maxHp) * 100) + "%" : "0%";
+    if (el.bossHp) el.bossHp.textContent = S.boss ? S.boss.hp + "/" + S.boss.maxHp : "";
   }
 
   /* ---------- stage 1: countdown on the pad ---------- */
@@ -995,13 +997,13 @@
   /* ---------- difficulty: everything climbs with the time spent in this chapter ---------- */
   function ramp() {
     var t = S.rampT || 0;
-    var f = 1 + Math.min(1.5, Math.max(0, (t - 6) / 40));   /* flat for the first six seconds, then steady */
+    var f = 1 + Math.min(2.2, Math.max(0, (t - 6) / 32));   /* flat for the first six seconds, then steady */
     return {
       t: t,
       f: f,
-      hazardEvery: Math.max(0.34, (0.95 + Math.random() * 0.55) / f),
+      hazardEvery: Math.max(0.22, (0.58 + Math.random() * 0.42) / f),
       speed: (1 + 0.55 * Math.min(1, t / 60)),
-      enemyEvery: Math.max(3.2, (11 + Math.random() * 6) / f)
+      enemyEvery: Math.max(2.2, (8 + Math.random() * 5) / f)
     };
   }
   function spawnHazard() {
@@ -1016,6 +1018,95 @@
     S.hazards.push({ mesh: mesh, kind: kind, vz: (4.6 + Math.random() * 2.2) * ramp().speed, alive: true, hp: 1 });
   }
 
+  /* ---------- the boss: a big hull at the end of the flight that throws projectiles ---------- */
+  function bossMesh() {
+    var g = new THREE.Group();
+    var hull = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshStandardMaterial({ color: 0x3a2b33, roughness: 0.55, metalness: 0.45, flatShading: true }));
+    hull.scale.set(1.5, 0.9, 1.1);
+    g.add(hull);
+    var plate = new THREE.Mesh(new THREE.TorusGeometry(1.25, 0.12, 8, 20), new THREE.MeshStandardMaterial({ color: 0x8c3f4c, roughness: 0.5, metalness: 0.6 }));
+    plate.rotation.x = Math.PI / 2; g.add(plate);
+    var eyeMat = new THREE.MeshBasicMaterial({ color: 0xff5a3c });
+    for (var i = -1; i <= 1; i++) {
+      var eye = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), eyeMat);
+      eye.position.set(i * 0.62, 0.05, 0.95);
+      g.add(eye);
+    }
+    var pod = new THREE.MeshStandardMaterial({ color: 0x241a20, roughness: 0.7, metalness: 0.3 });
+    [-1, 1].forEach(function (sgn) {
+      var p = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.34, 0.9), pod);
+      p.position.set(sgn * 1.55, -0.1, 0.1);
+      g.add(p);
+    });
+    g.userData.eyes = eyeMat;
+    return g;
+  }
+  function spawnBoss() {
+    var m = bossMesh();
+    m.position.set(0, -0.1, -42);
+    m.scale.setScalar(2.2);
+    sceneSpace.add(m);
+    S.boss = { mesh: m, hp: 9, maxHp: 9, t: 0, cool: 2.4, burst: 0, entering: true, hitFlash: 0 };
+    S.bossSpawned = true;
+    if (el.boss) el.boss.classList.add("on");
+    AUD.tick(180, 0.5, 0.22); zenoAct("knocked");
+    toast(isEN() ? "That is the big one - it throws at you" : "دي الكبيرة — بترمي عليك", 2600);
+    say(isEN() ? "The big one is here. Keep moving and hit it between its shots." : "الكبيرة وصلت. اتحرك واضربها بين ضرباتها.", 3400);
+  }
+  function bossFire() {
+    var b = S.boss;
+    if (!b) return;
+    var from = new THREE.Vector3();
+    b.mesh.getWorldPosition(from);
+    var tx = S.ship.x * 6.2, ty = S.ship.y * 3.6;
+    var ang = Math.atan2(ty - from.y, tx - from.x);
+    b.burst = (b.burst || 0) + 1;
+    var hurt = b.hp <= b.maxHp * 0.5;
+    if (b.burst % 3 === 0) {
+      /* a fan: he has to move out of the line, not stand still */
+      for (var i = -1; i <= 1; i++) enemyBullet(from, Math.cos(ang + i * 0.28) * 6.2, Math.sin(ang + i * 0.28) * 3.2, 8.6);
+    } else if (hurt && b.burst % 2 === 0) {
+      for (var j = -2; j <= 2; j++) enemyBullet(from, Math.cos(ang + j * 0.2) * 5.4, Math.sin(ang + j * 0.2) * 2.8, 8.0);
+    } else {
+      enemyBullet(from, Math.cos(ang) * 7.0, Math.sin(ang) * 3.6, 9.6);
+    }
+    AUD.laser();
+  }
+  function updateBoss(dt) {
+    var b = S.boss;
+    if (!b) return;
+    b.t += dt;
+    var m = b.mesh;
+    if (b.entering) {
+      m.position.z += (-26 - m.position.z) * Math.min(1, dt * 1.2);
+      if (m.position.z > -26.6) b.entering = false;
+    } else {
+      m.position.x = Math.sin(b.t * 0.55) * 2.4;
+      m.position.y = -0.15 + Math.sin(b.t * 1.1) * 0.55;
+      m.position.z = -26 + Math.sin(b.t * 0.35) * 1.2;
+      m.rotation.z = Math.sin(b.t * 0.8) * 0.12;
+      b.cool -= dt;
+      if (b.cool <= 0) {
+        bossFire();
+        b.cool = (b.hp <= b.maxHp * 0.5 ? 1.5 : 2.2) + Math.random() * 0.5;
+      }
+    }
+    if (b.hitFlash > 0) { b.hitFlash -= dt; m.scale.setScalar(2.2 * (1 + b.hitFlash * 0.12)); }
+    if (m.userData.eyes) m.userData.eyes.color.setHex(b.hp <= b.maxHp * 0.5 ? 0xff2a12 : 0xff5a3c);
+  }
+  function killBoss() {
+    var b = S.boss;
+    if (!b) return;
+    breakApart(b.mesh, { pieces: 26, scale: 2.2, color: 0x8c3f4c, flashColor: 0xffd070 });
+    sceneSpace.remove(b.mesh);
+    S.boss = null;
+    S.score += 220; S.kills++;
+    if (el.boss) el.boss.classList.remove("on");
+    AUD.boom();
+    toast(isEN() ? "The big one is down!" : "الكبيرة اتكسرت!", 2600);
+    say(isEN() ? "You took the big one down. The way to Bennu is clear." : "كسّرتها! الطريق لبينو بقى مفتوح.", 3200);
+    S.progress = 100;
+  }
   function spawnEnemy() {
     var m = W.enemy();
     var side = Math.random() < 0.78 ? 1 : -1;   /* Zeno sits on the left: keep the sky over there readable */
@@ -1028,11 +1119,11 @@
     say(Z.enemy || "مركبة غريبة جاية عليك! اضربها قبل ما تضربك.", 3200, "enemy_spawn");
     AUD.tick(520, 0.1, 0.12);
   }
-  function enemyBullet(from) {
-    var b = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff6b4d }));
+  function enemyBullet(from, vx, vy, speed) {
+    var b = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff6b4d }));
     b.position.copy(from.position);
     sceneSpace.add(b);
-    S.bullets.push({ mesh: b, vz: 9.5 });
+    S.bullets.push({ mesh: b, vz: speed || 9.5, vx: vx || 0, vy: vy || 0 });
     AUD.laser();
   }
   function removeEnemy(e) {
@@ -1042,6 +1133,7 @@
   /* ---------- manual targeting: he taps the thing he wants, the laser goes there ---------- */
   function targetList() {
     var list = [];
+    if (S.boss) list.push({ obj: S.boss.mesh, boss: true });
     for (var i = 0; i < S.enemies.length; i++) list.push({ obj: S.enemies[i].mesh, enemy: S.enemies[i] });
     for (var h = 0; h < S.hazards.length; h++) if (S.hazards[h].alive) list.push({ obj: S.hazards[h].mesh, hazard: S.hazards[h] });
     return list;
@@ -1113,6 +1205,7 @@
   }
   function markedAlive() {
     if (!S.marked) return false;
+    if (S.marked.boss) return !!S.boss;
     if (S.marked.enemy) return S.enemies.indexOf(S.marked.enemy) >= 0;
     if (S.marked.hazard) return S.hazards.indexOf(S.marked.hazard) >= 0 && S.marked.hazard.alive;
     return false;
@@ -1206,7 +1299,7 @@
 
   function updateEnemies(dt) {
     S.enemyT -= dt;
-    if (S.enemyT <= 0 && S.enemies.length < Math.max(2, Math.round(1 + ramp().f)) && S.progress < 96) { spawnEnemy(); S.enemyT = ramp().enemyEvery; }
+    if (S.enemyT <= 0 && S.enemies.length < Math.max(3, Math.round(2 + ramp().f)) && S.progress < 96) { spawnEnemy(); S.enemyT = ramp().enemyEvery; }
     for (var i = S.enemies.length - 1; i >= 0; i--) {
       var e = S.enemies[i], m = e.mesh;
       e.t += dt;
@@ -1241,6 +1334,8 @@
     for (var b = S.bullets.length - 1; b >= 0; b--) {
       var bl = S.bullets[b];
       bl.mesh.position.z += bl.vz * dt;
+      if (bl.vx) bl.mesh.position.x += bl.vx * dt;
+      if (bl.vy) bl.mesh.position.y += bl.vy * dt;
       bl.mesh.position.x += (S.ship.x * 6.2 - bl.mesh.position.x) * dt * 1.6;
       bl.mesh.position.y += (S.ship.y * 3.6 - bl.mesh.position.y) * dt * 1.6;
       if (bl.mesh.position.z > -2.0) {
@@ -1330,7 +1425,7 @@
     S.ship.x = Math.max(-0.55, Math.min(0.55, S.ship.x));
     S.ship.y = Math.max(-0.32, Math.min(0.32, S.ship.y));
     if (Math.abs(S.ship.x) > 0.01 || Math.abs(S.ship.y) > 0.01) S.fuel = Math.max(0, S.fuel - dt * 1.6);
-    S.progress = Math.min(100, S.progress + dt * 2.9);
+    S.progress = Math.min(S.boss ? 96 : 100, S.progress + dt * 2.9);
     /* cockpit leans with the ship, Zeno leans too */
     cockpit.group.position.x = -S.ship.x * 0.06;
     cockpit.group.rotation.z = S.ship.vx * 0.012;
@@ -1384,6 +1479,8 @@
       } else if (h.mesh.position.z > 2) { h.alive = false; clearHazard(h); S.hazards.splice(i, 1); }
     }
     updateEnemies(dt);
+    if (S.progress >= 96 && !S.bossSpawned) spawnBoss();
+    updateBoss(dt);
     paintMark();
     updatePickups(dt);
     updateFx(dt);
@@ -1596,6 +1693,7 @@
     ray.far = 200;
     var targets = [];
     for (var ei = 0; ei < S.enemies.length; ei++) targets.push({ obj: S.enemies[ei].mesh, enemy: S.enemies[ei] });
+    if (S.boss) targets.push({ obj: S.boss.mesh, boss: true });
     for (var hi = 0; hi < S.hazards.length; hi++) { if (S.hazards[hi].alive) targets.push({ obj: S.hazards[hi].mesh, hazard: S.hazards[hi] }); }
     var objs = targets.map(function (t) { return t.obj; });
     var hits = objs.length ? ray.intersectObjects(objs, true) : [];
@@ -1604,6 +1702,15 @@
       var rootObj = hits[0].object;
       while (rootObj && objs.indexOf(rootObj) < 0) rootObj = rootObj.parent;
       for (var ti = 0; ti < targets.length; ti++) if (targets[ti].obj === rootObj) { firstHit = hits[0]; firstEntry = targets[ti]; break; }
+    }
+    if (firstEntry && firstEntry.boss && S.boss) {
+      var bs = S.boss;
+      bs.hp -= 1; bs.hitFlash = 0.18;
+      sparkAt(to, true); AUD.impact();
+      S.score += 6;
+      if (bs.hp <= 0) killBoss();
+      else { toast(isEN() ? "Hit! " + bs.hp + " left" : "ضربة! فاضل " + bs.hp, 900); }
+      return;
     }
     if (firstEntry && firstEntry.enemy) {
       var en = firstEntry.enemy;
@@ -1979,6 +2086,9 @@
     for (var r2 = S.enemies.length - 1; r2 >= 0; r2--) removeEnemy(S.enemies[r2]);
     for (var r3 = S.bullets.length - 1; r3 >= 0; r3--) { sceneSpace.remove(S.bullets[r3].mesh); S.bullets.splice(r3, 1); }
     for (var r4 = S.pickups.length - 1; r4 >= 0; r4--) { sceneSpace.remove(S.pickups[r4].mesh); S.pickups.splice(r4, 1); }
+    if (S.boss) { sceneSpace.remove(S.boss.mesh); S.boss = null; }
+    S.bossSpawned = false;
+    if (el.boss) el.boss.classList.remove("on");
     S.bombs = 0; S.laserLvl = 0; S.shield = 0; paintItems(); clearMark(false);
     S.attempt = nextAttempt || 1;
     S.submittedThisRun = false;
@@ -2040,7 +2150,7 @@
         marked: !!S.marked, markedAlive: markedAlive(), launchScore: S.launchScore, runScore: runScore(), best: (function(){try{return localStorage.getItem('sb.game.best');}catch(e){return null;}})()
       };
     },
-    ramp: ramp, voice: function () { return { cur: CLIPS.cur ? CLIPS.cur.src.split("/").pop() : null, playing: CLIPS.cur ? !CLIPS.cur.paused : false, t: CLIPS.cur ? +CLIPS.cur.currentTime.toFixed(2) : 0, cached: Object.keys(CLIPS.cache).length, failed: Object.keys(CLIPS.failed) }; }, say: say, setStage: setStage, start: startMission, grab: grab, throwSample: throwSample,
+    ramp: ramp, spawnBoss: spawnBoss, killBoss: killBoss, boss: function () { return S.boss ? { hp: S.boss.hp, maxHp: S.boss.maxHp, x: +S.boss.mesh.position.x.toFixed(2), z: +S.boss.mesh.position.z.toFixed(2) } : null; }, voice: function () { return { cur: CLIPS.cur ? CLIPS.cur.src.split("/").pop() : null, playing: CLIPS.cur ? !CLIPS.cur.paused : false, t: CLIPS.cur ? +CLIPS.cur.currentTime.toFixed(2) : 0, cached: Object.keys(CLIPS.cache).length, failed: Object.keys(CLIPS.failed) }; }, say: say, setStage: setStage, start: startMission, grab: grab, throwSample: throwSample,
     takeHit: takeHit, restart: restartMission, runScore: runScore, markAt: markAt, clearMark: clearMark,
     beginLab: function () { beginLab(); }, chapterCard: chapterCard, removeEnemy: removeEnemy, clearHazard: clearHazard, beginFlight: beginFlight, beginApproach: beginApproach, spawnEnemy: spawnEnemy, spawnHazard: spawnHazard, updateLock: updateLock,
     paintChapter: paintChapter, loadZ: loadZ, z: function () { return Z; }, ep: function () { return EP; }, isEN: isEN,
