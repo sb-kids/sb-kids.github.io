@@ -13,7 +13,10 @@ window.SB_I18N = {
       cta: "عِش التجربة",
       menu: "القائمة",
       switch: "English",
-      switchLabel: "تغيير اللغة"
+      switchLabel: "تغيير اللغة",
+      subscribe: "اشترك في القناة",
+      subscribeShort: "اشترك",
+      subscribeLabel: "اشترك في قناة SB على تيك توك"
     },
     footer: {
       tagline: "كل حلقة بتتحول لتجربة تفتحها وتستكشفها. مصادر كل حلقة مذكورة في صفحتها.",
@@ -58,6 +61,7 @@ window.SB_I18N = {
       howLead: "كل حلقات الموقع بتقرأ من data/episodes.js — زوّد عنصر واحد، حط الغلاف، وخلص."
     },
     episode: {
+      subscribeNext: "لو عايز الحلقة الجاية، اشترك في القناة",
       crumb: "الحلقة",
       eyebrow: "الحلقة",
       timeline: "أهم المحطات",
@@ -134,7 +138,10 @@ window.SB_I18N = {
       cta: "Play the experience",
       menu: "Menu",
       switch: "العربية",
-      switchLabel: "Switch language"
+      switchLabel: "Switch language",
+      subscribe: "Subscribe on TikTok",
+      subscribeShort: "Subscribe",
+      subscribeLabel: "Subscribe to the SB channel on TikTok"
     },
     footer: {
       tagline: "Every episode becomes an experience you open and explore yourself. Each episode lists its own sources on its page.",
@@ -179,6 +186,7 @@ window.SB_I18N = {
       howLead: "Every episode on the site reads from data/episodes.js — add one object, drop the cover, done."
     },
     episode: {
+      subscribeNext: "Want the next episode? Subscribe to the channel",
       crumb: "Episode",
       eyebrow: "Episode",
       timeline: "Key moments",

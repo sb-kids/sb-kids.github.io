@@ -8,6 +8,8 @@
   var SITE = DATA.site || {};
   var L = window.SB_LANG || { lang: "ar", t: function (k) { return k; }, field: function (o, n) { return o ? (o[n] == null ? "" : o[n]) : ""; }, list: function (o, n) { return (o && o[n]) || []; } };
   function T(k) { return L.t(k); }
+  var SUB_URL = "https://www.tiktok.com/@sb23132";
+  var SUB_MARK = '<svg class="sub-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M16.6 5.8a5.2 5.2 0 0 1-1.2-3.3h-3.1v12.2a2.6 2.6 0 1 1-2.6-2.6c.3 0 .5 0 .8.1V9.1a5.7 5.7 0 1 0 4.9 5.6V8.9a8.2 8.2 0 0 0 4.4 1.3V7.1a5 5 0 0 1-3.2-1.3z" fill="currentColor"/></svg>';
   function F(o, n) { return L.field(o, n); }
   function LST(o, n) { return L.list(o, n); }
 
@@ -104,6 +106,10 @@
             '<span class="brand-text"><span>' + esc(T("chrome.brand")) + "</span></span>" +
           "</a>" +
           '<nav class="nav">' + links + "</nav>" + cta +
+          '<a class="sub-btn" href="' + SUB_URL + '" target="_blank" rel="noopener noreferrer" aria-label="' + esc(T("chrome.subscribeLabel")) + '">' +
+            SUB_MARK +
+            '<span class="sub-label"><span class="sub-long">' + esc(T("chrome.subscribe")) + '</span><span class="sub-short">' + esc(T("chrome.subscribeShort")) + "</span></span>" +
+          "</a>" +
           '<button class="lang-switch" type="button" data-lang-switch>' + esc(T("chrome.switch")) + "</button>" +
           '<button class="burger" aria-label="' + esc(T("chrome.menu")) + '" aria-expanded="false"><span></span></button>' +
         "</div>" +
