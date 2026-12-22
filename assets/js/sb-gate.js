@@ -81,7 +81,7 @@
     + "#sb-gate-card h1{font-size:20px;margin:0 0 10px;font-weight:800}"
     + "#sb-gate-card p{font-size:14px;line-height:1.8;margin:0 0 18px;color:#a9c2de}"
     + "#sb-gate-card a{display:inline-block;background:#12c2b4;color:#03110f;font-weight:800;font-size:14px;text-decoration:none;padding:11px 20px;border-radius:12px}"
-    + ".sb-wip-ribbon{position:fixed;top:10px;inset-inline-start:10px;z-index:2147482000;background:#ffb020;color:#20160a;font:800 12px/1 Cairo,system-ui,sans-serif;padding:8px 12px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.35)}"
+    + ".sb-wip-ribbon{position:fixed;bottom:12px;inset-inline-start:12px;top:auto;pointer-events:none;z-index:2147482000;background:#ffb020;color:#20160a;font:800 12px/1 Cairo,system-ui,sans-serif;padding:8px 12px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.35)}"
     + ".sb-wip-badge{display:inline-block;margin-inline-start:8px;background:#ffb020;color:#20160a;font:800 11px/1 Cairo,system-ui,sans-serif;padding:4px 8px;border-radius:999px;vertical-align:middle}"
     + "a[data-sb-wip-locked]{opacity:.55;pointer-events:none}";
 
