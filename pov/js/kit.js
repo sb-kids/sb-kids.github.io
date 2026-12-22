@@ -1,7 +1,7 @@
 /* Shared construction kit: every room in the game is built from these pieces. */
-import * as THREE from './vendor/three.module.js?v=ded5ab8e';
-import { panelTexture, floorTexture, glowSprite, lightPoolTexture, screenTexture, roundedSlab, canvas, fitText, mulberry32, clamp } from './util.js?v=ded5ab8e';
-import { LANG } from './config.js?v=ded5ab8e';
+import * as THREE from './vendor/three.module.js?v=760d3354';
+import { panelTexture, floorTexture, glowSprite, lightPoolTexture, screenTexture, roundedSlab, canvas, fitText, mulberry32, clamp } from './util.js?v=760d3354';
+import { LANG } from './config.js?v=760d3354';
 
 const geoCache = new Map();
 export function boxGeo(w, h, d) {
@@ -34,10 +34,10 @@ export const M = {
       return new THREE.MeshStandardMaterial({ map, color: 0xffffff, roughness: rough, metalness: metal, envMapIntensity: 0.75 });
     });
   },
-  floor(base = '#0b1424', repX = 4, repY = 4, metal = 0.6) {
-    return cached('flr' + base + repX + repY, () => {
+  floor(base = '#0b1424', repX = 4, repY = 4, metal = 0.6, rough = 0.26) {
+    return cached('flr' + base + repX + repY + rough, () => {
       const map = floorTexture({ base, repeatX: repX, repeatY: repY });
-      return new THREE.MeshStandardMaterial({ map, color: 0xffffff, roughness: 0.26, metalness: metal, envMapIntensity: 1.3 });
+      return new THREE.MeshStandardMaterial({ map, color: 0xffffff, roughness: rough, metalness: metal, envMapIntensity: 1.3 });
     });
   },
   emissive(color = 0x8fd4ff, intensity = 2.2) {
@@ -62,7 +62,7 @@ export function makeRoom(o) {
   const g = new THREE.Group();
   const w = o.w, d = o.d, h = o.h;
   const wallMat = o.wallMat || M.panel(o.wall || '#0a1424', Math.max(2, Math.round(w / 2.2)), Math.max(2, Math.round(h / 1.6)));
-  const floorMat = o.floorMat || M.floor(o.floor || '#070c16', Math.max(2, Math.round(w / 2)), Math.max(2, Math.round(d / 2)));
+  const floorMat = o.floorMat || M.floor(o.floor || '#070c16', Math.max(2, Math.round(w / 2)), Math.max(2, Math.round(d / 2)), 0.6, o.floorRough === undefined ? 0.26 : o.floorRough);
 
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(w, d), floorMat);
   floor.rotation.x = -Math.PI / 2;
@@ -102,18 +102,33 @@ export function makeRoom(o) {
 
 export function ceilingPanel(x, z, w, d, y, color = 0xd8ecff, intensity = 2.6) {
   const g = new THREE.Group();
-  const housing = box(w + 0.12, 0.1, d + 0.12, M.metal(0x141e2e, 0.6, 0.7, 0.6));
-  housing.position.set(0, 0.02, 0);
+  // a shallow fixture that hangs from the slab: from below you see its sides and
+  // a rim around the lit face, so it reads as attached instead of floating
+  const drop = 0.17;
+  const housing = box(w + 0.16, drop, d + 0.16, M.metal(0x1c2637, 0.62, 0.7, 0.55));
+  housing.position.set(0, -drop / 2, 0);
   g.add(housing);
-  const p = new THREE.Mesh(new THREE.PlaneGeometry(w, d), M.emissive(color, intensity));
+  for (const s of [-1, 1]) {
+    const rod = box(0.035, 0.1, 0.035, M.metal(0x33425a, 0.5, 0.8, 0.5));
+    rod.position.set(s * (w / 2 - 0.1), 0.03, 0);
+    g.add(rod);
+  }
+  const p = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.08, d - 0.08), M.emissive(color, intensity));
   p.rotation.x = Math.PI / 2;
-  p.position.y = -0.04;
+  p.position.y = -drop - 0.012;
   g.add(p);
-  const gl = glowSprite(color, Math.max(w, d) * 1.1, 0.14);
-  gl.position.set(0, -0.22, 0);
+  // a rim that stands proud of the lit face, so the face reads as inset in a fixture
+  const rimMat = M.metal(0x3a4a63, 0.45, 0.85, 0.8);
+  const rw = 0.09, rh = 0.055;
+  const rf = box(w + 0.16, rh, rw, rimMat); rf.position.set(0, -drop - 0.02, d / 2 + 0.03); g.add(rf);
+  const rb = box(w + 0.16, rh, rw, rimMat); rb.position.set(0, -drop - 0.02, -d / 2 - 0.03); g.add(rb);
+  const rl = box(rw, rh, d + 0.16, rimMat); rl.position.set(w / 2 + 0.03, -drop - 0.02, 0); g.add(rl);
+  const rr = box(rw, rh, d + 0.16, rimMat); rr.position.set(-w / 2 - 0.03, -drop - 0.02, 0); g.add(rr);
+  const gl = glowSprite(color, Math.max(w, d) * 1.05, 0.1);
+  gl.position.set(0, -drop - 0.16, 0);
   g.add(gl);
-  const pool = new THREE.Mesh(new THREE.PlaneGeometry(w * 3.0, d * 4.0),
-    new THREE.MeshBasicMaterial({ map: lightPoolTexture(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.52, toneMapped: false }));
+  const pool = new THREE.Mesh(new THREE.PlaneGeometry(w * 2.2, d * 3.0),
+    new THREE.MeshBasicMaterial({ map: lightPoolTexture(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.18, toneMapped: false }));
   pool.rotation.x = -Math.PI / 2;
   pool.position.set(0, -(y || 3) + 0.02, 0);
   g.add(pool);
