@@ -68,6 +68,14 @@ window.SB_DATA = {
         { title: "History and civilisations", text: "Forgotten stories and great civilisations." }
       ]
     },
+    /* the end-of-mission subscribe step. Drop the channel link in `url` and the
+       button in the game's last card becomes the subscribe button; while it is
+       empty the card offers the episode library instead of a dead link. */
+    subscribe: {
+      url: "",
+      label: "اشترك في SB",
+      labelEn: "Subscribe to SB"
+    },
     stats: [
       { value: "6", label: "محاور معرفية" },
       { value: "3D", label: "تجارب تفاعلية" },
@@ -353,7 +361,7 @@ window.SB_DATA = {
       categoryLabel: "الطب والأحياء",
       title: "الحلقة القادمة",
       short: "قيد الإنتاج. نفس الفكرة: فيلم قصير، وبعده تجربة تفاعلية تفتحها بنفسك.",
-      cover: "assets/covers/soon-02.svg?v=00aae16b",
+      cover: "assets/covers/soon-02.svg?v=3472ad4d",
       duration: "—",
       published: "قريبًا"
     },
@@ -365,7 +373,7 @@ window.SB_DATA = {
       categoryLabel: "التكنولوجيا والذكاء الاصطناعي",
       title: "الحلقة القادمة",
       short: "قيد الإنتاج. نفس الفكرة: فيلم قصير، وبعده تجربة تفاعلية تفتحها بنفسك.",
-      cover: "assets/covers/soon-03.svg?v=00aae16b",
+      cover: "assets/covers/soon-03.svg?v=3472ad4d",
       duration: "—",
       published: "قريبًا"
     },
@@ -377,7 +385,7 @@ window.SB_DATA = {
       categoryLabel: "التاريخ والحضارات",
       title: "الحلقة القادمة",
       short: "قيد الإنتاج. نفس الفكرة: فيلم قصير، وبعده تجربة تفاعلية تفتحها بنفسك.",
-      cover: "assets/covers/soon-04.svg?v=00aae16b",
+      cover: "assets/covers/soon-04.svg?v=3472ad4d",
       duration: "—",
       published: "قريبًا"
     }

@@ -2120,21 +2120,93 @@
     for (var j = out.length - 1; j > 0; j--) { var k = Math.floor(Math.random() * (j + 1)); var t = out[j]; out[j] = out[k]; out[k] = t; }
     return out;
   }
+  /* ---------- the cover on the slide: he wipes it off before the focus means anything ---------- */
+  var DUST = { on: false, ctx: null, cells: {}, need: 14 };
+  function paintScopeStats() {
+    var box = document.getElementById("sc-stats");
+    if (!box) return;
+    var total = SCOPE.list && SCOPE.list.length ? SCOPE.list.length : 5;
+    var n = Math.min(total, SCOPE.i + 1);
+    box.textContent = (isEN() ? "Specimen " + n + "/" + total + " · errors " + (SCOPE.err || 0)
+                              : "العينة " + n + "/" + total + " · أخطاء " + (SCOPE.err || 0));
+  }
+  function resetDust() {
+    var cv = document.getElementById("sc-dust");
+    if (!cv) return;
+    var w = el.scField ? el.scField.clientWidth : 0, h = el.scField ? el.scField.clientHeight : 0;
+    if (!w || !h) { setTimeout(resetDust, 150); return; }
+    cv.width = w; cv.height = h;
+    cv.style.opacity = "1"; cv.style.transition = "none"; cv.style.pointerEvents = "auto";
+    var ctx = cv.getContext("2d");
+    if (!ctx) return;
+    ctx.globalCompositeOperation = "source-over";
+    ctx.clearRect(0, 0, w, h);
+    var g = ctx.createLinearGradient(0, 0, w, h);
+    g.addColorStop(0, "#2b3038"); g.addColorStop(0.5, "#3b3327"); g.addColorStop(1, "#232a31");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    for (var i = 0; i < 1600; i++) {
+      var x = Math.random() * w, y = Math.random() * h, r = Math.random() * 2.4 + 0.4;
+      ctx.fillStyle = "rgba(" + (150 + (Math.random() * 70 | 0)) + "," + (140 + (Math.random() * 60 | 0)) + "," + (118 + (Math.random() * 50 | 0)) + "," + (0.10 + Math.random() * 0.26).toFixed(2) + ")";
+      ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill();
+    }
+    DUST.on = true; DUST.ctx = ctx; DUST.cells = {};
+    cv.onpointerdown = function (e) {
+      if (cv.setPointerCapture && e.pointerId !== undefined) { try { cv.setPointerCapture(e.pointerId); } catch (err) {} }
+      dustWipe(e);
+      cv.onpointermove = dustWipe;
+    };
+    cv.onpointerup = function () { cv.onpointermove = null; };
+    cv.onpointercancel = function () { cv.onpointermove = null; };
+  }
+  function dustWipe(e) {
+    if (!DUST.on) return;
+    if (e.cancelable) e.preventDefault();
+    var cv = e.currentTarget || document.getElementById("sc-dust");
+    if (!cv) return;
+    var r = cv.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    var x = e.clientX - r.left, y = e.clientY - r.top;
+    var ctx = DUST.ctx;
+    if (!ctx) return;
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.beginPath(); ctx.arc(x, y, 26, 0, 6.2832); ctx.fill();
+    var cx = Math.min(5, Math.max(0, Math.floor(x / (r.width / 6))));
+    var cy = Math.min(3, Math.max(0, Math.floor(y / (r.height / 4))));
+    DUST.cells[cx + "," + cy] = 1;
+    var n = 0; for (var k in DUST.cells) if (DUST.cells.hasOwnProperty(k)) n++;
+    if (el.scMsg && n < DUST.need) el.scMsg.textContent = (isEN() ? "Keep wiping — " : "كمّل مسح — ") + Math.round(n / 24 * 100) + "%";
+    if (n >= DUST.need) dustDone();
+  }
+  function dustDone() {
+    if (!DUST.on) return;
+    DUST.on = false;
+    var cv = document.getElementById("sc-dust");
+    if (cv) { cv.onpointerdown = null; cv.onpointermove = null; cv.onpointerup = null; cv.style.transition = "opacity .35s"; cv.style.opacity = "0"; cv.style.pointerEvents = "none"; }
+    SCOPE.cleared = true;
+    if (el.scFocus) { el.scFocus.disabled = false; el.scFocus.value = 0; }
+    if (el.scImg) el.scImg.style.filter = "blur(18px) saturate(1.05) brightness(.55)";
+    if (el.scMsg) el.scMsg.textContent = isEN() ? "There it is. Now move the focus until it is sharp." : "بانت. دلوقتي حرّك التركيز لحد ما تبقى واضحة.";
+    AUD.tick(720, 0.08, 0.1);
+  }
+
   function paintScope() {
     var sp = SPECIMENS[SCOPE.list.length ? SCOPE.list[SCOPE.i] : SCOPE.i];
     if (!sp) return;
     if (el.scImg) el.scImg.src = sp.img;
     SCOPE.sharp = false;
-    if (el.scFocus) el.scFocus.value = 12;
-    if (el.scImg) el.scImg.style.filter = sp.real ? "none" : "blur(9px) saturate(1.05)";
+    SCOPE.cleared = false;
+    if (el.scFocus) { el.scFocus.value = 0; el.scFocus.disabled = true; }
+    if (el.scImg) el.scImg.style.filter = "blur(18px) saturate(1.05) brightness(.55)";
     if (el.scField) el.scField.classList.toggle("real", !!sp.real);
+    paintScopeStats();
+    resetDust();
     if (el.scCredit) {
       el.scCredit.innerHTML = sp.real
         ? (isEN() ? "Photo: " : "صورة: ") + '<a href="' + sp.src + '" target="_blank" rel="noopener">' + sp.who + "</a>" +
           (isEN() ? " — licence " : " — رخصة ") + sp.lic + (isEN() ? " — Wikimedia Commons — unmodified" : " — ويكيميديا كومنز — بدون تعديل")
         : (isEN() ? "Illustration drawn for SB — not a photographed slide." : "رسمة اتعملت لـ SB — مش صورة شريحة حقيقية.");
     }
-    if (el.scMsg) el.scMsg.textContent = TR("game.scopeSharpen", "حرّك التركيز لحد ما الصورة تبقى واضحة");
+    if (el.scMsg) el.scMsg.textContent = isEN() ? "The slide is covered. Wipe it with your finger first." : "الشريحة مغطّية. امسح الغطا بإيدك الأول.";
     if (el.scWall) {
       el.scWall.innerHTML = "";
       scopeOptions(sp).forEach(function (label) {
@@ -2147,9 +2219,11 @@
     }
   }
   function scopePick(label, sp, btn) {
+    if (!SCOPE.cleared) { if (el.scMsg) el.scMsg.textContent = isEN() ? "Wipe the cover off first." : "امسح الغطا الأول."; return; }
     if (!SCOPE.sharp) { if (el.scMsg) el.scMsg.textContent = TR("game.scopeSharpen", "حرّك التركيز لحد ما الصورة تبقى واضحة"); return; }
     if (label !== (isEN() ? sp.en : sp.ar)) {
       btn.classList.add("wrong");
+      SCOPE.err = (SCOPE.err || 0) + 1; paintScopeStats();
       AUD.tick(300, 0.12, 0.1); zenoAct("think");
       if (el.scMsg) el.scMsg.textContent = TR("game.scopeWrong", "مش دي. بص تاني.");
       setTimeout(function () { btn.classList.remove("wrong"); }, 700);
@@ -2221,17 +2295,59 @@
     var ov = document.getElementById("g-comp"), list = document.getElementById("g-comp-list");
     if (!ov || !list) { endMission(true, isEN() ? "Five specimens identified. That is the lab done." : "خمس عينات اتعرّفوا. كده المعمل خلص."); return; }
     list.innerHTML = COMPOUNDS.map(function (c) { return "<li>" + (isEN() ? c.en : c.ar) + "</li>"; }).join("");
+    var lead = document.getElementById("g-comp-lead");
+    if (lead) lead.textContent = (isEN()
+      ? "Published results from the Bennu sample — every line backed by a paper on the episode page. You finished with " + (SCOPE.err || 0) + (SCOPE.err === 1 ? " error." : " errors.")
+      : "نتايج تحليل عينة بينو المنشورة — كل سطر وراه ورقة علمية في صفحة الحلقة. خلّصت بـ " + (SCOPE.err || 0) + " أخطاء.");
     ov.classList.add("on");
     say(isEN() ? "Look at what came back inside it. Everything life needs to start — except the protein." : "بص العينة فيها إيه. كل حاجة الحياة محتاجاها عشان تبدأ… ما عدا البروتين.", 5200, "compounds");
     var ok = document.getElementById("g-comp-ok");
     if (ok) ok.onclick = function () {
       ov.classList.remove("on");
-      endMission(true, isEN() ? "Five specimens identified and the sample analysed. That is the lab done." : "خمس عينات اتعرّفوا والعينة اتحللت. كده المعمل خلص.");
+      showSubscribe();
     };
   }
 
+  /* ---------- the end of the mission: the subscribe step, played as part of the game ---------- */
+  function missionStats() {
+    var box = document.getElementById("g-sub-stats");
+    if (!box) return;
+    var lab = SCOPE.done || 0, err = SCOPE.err || 0;
+    var cells = [
+      [isEN() ? "Specimens" : "عينات", lab + "/5"],
+      [isEN() ? "Errors" : "أخطاء", String(err)],
+      [isEN() ? "Kills" : "ضربات", String(S.kills || 0)],
+      [isEN() ? "Oxygen left" : "أكسجين فاضل", Math.round(S.oxygen) + "%"]
+    ];
+    box.innerHTML = cells.map(function (c) { return "<span>" + c[0] + " <b>" + c[1] + "</b></span>"; }).join("");
+  }
+  function showSubscribe() {
+    var ov = document.getElementById("g-sub");
+    if (!ov) { endMission(true, isEN() ? "Five specimens identified and the sample analysed. That is the lab done." : "خمس عينات اتعرّفوا والعينة اتحللت. كده المعمل خلص."); return; }
+    missionStats();
+    ov.classList.add("on");
+    var cfg = (window.SB_DATA && SB_DATA.site && SB_DATA.site.subscribe) || {};
+    var url = cfg.url || "";
+    var go = document.getElementById("g-sub-go"), skip = document.getElementById("g-sub-skip");
+    if (go) {
+      go.textContent = url ? (isEN() ? (cfg.labelEn || "Subscribe") : (cfg.label || "اشترك")) : (isEN() ? "See the other episodes" : "شوف باقي الحلقات");
+      go.onclick = function () {
+        if (url) { try { window.open(url, "_blank", "noopener"); } catch (e) { location.href = url; } }
+        else { location.href = "episodes.html"; }
+        finishMission();
+      };
+    }
+    if (skip) skip.onclick = finishMission;
+    say(isEN() ? "That is the mission. If you want the next one, it is one tap away." : "كده المهمة خلصت. لو عايز اللي بعدها، هي على بعد دوسة.", 4200, "subscribe");
+  }
+  function finishMission() {
+    var ov = document.getElementById("g-sub");
+    if (ov) ov.classList.remove("on");
+    endMission(true, isEN() ? "Five specimens identified and the sample analysed. That is the lab done." : "خمس عينات اتعرّفوا والعينة اتحللت. كده المعمل خلص.");
+  }
+
   function openScope() {
-    SCOPE.i = 0; SCOPE.done = 0;
+    SCOPE.i = 0; SCOPE.done = 0; SCOPE.err = 0; SCOPE.cleared = false;
     SCOPE.list = SPECIMENS.map(function (_, k) { return k; });
     for (var q = SCOPE.list.length - 1; q > 0; q--) { var r = Math.floor(Math.random() * (q + 1)); var t = SCOPE.list[q]; SCOPE.list[q] = SCOPE.list[r]; SCOPE.list[r] = t; }
     SCOPE.list = SCOPE.list.slice(0, 5);
@@ -2243,11 +2359,16 @@
   }
   function closeScope() { if (el.scope) el.scope.classList.remove("on"); }
   if (el.scFocus) el.scFocus.addEventListener("input", function () {
+    if (!SCOPE.cleared) {
+      if (el.scMsg) el.scMsg.textContent = isEN() ? "Wipe the cover off the slide first." : "امسح الغطا عن الشريحة الأول.";
+      el.scFocus.value = 0;
+      return;
+    }
     var v = +el.scFocus.value;
-    var blur = Math.max(0, (100 - v) / 100) * 11;
+    var blur = Math.max(0, (100 - v) / 100) * 18;
+    var bright = 0.55 + 0.45 * Math.min(1, v / 84);
     SCOPE.sharp = v >= 84;
-    var spNow = SPECIMENS[SCOPE.list.length ? SCOPE.list[SCOPE.i] : SCOPE.i];
-    if (el.scImg) el.scImg.style.filter = (spNow && spNow.real) ? "none" : "blur(" + blur.toFixed(1) + "px) saturate(1.05)";
+    if (el.scImg) el.scImg.style.filter = "blur(" + blur.toFixed(1) + "px) saturate(1.05) brightness(" + bright.toFixed(2) + ")";
     if (SCOPE.sharp && el.scMsg) el.scMsg.textContent = isEN() ? "Sharp. Now identify it from the wall chart." : "واضحة. عرّفها من الشارت.";
   });
 
