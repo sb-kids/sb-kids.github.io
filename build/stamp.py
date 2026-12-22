@@ -107,6 +107,24 @@ def stamp_js(path, ver):
     return new != s
 
 
+
+def i18n_guard():
+    """Refuse to stamp a build whose i18n lost a key the code asks for.
+    This is what stops a bundle of data/i18n.js silently dropping a string and
+    shipping a raw key like chrome.subscribeShort to a public page."""
+    import subprocess
+    try:
+        r = subprocess.run(["node", os.path.join("build", "i18n-check.mjs")],
+                           capture_output=True, text=True, timeout=120)
+    except FileNotFoundError:
+        print("i18n check skipped: node not found")
+        return
+    out = (r.stdout or "").strip()
+    if out:
+        print(out)
+    if r.returncode != 0:
+        raise SystemExit("i18n check failed: keys the code uses are missing, not stamping this build")
+
 def main():
     force = None
     if "--set" in sys.argv:
@@ -125,4 +143,5 @@ def main():
 
 
 if __name__ == "__main__":
+    i18n_guard()
     main()

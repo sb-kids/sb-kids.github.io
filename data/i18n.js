@@ -13,7 +13,10 @@ window.SB_I18N = {
       cta: "عِش التجربة",
       menu: "القائمة",
       switch: "English",
-      switchLabel: "تغيير اللغة"
+      switchLabel: "تغيير اللغة",
+      subscribe: "اشترك في SB",
+      subscribeShort: "اشترك",
+      subscribeLabel: "اشترك في SB على تيك توك"
     },
     footer: {
       tagline: "كل حلقة بتتحول لتجربة تفتحها وتستكشفها. مصادر كل حلقة مذكورة في صفحتها.",
@@ -134,7 +137,10 @@ window.SB_I18N = {
       cta: "Play the experience",
       menu: "Menu",
       switch: "العربية",
-      switchLabel: "Switch language"
+      switchLabel: "Switch language",
+      subscribe: "Subscribe to SB",
+      subscribeShort: "Subscribe",
+      subscribeLabel: "Subscribe to SB on TikTok"
     },
     footer: {
       tagline: "Every episode becomes an experience you open and explore yourself. Each episode lists its own sources on its page.",
