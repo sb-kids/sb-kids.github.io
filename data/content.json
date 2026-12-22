@@ -1,8 +1,9 @@
 {
   "version": 1,
-  "updated": "2026-12-22T16:13:44.904Z",
+  "updated": "2026-12-22T18:00:00Z",
+  "note": "Edited by the owner panel. Every field is optional: anything missing or invalid falls back to the defaults in data/episodes.js and data/gates.js.",
   "site": {
-    "heroLine": "اختبار الحفظ من اللوحة",
+    "heroLine": "ÙÙ Ø­ÙÙØ©â¦ Ø¹Ø§ÙÙ ØªÙØ¯Ø± ØªØ¯Ø®ÙÙ",
     "heroLead": "Ø¹ÙÙÙ ÙÙØ¶Ø§Ø¡Ø Ø·Ø¨ ÙØ£Ø­ÙØ§Ø¡Ø ØªÙÙÙÙÙØ¬ÙØ§ ÙÙÙØ¯Ø³Ø©Ø ØªØ§Ø±ÙØ® ÙØ­Ø¶Ø§Ø±Ø§Øª. ÙÙ ÙÙÙÙ Ø¨ÙÙØ´Ø±Ù Ø¨ÙØªØ­ÙÙÙ ÙØªØ¬Ø±Ø¨Ø© Ø±ÙÙÙØ© ØªÙØªØ­ÙØ§ ÙØªÙØ¹Ø¨ÙØ§ ÙØªØ³ØªÙØ´ÙÙØ§ Ø¨ÙÙØ³Ù â ÙØ´ ÙÙØ¯ÙÙ Ø¨ØªØªÙØ±Ø¬ Ø¹ÙÙÙ ÙØ®ÙØ§Øµ.",
     "heroLineEn": "Every episodeâ¦ a world you can walk into",
     "subscribe": {
