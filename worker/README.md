@@ -10,3 +10,4 @@ Routes, all requiring `X-Owner-Key`:
 - `GET  /content`  -> { content, sha }
 - `POST /save`     -> commits data/content.json
 - `POST /revert`   -> restores the version before the last panel commit
+<!-- trigger build 16:09:47Z -->
