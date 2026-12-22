@@ -227,6 +227,9 @@
         '<path class="cut" d="M4.6 4.2 19.4 19"/>' +
       '</svg>' +
     '</button>' +
+    '<button type="button" class="sb-menu-btn" id="sb-menu-btn" aria-label="خيارات زينو" aria-expanded="false">' +
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="18" cy="12" r="1.9"/></svg>' +
+    '</button>' +
     '<button type="button" class="sb-figure" id="sb-figure" aria-label="مساعد SB — اضغط للخيارات السريعة">' +
       '<span class="sb-figure-in">' +
         '<svg viewBox="' + RIG.viewBox + '" class="sb-svg" aria-hidden="true">' + RIG.markup +
@@ -527,8 +530,17 @@
     e.stopPropagation();
     react("happy");
     if (CHARACTER) playMove(nextMove());
-    toggleBubble();
   });
+  /* the quick menu has its own button now: a tap on Zeno is only his voice */
+  var menuBtn = qs("#sb-menu-btn", mascot);
+  if (menuBtn) {
+    menuBtn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      react("happy");
+      toggleBubble();
+      menuBtn.setAttribute("aria-expanded", bubble.hidden ? "false" : "true");
+    });
+  }
   document.addEventListener("click", function (e) {
     if (!bubble.hidden && !mascot.contains(e.target)) closeBubble();
   });

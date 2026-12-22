@@ -892,3 +892,18 @@ html body.sb-inline-mascot{padding-bottom:22px}
 /* between the phone layout and a wide desktop the header CTA has no room left:
    without this the language switch slides off the left edge */
 @media (min-width:761px) and (max-width:900px){.header-inner > .nav-cta{display:none}}
+
+/* the quick menu has its own button beside Zeno, and on an episode page it opens
+   as a sheet at the foot of the screen instead of over the film */
+.sb-menu-btn{
+  width:40px;height:40px;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;
+  border-radius:50%;border:1px solid rgba(150,200,230,.3);background:rgba(12,24,44,.9);
+  color:#9fe9ff;cursor:pointer;padding:0;transition:background .15s ease,color .15s ease
+}
+.sb-menu-btn:hover{background:rgba(92,230,214,.18);color:#eafffb}
+.sb-menu-btn svg{width:20px;height:20px;fill:currentColor}
+.sb-menu-btn:focus-visible{outline:2px solid #5ce6d6;outline-offset:2px}
+.sb-mascot.is-inline .sb-bubble{
+  position:fixed;inset-inline:10px;bottom:calc(12px + env(safe-area-inset-bottom,0px));top:auto;
+  width:auto;max-width:none;z-index:140
+}
