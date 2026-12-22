@@ -180,7 +180,10 @@ export default {
       const list = await gh(env, `/repos/${REPO}/commits?path=${encodeURIComponent(PATH)}&per_page=5`);
       if (!list.ok) return json({ error: "github " + list.status }, 502);
       const commits = list.body || [];
-      const panel = commits.find((c) => (c.commit.message || "").indexOf("owner panel:") === 0);
+      const panel = commits.find((c) => {
+        const m = c.commit.message || "";
+        return m.indexOf("owner panel:") === 0 && m.indexOf("revert") === -1 && m.indexOf("\u0631\u062c\u0651\u0639") === -1;
+      });
       if (!panel || !panel.parents || !panel.parents.length) return json({ error: "nothing to revert" }, 404);
       const parentSha = panel.parents[0].sha;
       const prev = await gh(env, `/repos/${REPO}/contents/${PATH}?ref=${parentSha}`);
