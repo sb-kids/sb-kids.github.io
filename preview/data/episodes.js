@@ -154,6 +154,20 @@ window.SB_DATA = {
           credit: "NASA / USGS / UArizona",
           note: "خريطة السطح الحقيقية اللي بتلبس الشكل في اللعبة.",
           noteEn: "The real surface mosaic mapped onto the shape in the game."
+        },
+        {
+          label: "Wikimedia Commons — Oesophagus (Dimitar Mitev, CC BY-SA 3.0)",
+          url: "https://commons.wikimedia.org/wiki/File:Oesophagus.jpg",
+          credit: "Dimitar Mitev — CC BY-SA 3.0",
+          note: "صورة حقيقية للمريء في فصل المعمل: الصورة كاملة كما نشرت، من غير قص أو تعديل.",
+          noteEn: "The real oesophagus photograph in the lab chapter, shown unmodified."
+        },
+        {
+          label: "Wikimedia Commons — Epith transitional (Echinaceapallida, CC BY-SA 4.0)",
+          url: "https://commons.wikimedia.org/wiki/File:Epith_transitional.jpg",
+          credit: "Echinaceapallida — CC BY-SA 4.0",
+          note: "صورة حقيقية للمثانة في فصل المعمل: الصورة كاملة كما نشرت، من غير قص أو تعديل.",
+          noteEn: "The real bladder photograph in the lab chapter, shown unmodified."
         }
       ],
       en: {
@@ -263,6 +277,7 @@ window.SB_DATA = {
       hero: "assets/covers/ep02-wide.png",
       video: "assets/video/sb-originals-ep02.mp4",
       poster: "assets/covers/ep02-poster-v9.png",
+      experience: "pov.html",
       duration: "2:17",
       published: "ديسمبر 2026",
       vertical: true,
@@ -305,6 +320,11 @@ window.SB_DATA = {
           noteEn: "A critical review of the filter-bubble idea."
         }
       ],
+      character: {
+        outfit: "scholar",
+        moves: ["think", "scroll"],
+        moveEvery: 9000
+      },
       en: {
         title: "The Illusion of Free Choice",
         categoryLabel: "Mind and choice",
@@ -324,7 +344,7 @@ window.SB_DATA = {
       categoryLabel: "التكنولوجيا والذكاء الاصطناعي",
       title: "الحلقة القادمة",
       short: "قيد الإنتاج. نفس الفكرة: فيلم قصير، وبعده تجربة تفاعلية تفتحها بنفسك.",
-      cover: "assets/covers/soon-03.svg?v=0986b42a",
+      cover: "assets/covers/soon-03.svg?v=f24eacb7",
       duration: "—",
       published: "قريبًا"
     },
@@ -336,7 +356,7 @@ window.SB_DATA = {
       categoryLabel: "التاريخ والحضارات",
       title: "الحلقة القادمة",
       short: "قيد الإنتاج. نفس الفكرة: فيلم قصير، وبعده تجربة تفاعلية تفتحها بنفسك.",
-      cover: "assets/covers/soon-04.svg?v=0986b42a",
+      cover: "assets/covers/soon-04.svg?v=f24eacb7",
       duration: "—",
       published: "قريبًا"
     }
