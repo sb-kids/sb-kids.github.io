@@ -908,3 +908,12 @@ html body.sb-inline-mascot{padding-bottom:22px}
   position:static;inset:auto;order:9;flex:1 0 100%;width:100%;max-width:none;
   margin:12px 0 0;border-radius:18px
 }
+
+/* the wordmark stays on one line; on the tightest phones it tightens instead of wrapping */
+.brand-text span{white-space:nowrap}
+@media (max-width:430px){
+  .header-inner{gap:8px}
+  .brand{gap:8px}
+  .brand-text span{font-size:12px;letter-spacing:0}
+  .header-inner > .brand,.header-inner > .sub-btn,.header-inner > .lang-switch,.header-inner > .burger{flex:0 0 auto}
+}
