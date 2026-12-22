@@ -1,13 +1,15 @@
 {
   "version": 1,
-  "updated": "2026-12-22T16:29:45.783Z",
+  "updated": "2026-12-22T18:00:00Z",
+  "note": "Edited by the owner panel. Every field is optional: anything missing or invalid falls back to the defaults in data/episodes.js and data/gates.js.",
   "site": {
-    "heroLine": "اختبار نصوص الموقع من اللوحة",
+    "heroLine": "كل حلقة… عالم تقدر تدخله",
     "heroLead": "علوم وفضاء، طب وأحياء، تكنولوجيا وهندسة، تاريخ وحضارات. كل فيلم بننشره بيتحوّل لتجربة رقمية تفتحها وتلعبها وتستكشفها بنفسك — مش فيديو بتتفرج عليه وخلاص.",
     "heroLineEn": "Every episode… a world you can walk into",
     "subscribe": {
       "url": "https://www.tiktok.com/@sb23132",
-      "label": "اشترك في SB على تيك توك"
+      "label": "اشترك في SB على تيك توك",
+      "labelEn": "Subscribe to SB on TikTok"
     }
   },
   "episodes": {
