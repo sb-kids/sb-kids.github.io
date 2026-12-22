@@ -52,8 +52,8 @@
   #toast.err { background:#3a1620; color:#ffd9df; border-color:#6b2436; }
 </style>
 <!-- sb-build:start -->
-<meta name="sb-build" content="50f98b60">
-<script>window.SB_BUILD="50f98b60";
+<meta name="sb-build" content="82e11d07">
+<script>window.SB_BUILD="82e11d07";
 (function(){try{
   if(sessionStorage.getItem("sb.build.tried")===window.SB_BUILD)return;
   fetch("build.json",{cache:"no-store"}).then(function(r){return r.json()}).then(function(b){
@@ -296,10 +296,27 @@
   function epStatePill(id, epStatus) {
     var pages = (content.pages || {});
     var pageWip = Object.keys(pages).some(function (k) { return k.indexOf("episode") === 0 && (pages[k] || {}).status === "wip"; });
+    if (epStatus === "soon") return ['draft', 'قريبًا'];
     if (epStatus === "hidden") return ['draft', 'مسودة — مش منشورة'];
     if (epStatus === "draft") return ['wip', 'تحت الإنشاء'];
     if (pageWip) return ['wip', 'تحت الإنشاء'];
     return ['live', 'لايف'];
+  }
+
+  function launchRow(host, title, href, state, note) {
+    var pill = state === "live" ? ['live', 'لايف'] : state === "wip" ? ['wip', 'تحت الإنشاء'] : ['draft', 'قريبًا'];
+    var el = document.createElement("a");
+    el.className = "ov";
+    el.href = href;
+    el.target = "_blank";
+    el.rel = "noopener";
+    el.style.textDecoration = "none";
+    el.style.color = "inherit";
+    el.innerHTML =
+      '<div><div class="t">' + escapeHtml(title) + ' ↗</div>' +
+      '<div class="m">' + escapeHtml(note || "") + '</div></div>' +
+      '<span class="pill ' + pill[0] + '">' + pill[1] + '</span>';
+    host.appendChild(el);
   }
 
   function renderOverview() {
@@ -307,9 +324,25 @@
     host.innerHTML = "";
     var eps = (window.SB_DATA && SB_DATA.episodes) || [];
 
+    var h0 = document.createElement("div");
+    h0.className = "sect";
+    h0.textContent = "افتح وجرّب";
+    host.appendChild(h0);
+
+    var live = eps.filter(function (e) { return e.status === "published"; });
+    live.forEach(function (e) {
+      launchRow(host, "اللعبة — " + e.title, "/experience.html?ep=" + encodeURIComponent(e.id), "live", "العبها زي ما الزائر بيلعبها");
+      launchRow(host, "الحلقة — " + e.title, "/episode.html?ep=" + encodeURIComponent(e.id), "live", "صفحة الحلقة كاملة");
+    });
+    launchRow(host, "المكتبة", "/episodes.html", "live", "كل الحلقات زي ما بتظهر للزائر");
+    launchRow(host, "الصفحة الرئيسية", "/index.html", "live", "الواجهة");
+    launchRow(host, "صفحة المراجع", "/references.html", "live", "المصادر");
+    launchRow(host, "مشهد أنتيكيثيرا", "/antikythera/", "live", "المشهد ثلاثي الأبعاد");
+    launchRow(host, "POV", "/pov.html", "wip", "لسه تحت الإنشاء، بتفتح لك انت بس");
+
     var h1 = document.createElement("div");
     h1.className = "sect";
-    h1.textContent = "الحلقات";
+    h1.textContent = "الحلقات وحالتها";
     host.appendChild(h1);
 
     eps.forEach(function (d) {
