@@ -104,8 +104,8 @@
 <script src="/assets/js/sb-content.js"></script>
 <script src="/assets/js/sb-gate.js"></script>
 <!-- sb-build:start -->
-<meta name="sb-build" content="bf50c987">
-<script>window.SB_BUILD="bf50c987";
+<meta name="sb-build" content="e01e1445">
+<script>window.SB_BUILD="e01e1445";
 (function(){try{
   if(sessionStorage.getItem("sb.build.tried")===window.SB_BUILD)return;
   fetch("build.json",{cache:"no-store"}).then(function(r){return r.json()}).then(function(b){
@@ -190,13 +190,19 @@
 
 <div id="boot"><div class="b">بحمّل العالم…<div class="d"><i></i></div></div></div>
 
-<script src="vendor/three.min.js"></script>
-<script src="js/noise.js"></script>
-<script src="js/tex.js"></script>
-<script src="js/env.js"></script>
-<script src="js/wreck.js"></script>
-<script src="js/mechanism.js"></script>
-<script src="js/post.js"></script>
-<script type="module" src="js/game.js"></script>
+<script type="importmap">
+{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}
+</script>
+<script type="module">
+// three.js comes from the module build so the glTF, KTX2 and meshopt loaders can
+// share the same copy. The world builders below are written as window.* factories;
+// they are imported in order so each sees the ones before it.
+import * as THREE from 'three';
+window.THREE = THREE;
+for (const f of ['./js/noise.js','./js/tex.js','./js/env.js','./js/wreck.js','./js/mechanism.js','./js/post.js']) {
+  await import(f);
+}
+await import('./js/game.js');
+</script>
 </body>
 </html>

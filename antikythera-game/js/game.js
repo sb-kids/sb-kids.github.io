@@ -3,6 +3,7 @@ import { AudioManager } from './audio.js';
 import { UI } from './ui.js';
 import { Player } from './player.js';
 import { Shark } from './shark.js';
+import { initAssets, loadModel } from './assets.js';
 
 const N = window.NZ, E = window.ENV;
 
@@ -37,6 +38,7 @@ class Game{
     this.renderer.toneMapping=THREE.NoToneMapping;
     this.renderer.shadowMap.enabled=true;
     this.renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+    initAssets(this.renderer);
 
     this.scene=new THREE.Scene();
     this.scene.background=new THREE.Color(0x020a12);
@@ -133,6 +135,13 @@ class Game{
 
     window.addEventListener('resize',()=>this.resize());
     this.resize();
+
+    // licensed model for the shark; the procedural body stays as the fallback
+    try{
+      const g = await loadModel('reef-shark');
+      this.shark.useModel(g);
+    }catch(e){ console.warn('shark model failed, using procedural stand-in', e); }
+
     this.ui.bootOff();
     this.ui.screen('start');
 

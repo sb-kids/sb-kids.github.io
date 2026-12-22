@@ -1,0 +1,632 @@
+[
+ {
+  "slug": "reef-shark",
+  "license": "CC0-1.0",
+  "version": 1,
+  "lod": 1,
+  "bytes": 453128,
+  "triangles": 6196,
+  "sha_ok": true,
+  "dims": {
+   "x": 0.873,
+   "y": 0.648,
+   "z": 1.819
+  },
+  "anims": [
+   "swim",
+   "swim_fast",
+   "turn_L"
+  ]
+ },
+ {
+  "slug": "shipwreck-bow",
+  "license": "CC0-1.0",
+  "version": 1,
+  "lod": 1,
+  "bytes": 828124,
+  "triangles": 10484,
+  "sha_ok": true,
+  "dims": {
+   "x": 11.243,
+   "y": 7.34,
+   "z": 20.93
+  },
+  "anims": []
+ },
+ {
+  "slug": "shipwreck-midship",
+  "license": "CC0-1.0",
+  "version": 1,
+  "lod": 1,
+  "bytes": 790208,
+  "triangles": 8856,
+  "sha_ok": true,
+  "dims": {
+   "x": 11.58,
+   "y": 8.083,
+   "z": 13.064
+  },
+  "anims": []
+ },
+ {
+  "slug": "shipwreck-stern",
+  "license": "CC0-1.0",
+  "version": 1,
+  "lod": 1,
+  "bytes": 845644,
+  "triangles": 14138,
+  "sha_ok": true,
+  "dims": {
+   "x": 11.641,
+   "y": 8.521,
+   "z": 20.023
+  },
+  "anims": []
+ },
+ {
+  "slug": "lying-amphora",
+  "license": "CC0-1.0",
+  "version": 1,
+  "lod": 1,
+  "bytes": 416896,
+  "triangles": 922,
+  "sha_ok": true,
+  "dims": {
+   "x": 0.999,
+   "y": 0.39,
+   "z": 0.529
+  },
+  "anims": []
+ },
+ {
+  "slug": "standing-amphora",
+  "license": "CC0-1.0",
+  "version": 1,
+  "lod": 1,
+  "bytes": 521860,
+  "triangles": 1006,
+  "sha_ok": true,
+  "dims": {
+   "x": 0.785,
+   "y": 1.035,
+   "z": 0.813
+  },
+  "anims": []
+ },
+ {
+  "slug": "broken-amphora",
+  "license": "CC0-1.0",
+  "version": 1,
+  "lod": 1,
+  "bytes": 433016,
+  "triangles": 2166,
+  "sha_ok": true,
+  "dims": {
+   "x": 1.583,
+   "y": 0.387,
+   "z": 1.189
+  },
+  "anims": []
+ },
+ {
+  "slug": "half-buried-storage-jar",
+  "license": "CC0-1.0",
+  "version": 1,
+  "lod": 1,
+  "bytes": 544624,
+  "triangles": 2398,
+  "sha_ok": true,
+  "dims": {
+   "x": 2.201,
+   "y": 1.026,
+   "z": 2.208
+  },
+  "anims": []
+ },
+ {
+  "slug": "wooden-amphora-rack",
+  "license": "CC0-1.0",
+  "version": 1,
+  "lod": 1,
+  "bytes": 539736,
+  "triangles": 2394,
+  "sha_ok": true,
+  "dims": {
+   "x": 1.875,
+   "y": 1.063,
+   "z": 0.883
+  },
+  "anims": []
+ },
+ {
+  "slug": "bronze-corinthian-helmet",
+  "license": "CC0-1.0",
+  "version": 1,
+  "lod": 1,
+  "bytes": 236744,
+  "triangles": 4448,
+  "sha_ok": true,
+  "dims": {
+   "x": 0.204,
+   "y": 0.438,
+   "z": 0.252
+  },
+  "anims": []
+ },
+ {
+  "slug": "bronze-leaf-blade-sword",
+  "license": "CC0-1.0",
+  "version": 1,
+  "lod": 1,
+  "bytes": 174732,
+  "triangles": 626,
+  "sha_ok": true,
+  "dims": {
+   "x": 0.8,
+   "y": 0.113,
+   "z": 0.14
+  },
+  "anims": []
+ },
+ {
+  "slug": "marble-torso-sculpture",
+  "license": "CC0-1.0",
+  "version": 1,
+  "lod": 1,
+  "bytes": 61148,
+  "triangles": 2126,
+  "sha_ok": true,
+  "dims": {
+   "x": 0.504,
+   "y": 1.836,
+   "z": 0.5
+  },
+  "anims": []
+ },
+ {
+  "slug": "fallen-marble-head",
+  "license": "CC0-1.0",
+  "version": 1,
+  "lod": 1,
+  "bytes": 496372,
+  "triangles": 5322,
+  "sha_ok": true,
+  "dims": {
+   "x": 0.915,
+   "y": 0.27,
+   "z": 0.695
+  },
+  "anims": []
+ },
+ {
+  "slug": "draped-torso-fragment",
+  "license": "CC0-1.0",
+  "version": 1,
+  "lod": 1,
+  "bytes": 455868,
+  "triangles": 3000,
+  "sha_ok": true,
+  "dims": {
+   "x": 1.024,
+   "y": 1.196,
+   "z": 1.055
+  },
+  "anims": []
+ },
+ {
+  "slug": "standing-bronze-figure",
+  "license": "CC0-1.0",
+  "version": 1,
+  "lod": 1,
+  "bytes": 115208,
+  "triangles": 1676,
+  "sha_ok": true,
+  "dims": {
+   "x": 0.52,
+   "y": 1.996,
+   "z": 0.52
+  },
+  "anims": []
+ },
+ {
+  "slug": "reef-rocks",
+  "license": "CC0-1.0",
+  "version": 1,
+  "lod": 1,
+  "bytes": 511536,
+  "triangles": 4000,
+  "sha_ok": true,
+  "dims": {
+   "x": 3.619,
+   "y": 0.984,
+   "z": 2.101
+  },
+  "anims": []
+ },
+ {
+  "slug": "reef-rock-large",
+  "license": "CC0-1.0",
+  "version": 1,
+  "lod": 1,
+  "bytes": 490656,
+  "triangles": 2300,
+  "sha_ok": true,
+  "dims": {
+   "x": 1.907,
+   "y": 0.983,
+   "z": 1.631
+  },
+  "anims": []
+ },
+ {
+  "slug": "table-coral",
+  "license": "CC0-1.0",
+  "version": 1,
+  "lod": 1,
+  "bytes": 199008,
+  "triangles": 800,
+  "sha_ok": true,
+  "dims": {
+   "x": 1.144,
+   "y": 0.57,
+   "z": 1.123
+  },
+  "anims": []
+ },
+ {
+  "slug": "staghorn-coral",
+  "license": "CC0-1.0",
+  "version": 1,
+  "lod": 1,
+  "bytes": 491372,
+  "triangles": 2799,
+  "sha_ok": true,
+  "dims": {
+   "x": 0.911,
+   "y": 0.753,
+   "z": 0.823
+  },
+  "anims": []
+ },
+ {
+  "slug": "brain-coral",
+  "license": "CC0-1.0",
+  "version": 1,
+  "lod": 1,
+  "bytes": 109316,
+  "triangles": 900,
+  "sha_ok": true,
+  "dims": {
+   "x": 0.839,
+   "y": 0.383,
+   "z": 0.749
+  },
+  "anims": []
+ },
+ {
+  "slug": "purple-sea-fan",
+  "license": "CC0-1.0",
+  "version": 1,
+  "lod": 1,
+  "bytes": 156084,
+  "triangles": 36,
+  "sha_ok": true,
+  "dims": {
+   "x": 0.95,
+   "y": 0.95,
+   "z": 0.118
+  },
+  "anims": []
+ },
+ {
+  "slug": "sea-anemone",
+  "license": "CC0-1.0",
+  "version": 1,
+  "lod": 1,
+  "bytes": 277396,
+  "triangles": 4546,
+  "sha_ok": true,
+  "dims": {
+   "x": 0.608,
+   "y": 0.35,
+   "z": 0.496
+  },
+  "anims": []
+ },
+ {
+  "slug": "kelp-stalk",
+  "license": "CC0-1.0",
+  "version": 1,
+  "lod": 1,
+  "bytes": 188172,
+  "triangles": 4344,
+  "sha_ok": true,
+  "dims": {
+   "x": 3.691,
+   "y": 5.929,
+   "z": 4.967
+  },
+  "anims": []
+ },
+ {
+  "slug": "seagrass-patch",
+  "license": "CC0-1.0",
+  "version": 1,
+  "lod": 1,
+  "bytes": 81740,
+  "triangles": 1188,
+  "sha_ok": true,
+  "dims": {
+   "x": 1.187,
+   "y": 0.668,
+   "z": 1.001
+  },
+  "anims": []
+ },
+ {
+  "slug": "orange-starfish",
+  "license": "CC0-1.0",
+  "version": 1,
+  "lod": 1,
+  "bytes": 146628,
+  "triangles": 500,
+  "sha_ok": true,
+  "dims": {
+   "x": 0.225,
+   "y": 0.028,
+   "z": 0.2
+  },
+  "anims": []
+ },
+ {
+  "slug": "black-sea-urchin",
+  "license": "CC0-1.0",
+  "version": 1,
+  "lod": 1,
+  "bytes": 457080,
+  "triangles": 1100,
+  "sha_ok": true,
+  "dims": {
+   "x": 0.215,
+   "y": 0.128,
+   "z": 0.216
+  },
+  "anims": []
+ },
+ {
+  "slug": "yellow-vase-sponge",
+  "license": "CC0-1.0",
+  "version": 1,
+  "lod": 1,
+  "bytes": 270844,
+  "triangles": 270,
+  "sha_ok": true,
+  "dims": {
+   "x": 0.191,
+   "y": 0.226,
+   "z": 0.18
+  },
+  "anims": []
+ },
+ {
+  "slug": "seabed-scatter",
+  "license": "CC0-1.0",
+  "version": 1,
+  "lod": 1,
+  "bytes": 491392,
+  "triangles": 3050,
+  "sha_ok": true,
+  "dims": {
+   "x": 1.147,
+   "y": 0.226,
+   "z": 0.693
+  },
+  "anims": []
+ },
+ {
+  "slug": "reef-fish",
+  "license": "CC0-1.0",
+  "version": 1,
+  "lod": 1,
+  "bytes": 192104,
+  "triangles": 997,
+  "sha_ok": true,
+  "dims": {
+   "x": 0.039,
+   "y": 0.13,
+   "z": 0.204
+  },
+  "anims": [
+   "swim",
+   "swim_fast",
+   "turn_L"
+  ]
+ },
+ {
+  "slug": "manta-ray",
+  "license": "CC0-1.0",
+  "version": 1,
+  "lod": 1,
+  "bytes": 307756,
+  "triangles": 6498,
+  "sha_ok": true,
+  "dims": {
+   "x": 4.028,
+   "y": 0.395,
+   "z": 2.586
+  },
+  "anims": [
+   "swim",
+   "glide"
+  ]
+ },
+ {
+  "slug": "sea-turtle",
+  "license": "CC0-1.0",
+  "version": 1,
+  "lod": 1,
+  "bytes": 517264,
+  "triangles": 4796,
+  "sha_ok": true,
+  "dims": {
+   "x": 1.236,
+   "y": 0.25,
+   "z": 1.187
+  },
+  "anims": [
+   "swim",
+   "glide"
+  ]
+ },
+ {
+  "slug": "jellyfish",
+  "license": "CC0-1.0",
+  "version": 1,
+  "lod": 1,
+  "bytes": 292964,
+  "triangles": 5058,
+  "sha_ok": true,
+  "dims": {
+   "x": 0.414,
+   "y": 0.273,
+   "z": 0.417
+  },
+  "anims": [
+   "pulse"
+  ]
+ },
+ {
+  "slug": "ship-anchor",
+  "license": "CC0-1.0",
+  "version": 1,
+  "lod": 1,
+  "bytes": 506788,
+  "triangles": 2040,
+  "sha_ok": true,
+  "dims": {
+   "x": 4.359,
+   "y": 0.457,
+   "z": 4.152
+  },
+  "anims": []
+ },
+ {
+  "slug": "coiled-rope",
+  "license": "CC0-1.0",
+  "version": 1,
+  "lod": 1,
+  "bytes": 52648,
+  "triangles": 3520,
+  "sha_ok": true,
+  "dims": {
+   "x": 0.496,
+   "y": 0.051,
+   "z": 0.496
+  },
+  "anims": []
+ },
+ {
+  "slug": "treasure-chest",
+  "license": "CC0-1.0",
+  "version": 2,
+  "lod": 1,
+  "bytes": 484020,
+  "triangles": 3688,
+  "sha_ok": true,
+  "dims": {
+   "x": 2.057,
+   "y": 1.048,
+   "z": 1.623
+  },
+  "anims": []
+ },
+ {
+  "slug": "fishing-trawler",
+  "license": "CC0-1.0",
+  "version": 1,
+  "lod": 1,
+  "bytes": 1209932,
+  "triangles": 24973,
+  "sha_ok": true,
+  "dims": {
+   "x": 9.94,
+   "y": 16.992,
+   "z": 30.436
+  },
+  "anims": []
+ },
+ {
+  "slug": "sailing-yacht",
+  "license": "CC0-1.0",
+  "version": 1,
+  "lod": 1,
+  "bytes": 1199040,
+  "triangles": 14020,
+  "sha_ok": true,
+  "dims": {
+   "x": 4.2,
+   "y": 22.13,
+   "z": 14.665
+  },
+  "anims": []
+ },
+ {
+  "slug": "submersible",
+  "license": "CC0-1.0",
+  "version": 1,
+  "lod": 1,
+  "bytes": 343184,
+  "triangles": 4328,
+  "sha_ok": true,
+  "dims": {
+   "x": 2.52,
+   "y": 2.009,
+   "z": 3.935
+  },
+  "anims": []
+ },
+ {
+  "slug": "sunken-ruins",
+  "license": "CC0-1.0",
+  "version": 1,
+  "lod": 1,
+  "bytes": 512856,
+  "triangles": 3132,
+  "sha_ok": true,
+  "dims": {
+   "x": 7.166,
+   "y": 3.966,
+   "z": 4.912
+  },
+  "anims": []
+ },
+ {
+  "slug": "ancient-coin-tray",
+  "license": "CC0-1.0",
+  "version": 1,
+  "lod": 1,
+  "bytes": 73988,
+  "triangles": 1682,
+  "sha_ok": true,
+  "dims": {
+   "x": 0.3,
+   "y": 0.032,
+   "z": 0.2
+  },
+  "anims": []
+ },
+ {
+  "slug": "scuba-diver",
+  "license": "CC-BY-4.0",
+  "source": "https://polyfork.dev/asset/scuba-diver-bdd1c8",
+  "credit": "Scuba Diver by Polyfork (https://polyfork.dev/asset/scuba-diver-bdd1c8), CC BY 4.0",
+  "bytes": 838084,
+  "triangles": 3829,
+  "lod": 0,
+  "anims": [
+   "Idle",
+   "Walk",
+   "Run"
+  ]
+ }
+]

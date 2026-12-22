@@ -183,7 +183,7 @@ window.ENV = (function(){
   function shafts(scene){
     var grp = new THREE.Group();
     var mat = new THREE.ShaderMaterial({
-      uniforms:{ uTime:{value:0}, uColor:{value:new THREE.Color(0x8fd4ff)}, uInt:{value:0.30}, uSeed:{value:0} },
+      uniforms:{ uTime:{value:0}, uColor:{value:new THREE.Color(0x8fd4ff)}, uInt:{value:0.24}, uSeed:{value:0} },
       vertexShader:[
         'varying vec2 vUv; varying vec3 vW; varying vec3 vN;',
         'void main(){ vUv=uv; vec4 w=modelMatrix*vec4(position,1.0); vW=w.xyz; vN=normalize(mat3(modelMatrix)*normal);',
@@ -201,7 +201,9 @@ window.ENV = (function(){
         '  float bot = smoothstep(1.0,0.25,vUv.y);',
         '  float flick = 0.55+0.45*n2(vec2(vUv.x*7.0+uSeed, vUv.y*3.0-uTime*0.06));',
         '  float fine = 0.6+0.4*n2(vec2(vUv.x*23.0+uSeed*2.0, vUv.y*9.0-uTime*0.11));',
-        '  float a = edge*top*bot*flick*fine;',
+        '  float dist = length(vW - cameraPosition);',
+        '  float att = smoothstep(5.0, 24.0, dist);',
+        '  float a = edge*top*bot*flick*fine*att;',
         '  gl_FragColor = vec4(uColor*a*uInt, 1.0);',
         '}'
       ].join('\n'),

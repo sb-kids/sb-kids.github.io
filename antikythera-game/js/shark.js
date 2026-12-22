@@ -1,4 +1,7 @@
-/* Great white: procedural model + a seven-state behaviour machine. */
+/* Reef shark: licensed CC0 model (tevy.dev/models/reef-shark) driven by a seven-state
+   behaviour machine. The procedural body below is kept only as a fallback if the
+   model fails to load. */
+import { instance } from './assets.js';
 export class Shark{
   constructor(scene, opts){
     this.group = new THREE.Group();
@@ -130,6 +133,34 @@ export class Shark{
     if(s==='attack') this.onAttackCue&&this.onAttackCue();
   }
 
+  // Swap the procedural stand-in for the licensed model.
+  useModel(gltf){
+    const root = instance(gltf);
+    root.scale.setScalar(2.55);          // 1.8 m model -> about 4.6 m shark
+    this.group.add(root);
+    this.modelRoot = root;
+    this.procedural = this.group.children.filter(o => o !== root);
+    this.procedural.forEach(o => { o.visible = false; });
+    this.mixer = new THREE.AnimationMixer(root);
+    const clips = gltf.animations || [];
+    const pick = (n) => clips.find(c => c.name === n);
+    this.clipSwim = pick('swim') || clips[0];
+    this.clipFast = pick('swim_fast') || this.clipSwim;
+    this.actSwim = this.mixer.clipAction(this.clipSwim);
+    this.actFast = this.clipFast && this.clipFast !== this.clipSwim ? this.mixer.clipAction(this.clipFast) : null;
+    this.actSwim.play();
+    if (this.actFast) { this.actFast.play(); this.actFast.setEffectiveWeight(0); }
+    this.jaw = { rotation:{ x:0 } };     // kept so tooling that pokes the old jaw still works
+    this.usingModel = true;
+  }
+
+  _setClipSpeed(v){
+    if (!this.mixer) return;
+    const t = THREE.MathUtils.clamp(v / 2.6, 0.55, 2.2);
+    if (this.actSwim) this.actSwim.setEffectiveTimeScale(t);
+    if (this.actFast) this.actFast.setEffectiveTimeScale(t * 0.85);
+  }
+
   update(dt, ctx){
     // ctx: {playerPos, playerSpeed, playerHidden, heightAt}
     this.stateT+=dt;
@@ -215,14 +246,24 @@ export class Shark{
       this.group.quaternion.slerp(q, 1-Math.pow(0.002,dt));
     }
 
-    // tail beat + body roll + jaw
-    const beat = this.state==='chase'||this.state==='attack' ? 9.5 : 4.2;
-    this.tailPhase += dt*beat;
-    const amp = this.state==='attack'?0.55:(this.state==='chase'?0.42:0.26);
-    this.tail.rotation.y = Math.sin(this.tailPhase)*amp;
-    this.group.rotation.z += Math.sin(this.tailPhase*0.5)*0.0025;
-    if(this.fins) this.fins.forEach((f,i)=>{ f.rotation.z += Math.sin(this.tailPhase*0.7+i)*0.0025; });
-    this.jaw.rotation.x = -this.mouth*0.55;
+    if (!this.usingModel){
+      // tail beat + body roll + jaw (procedural stand-in only)
+      const beat = this.state==='chase'||this.state==='attack' ? 9.5 : 4.2;
+      this.tailPhase += dt*beat;
+      const amp = this.state==='attack'?0.55:(this.state==='chase'?0.42:0.26);
+      this.tail.rotation.y = Math.sin(this.tailPhase)*amp;
+      this.group.rotation.z += Math.sin(this.tailPhase*0.5)*0.0025;
+      if(this.fins) this.fins.forEach((f,i)=>{ f.rotation.z += Math.sin(this.tailPhase*0.7+i)*0.0025; });
+      this.jaw.rotation.x = -this.mouth*0.55;
+    }
+    this._animate(dt);
+  }
+
+  _animate(dt){
+    if (this.mixer){
+      this._setClipSpeed(this.vel.length());
+      this.mixer.update(dt);
+    }
   }
 
   _steerTo(target, dt, speed){

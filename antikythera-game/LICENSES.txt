@@ -34,3 +34,31 @@ AUDIO
 NOT INCLUDED
    gsap 3.12.5 (GreenSock standard no-charge licence) was fetched for the
    cinematic transitions but nothing uses it yet, so it is not in this bundle.
+
+--------------------------------------------------------------------
+Third-party 3D models used in this build
+--------------------------------------------------------------------
+
+Shark: "Reef Shark" by tevy.dev
+  Licence: CC0 1.0 (public domain, no attribution required, commercial use allowed)
+  Source:  https://tevy.dev/models/reef-shark  (pinned v1)
+  File:    assets/models/reef-shark.glb (LOD1, 6,196 triangles, sha256 verified against the
+           publisher's own checksum)
+  Changes: scaled to about 4.6 m in game; swim clip played through three.js AnimationMixer.
+
+Models downloaded and licence-checked but not yet wired into this build (all tevy.dev,
+CC0 1.0, sha256 verified; full record in assets/models/_licences.json):
+  shipwreck-bow / shipwreck-midship / shipwreck-stern, standing-amphora, lying-amphora,
+  broken-amphora, half-buried-storage-jar, wooden-amphora-rack, bronze-corinthian-helmet,
+  bronze-leaf-blade-sword, marble-torso-sculpture, fallen-marble-head, draped-torso-fragment,
+  standing-bronze-figure, ancient-coin-tray, reef-rocks, reef-rock-large, table-coral,
+  staghorn-coral, brain-coral, purple-sea-fan, sea-anemone, kelp-stalk, seagrass-patch,
+  orange-starfish, black-sea-urchin, yellow-vase-sponge, seabed-scatter, reef-fish, manta-ray,
+  sea-turtle, jellyfish, ship-anchor, coiled-rope, treasure-chest, fishing-trawler,
+  sailing-yacht, submersible, sunken-ruins.
+
+Diver (not yet wired in): "Scuba Diver" by Polyfork
+  Licence: CC BY 4.0 (attribution required) - https://creativecommons.org/licenses/by/4.0/
+  Source:  https://polyfork.dev/asset/scuba-diver-bdd1c8
+  Credit line to display: Scuba Diver by Polyfork (https://polyfork.dev/asset/scuba-diver-bdd1c8), CC BY 4.0
+  Changes: none yet.
