@@ -34,10 +34,15 @@
   .msg.ok { color:#7ff0e2; }
   .msg.err { color:#ff8fa3; }
   .hide { display:none !important; }
+  #toast { position:fixed; left:12px; right:12px; bottom:14px; z-index:9999; padding:14px 16px; border-radius:14px;
+           font-weight:800; font-size:15px; text-align:center; box-shadow:0 10px 30px rgba(0,0,0,.5);
+           background:#12203a; color:var(--ink); border:1px solid var(--line); }
+  #toast.ok { background:#0f3a34; color:#8ff5e8; border-color:#1d6b60; }
+  #toast.err { background:#3a1620; color:#ffd9df; border-color:#6b2436; }
 </style>
 <!-- sb-build:start -->
-<meta name="sb-build" content="bd9a22c6">
-<script>window.SB_BUILD="bd9a22c6";
+<meta name="sb-build" content="96f6e22f">
+<script>window.SB_BUILD="96f6e22f";
 (function(){try{
   if(sessionStorage.getItem("sb.build.tried")===window.SB_BUILD)return;
   fetch("build.json",{cache:"no-store"}).then(function(r){return r.json()}).then(function(b){
@@ -86,6 +91,7 @@
     </div>
   </div>
 </div>
+<div id="toast" class="hide" role="status" aria-live="assertive"></div>
 
 <script src="/data/episodes.js"></script>
 <script src="/data/gates.js"></script>
@@ -98,7 +104,18 @@
   var $ = function (s) { return document.querySelector(s); };
   function key() { try { return localStorage.getItem(KEY_STORE) || ""; } catch (e) { return ""; } }
   function setKey(k) { try { localStorage.setItem(KEY_STORE, k); } catch (e) {} }
-  function msg(el, text, kind) { el.textContent = text || ""; el.className = "msg" + (kind ? " " + kind : ""); }
+  var toastTimer = null;
+  function msg(el, text, kind) {
+    el.textContent = text || "";
+    el.className = "msg" + (kind ? " " + kind : "");
+    var t = document.getElementById("toast");
+    if (!t) return;
+    if (!text) { t.classList.add("hide"); return; }
+    t.textContent = text;
+    t.className = (kind === "err" ? "err" : kind === "ok" ? "ok" : "");
+    if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
+    if (kind === "ok") toastTimer = setTimeout(function () { t.classList.add("hide"); }, 6000);
+  }
 
   function api(path, opts) {
     opts = opts || {};
@@ -212,6 +229,13 @@
   function render() { renderEpisodes(); renderPages(); renderSite(); }
 
   /* ---------- saving ---------- */
+  function busy(on) {
+    var btns = document.querySelectorAll("[data-save],#saveSite,[data-page],#revert");
+    for (var i = 0; i < btns.length; i++) btns[i].disabled = !!on;
+    var b = document.querySelector("[data-save]");
+    if (b) b.textContent = on ? "بيحفظ…" : "حفظ الحلقة";
+  }
+
   function save(summary, mutate) {
     var next = JSON.parse(JSON.stringify(content || {}));
     next.version = 1;
@@ -220,22 +244,28 @@
     next.site = next.site || {};
     mutate(next);
     msg($("#status"), "بنحفظ…");
+    busy(true);
     api("/save", { method: "POST", body: { content: next, sha: sha, knownEpisodes: knownEpisodes, knownPages: knownPages, summary: summary } })
       .then(function (r) {
         if (r.status === 200) {
           content = next; sha = r.body.sha || sha;
+          busy(false);
           msg($("#status"), "اتحفظ. بيتنشر على الموقع دلوقتي…", "ok");
           waitForDeploy();
         } else if (r.status === 409) {
+          busy(false);
           msg($("#status"), "الملف اتغير من مكان تاني. اضغط «حدّث من الموقع» وبعدين جرّب تاني.", "err");
         } else if (r.status === 422) {
+          busy(false);
           msg($("#status"), "اترفض: " + ((r.body.fields || []).join(", ") || "بيانات غلط"), "err");
         } else if (r.status === 401) {
+          busy(false);
           msg($("#status"), "المفتاح مرفوض.", "err");
         } else {
-          msg($("#status"), "المشكلة في السيرفر (" + r.status + ")", "err");
+          busy(false);
+          msg($("#status"), "المشكلة في السيرفر (" + r.status + "). مفيش حاجة اتحفظت.", "err");
         }
-      }).catch(function () { msg($("#status"), "مش قادر أوصل للسيرفر.", "err"); });
+      }).catch(function () { busy(false); msg($("#status"), "مش قادر أوصل للسيرفر. مفيش حاجة اتحفظت، جرّب تاني.", "err"); });
   }
 
   function waitForDeploy() {
