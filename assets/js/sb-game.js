@@ -50,6 +50,7 @@
     audio: $("#g-audio"), full: $("#g-full"), armZone: $("#g-armzone"), startAudio: $("#g-start-audio"), nameInput: $("#g-name"),
     bombs: $("#g-bombs"), laserLvl: $("#g-laserlvl"), shield: $("#g-shieldt"), bombBtn: $("#g-bomb"), mark: $("#g-mark"),
     chapter: $("#g-chapter"), chapterName: $("#g-chaptername"), edge: $("#g-edge"), boss: $("#g-boss"), bossBar: $("#g-bossbar"), bossHp: $("#g-bosshp"),
+    scope: $("#g-scope"), scImg: $("#sc-img"), scWall: $("#sc-wall"), scFocus: $("#sc-focus"), scMsg: $("#sc-msg"),
     boardWrap: document.querySelector("[data-board-wrap]"), labPanel: $("#g-lab"),
     loadPct: $("#g-loadpct"), loadNote: $("#g-loadnote"), build: $("#g-build"), startNote: $("#g-start-audio")
   };
@@ -315,6 +316,7 @@
 
   function setStage(name) {
     if (name !== "launch" && name !== "flight") stopClips();
+    if (name !== "lab" && typeof closeScope === "function") closeScope();
     S.stage = name; S.t = 0;
     if (name === "launch" && !S.ignited) planLights();
     body.setAttribute("data-stage", name);
@@ -1021,30 +1023,97 @@
   /* ---------- the boss: a big hull at the end of the flight that throws projectiles ---------- */
   function bossMesh() {
     var g = new THREE.Group();
-    var hull = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshStandardMaterial({ color: 0x3a2b33, roughness: 0.55, metalness: 0.45, flatShading: true }));
-    hull.scale.set(1.5, 0.9, 1.1);
+    var hullMat = new THREE.MeshStandardMaterial({ color: 0x232a33, roughness: 0.44, metalness: 0.8, flatShading: true, emissive: 0x0c1220, emissiveIntensity: 0.45 });
+    var plateMat = new THREE.MeshStandardMaterial({ color: 0x1e2f4d, roughness: 0.38, metalness: 0.82, emissive: 0x0a1626, emissiveIntensity: 0.5 });
+    var darkMat = new THREE.MeshStandardMaterial({ color: 0x0f141b, roughness: 0.66, metalness: 0.5, emissive: 0x080c12, emissiveIntensity: 0.6 });
+    var trimMat = new THREE.MeshStandardMaterial({ color: 0x8a6a2e, roughness: 0.32, metalness: 0.85, emissive: 0x3a2a08, emissiveIntensity: 0.8 });
+    var edgeMat = new THREE.MeshStandardMaterial({ color: 0xffd27a, emissive: 0xffb733, emissiveIntensity: 1.15, roughness: 0.35, metalness: 0.3 });
+    var blueMat = new THREE.MeshStandardMaterial({ color: 0xbfe6ff, emissive: 0x63b8ff, emissiveIntensity: 1.3, roughness: 0.3, metalness: 0.2 });
+    var coreMat = new THREE.MeshBasicMaterial({ color: 0xffe6b0 });
+    coreMat.toneMapped = false;
+
+    /* main hull: long armoured body */
+    var hull = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), hullMat);
+    hull.scale.set(1.62, 0.82, 1.18);
     g.add(hull);
-    var plate = new THREE.Mesh(new THREE.TorusGeometry(1.25, 0.12, 8, 20), new THREE.MeshStandardMaterial({ color: 0x8c3f4c, roughness: 0.5, metalness: 0.6 }));
-    plate.rotation.x = Math.PI / 2; g.add(plate);
-    var eyeMat = new THREE.MeshBasicMaterial({ color: 0xff5a3c });
-    for (var i = -1; i <= 1; i++) {
-      var eye = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), eyeMat);
-      eye.position.set(i * 0.62, 0.05, 0.95);
+
+    /* dorsal spine with a lit strip along the top */
+    var spine = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.3, 2.05), plateMat);
+    spine.position.set(0, 0.62, -0.05); g.add(spine);
+    var strip = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.05, 1.75), edgeMat);
+    strip.position.set(0, 0.79, -0.05); g.add(strip);
+
+    /* bridge block at the front top, lit windows */
+    var bridge = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.34, 0.62), plateMat);
+    bridge.position.set(0, 0.6, 0.42); g.add(bridge);
+    var glass = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.1, 0.1), edgeMat);
+    glass.position.set(0, 0.62, 0.74); g.add(glass);
+
+    /* armour plating across the front and flanks */
+    for (var i = 0; i < 10; i++) {
+      var a = -1.15 + i * 0.256;
+      var pl = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.075, 0.5), i % 3 === 0 ? trimMat : plateMat);
+      pl.position.set(Math.sin(a) * 1.18, -0.02 + Math.cos(a * 1.7) * 0.3, 0.78 + Math.abs(Math.sin(a)) * 0.16);
+      pl.rotation.set(0.5 + Math.cos(a) * 0.18, a * 0.5, a * 0.35);
+      g.add(pl);
+    }
+    for (var j = 0; j < 6; j++) {
+      var sp = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.06, 0.62), j % 2 ? darkMat : plateMat);
+      sp.position.set((j < 3 ? -1 : 1) * (0.95 + (j % 3) * 0.16), 0.16 - (j % 3) * 0.18, -0.5 - (j % 3) * 0.18);
+      sp.rotation.y = (j < 3 ? 1 : -1) * 0.5;
+      g.add(sp);
+    }
+
+    /* lit rim edge all round the hull */
+    var rim = new THREE.Mesh(new THREE.TorusGeometry(1.42, 0.045, 6, 40), edgeMat);
+    rim.rotation.x = Math.PI / 2; rim.scale.set(1, 0.84, 1); g.add(rim);
+    var rim2 = new THREE.Mesh(new THREE.TorusGeometry(1.02, 0.035, 6, 32), trimMat);
+    rim2.position.z = 0.42; rim2.scale.set(1, 0.8, 1); g.add(rim2);
+
+    /* the core it shoots from, under the eyes */
+    var socket = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.07, 8, 22), trimMat);
+    socket.position.set(0, -0.32, 0.92); g.add(socket);
+    var barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.17, 0.55, 10), darkMat);
+    barrel.rotation.x = Math.PI / 2; barrel.position.set(0, -0.32, 1.12); g.add(barrel);
+    var muzzle = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.04, 8, 16), edgeMat);
+    muzzle.position.set(0, -0.32, 1.38); g.add(muzzle);
+    var core = new THREE.Mesh(new THREE.SphereGeometry(0.14, 14, 12), coreMat);
+    core.position.set(0, -0.32, 1.0); g.add(core);
+    g.userData.core = core;
+
+    /* three eyes, kept brighter than everything else */
+    var eyeMat = new THREE.MeshBasicMaterial({ color: 0xff2a10 });
+    eyeMat.toneMapped = false;
+    for (var k = -1; k <= 1; k++) {
+      var hood = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.055, 8, 18), darkMat);
+      hood.position.set(k * 0.5, 0.2, 0.94); g.add(hood);
+      var eye = new THREE.Mesh(new THREE.SphereGeometry(0.16, 14, 12), eyeMat);
+      eye.position.set(k * 0.5, 0.2, 1.02);
       g.add(eye);
     }
-    var pod = new THREE.MeshStandardMaterial({ color: 0x241a20, roughness: 0.7, metalness: 0.3 });
+
+    /* engine pods and fins at the back */
     [-1, 1].forEach(function (sgn) {
-      var p = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.34, 0.9), pod);
-      p.position.set(sgn * 1.55, -0.1, 0.1);
-      g.add(p);
+      var p = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.3, 1.5, 10), plateMat);
+      p.rotation.x = Math.PI / 2; p.position.set(sgn * 1.5, -0.12, -0.25); g.add(p);
+      var glow = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.06, 12), blueMat);
+      glow.rotation.x = Math.PI / 2; glow.position.set(sgn * 1.5, -0.12, -1.02); g.add(glow);
+      var fin = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.42, 0.62), darkMat);
+      fin.position.set(sgn * 1.15, 0.34, -0.7); fin.rotation.z = sgn * 0.35; g.add(fin);
     });
+    var belly = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.1, 1.2), darkMat);
+    belly.position.set(0, -0.72, 0.05); g.add(belly);
+
+    var key = new THREE.PointLight(0xcfe2ff, 1.7, 18); key.position.set(0.9, 1.5, 5.0); g.add(key);
+    var rimL = new THREE.PointLight(0x4f8bff, 1.0, 14); rimL.position.set(-2.4, -0.9, -3.0); g.add(rimL);
     g.userData.eyes = eyeMat;
     return g;
   }
+  var BOSS_SCALE = 3.3;
   function spawnBoss() {
     var m = bossMesh();
     m.position.set(0, -0.1, -42);
-    m.scale.setScalar(2.2);
+    m.scale.setScalar(BOSS_SCALE);
     sceneSpace.add(m);
     S.boss = { mesh: m, hp: 9, maxHp: 9, t: 0, cool: 2.4, burst: 0, entering: true, hitFlash: 0 };
     S.bossSpawned = true;
@@ -1091,13 +1160,13 @@
         b.cool = (b.hp <= b.maxHp * 0.5 ? 1.5 : 2.2) + Math.random() * 0.5;
       }
     }
-    if (b.hitFlash > 0) { b.hitFlash -= dt; m.scale.setScalar(2.2 * (1 + b.hitFlash * 0.12)); }
+    if (b.hitFlash > 0) { b.hitFlash -= dt; m.scale.setScalar(BOSS_SCALE * (1 + b.hitFlash * 0.12)); }
     if (m.userData.eyes) m.userData.eyes.color.setHex(b.hp <= b.maxHp * 0.5 ? 0xff2a12 : 0xff5a3c);
   }
   function killBoss() {
     var b = S.boss;
     if (!b) return;
-    breakApart(b.mesh, { pieces: 26, scale: 2.2, color: 0x8c3f4c, flashColor: 0xffd070 });
+    breakApart(b.mesh, { pieces: 30, scale: BOSS_SCALE, color: 0x2a3d5c, flashColor: 0xffd070 });
     sceneSpace.remove(b.mesh);
     S.boss = null;
     S.score += 220; S.kills++;
@@ -1930,6 +1999,149 @@
       shortAr: "فوسفات", shortEn: "Phosphate"
     }
   };
+  /* ---------- chapter 3: the microscope ---------- */
+  var SCOPE = { i: 0, sharp: false, done: 0, list: [] };
+  /* Every specimen is our own drawn illustration, built to the feature that decides
+     the answer in the spotting key. No photographed slide is claimed. */
+  var SPECIMENS = [
+    { img: "assets/lab/spec-absorptive.jpg", ar: "ظهارة عمودية بسيطة ماصة", en: "Simple absorptive columnar epithelium",
+      siteAr: "الأمعاء الدقيقة", siteEn: "small intestine",
+      d1ar: "ظهارة عمودية بسيطة إفرازية", d1en: "Simple secretory columnar epithelium",
+      d2ar: "ظهارة مكعبة بسيطة", d2en: "Simple cuboidal epithelium",
+      factAr: "صف واحد من خلايا عالية، حدود فرشائية واضحة على السطح، وخلايا جوبلت بينها — دي حاجة الأمعاء.",
+      factEn: "One row of tall cells, a crisp striated border and goblet cells between them. That pair is the intestine." },
+    { img: "assets/lab/spec-secretory.jpg", ar: "ظهارة عمودية بسيطة إفرازية", en: "Simple secretory columnar epithelium",
+      siteAr: "المعدة", siteEn: "stomach",
+      d1ar: "ظهارة عمودية بسيطة ماصة", d1en: "Simple absorptive columnar epithelium",
+      d2ar: "ظهارة كاذبة التطبق", d2en: "Pseudostratified columnar epithelium",
+      factAr: "نواة بيضاوية في القاعدة وسيتوبلازم فاتح مليان مخاط فوقها، ومفيش حدود فرشائية ولا جوبلت — دي المعدة.",
+      factEn: "Basal oval nucleus with pale mucin above it, no border and no goblet cells. That is stomach, not intestine." },
+    { img: "assets/lab/spec-pseudo.jpg", ar: "ظهارة عمودية كاذبة التطبق مهدبة", en: "Pseudostratified ciliated columnar epithelium",
+      siteAr: "القصبة الهوائية", siteEn: "trachea",
+      d1ar: "ظهارة عمودية مطبقة", d1en: "Stratified columnar epithelium",
+      d2ar: "ظهارة عمودية بسيطة مهدبة", d2en: "Simple ciliated columnar epithelium",
+      factAr: "نواة في مستويات مختلفة فتبان كأنها صفوف، مع أهداب وخلايا جوبلت — طبقة واحدة بجد مش طبقتين.",
+      factEn: "Nuclei at several levels with cilia and goblet cells. It only looks layered; every cell reaches the basement membrane." },
+    { img: "assets/lab/spec-strat.jpg", ar: "ظهارة حرشفية مطبقة غير متقرنة", en: "Non-keratinised stratified squamous epithelium",
+      siteAr: "المريء", siteEn: "oesophagus",
+      d1ar: "ظهارة حرشفية مطبقة متقرنة", d1en: "Keratinised stratified squamous epithelium",
+      d2ar: "ظهارية انتقالية", d2en: "Transitional epithelium",
+      factAr: "طبقات كتير، السطحية حرشفية ولسه فيها نواة، ومفيش طبقة كيراتين — دي المريء.",
+      factEn: "Many layers, flat surface cells that still have nuclei, and no keratin band. That is oesophagus." },
+    { img: "assets/lab/spec-keratin.jpg", ar: "ظهارة حرشفية مطبقة متقرنة", en: "Keratinised stratified squamous epithelium",
+      siteAr: "الجلد", siteEn: "skin",
+      d1ar: "ظهارة حرشفية مطبقة غير متقرنة", d1en: "Non-keratinised stratified squamous epithelium",
+      d2ar: "ظهارية انتقالية", d2en: "Transitional epithelium",
+      factAr: "شريط كيراتين سميك وردي من غير نوايا فوق الطبقات — الكيراتين هو اللي بيحسم الإجابة.",
+      factEn: "A thick pink keratin band with no nuclei over the layered epithelium. The keratin band is the whole answer." },
+    { img: "assets/lab/spec-transitional.jpg", ar: "ظهارية انتقالية", en: "Transitional epithelium",
+      siteAr: "المثانة", siteEn: "urinary bladder",
+      d1ar: "ظهارة حرشفية مطبقة غير متقرنة", d1en: "Non-keratinised stratified squamous epithelium",
+      d2ar: "ظهارة مكعبة مطبقة", d2en: "Stratified cuboidal epithelium",
+      factAr: "خلايا سطحية كبيرة مقببة وكتير منها بنواتين، والسطح بارز — دي علامة المثانة.",
+      factEn: "Large dome-shaped surface cells, many of them binucleate. The dome is what rules out squamous." },
+    { img: "assets/lab/spec-hyaline.jpg", ar: "غضروف زجاجي", en: "Hyaline cartilage",
+      siteAr: "القصبة الهوائية", siteEn: "trachea",
+      d1ar: "غضروف مرن", d1en: "Elastic cartilage",
+      d2ar: "غضروف ليفي", d2en: "Fibrocartilage",
+      factAr: "مادة أساسية ملساء متجانسة بنفسجية، والخلايا في جوبات ومجموعات صغيرة، من غير حزم ألياف.",
+      factEn: "Smooth homogeneous violet matrix with chondrocytes in lacunae, often in small groups, and no fibre bundles." },
+    { img: "assets/lab/spec-adipose.jpg", ar: "نسيج دهني أبيض", en: "White adipose tissue",
+      siteAr: "جسم دهني", siteEn: "fat body",
+      d1ar: "نسيج ضام مخاطي", d1en: "Mucous connective tissue",
+      d2ar: "نسيج ضام رخو", d2en: "Loose areolar connective tissue",
+      factAr: "خلايا كبيرة فاضية شكلها زي خلية النحل، والنواة مزنوقة على الحرف — الدهون اتشالت في التحضير.",
+      factEn: "Large empty cells packed like honeycomb with the nucleus squeezed to the rim. The fat is washed out in preparation." },
+    { img: "assets/lab/spec-thyroid.jpg", ar: "جريبات الغدة الدرقية", en: "Thyroid follicles",
+      siteAr: "الغدة الدرقية", siteEn: "thyroid gland",
+      d1ar: "أنابيب كلوية", d1en: "Kidney tubules",
+      d2ar: "أسناخ بنكرياس", d2en: "Pancreatic acini",
+      factAr: "جريبات دائرية مليانة غرويد وردي، وحوافها صف مكعب واحد — الغرويد هو اللي يقولك درقية.",
+      factEn: "Round follicles full of pink colloid, lined by a single cuboidal ring. The colloid is what says thyroid." },
+    { img: "assets/lab/spec-smooth.jpg", ar: "عضلة ملساء", en: "Smooth muscle fibres",
+      siteAr: "الجهاز الهضمي", siteEn: "digestive tract",
+      d1ar: "عضلة قلبية", d1en: "Cardiac muscle fibres",
+      d2ar: "عضلة هيكلية", d2en: "Skeletal muscle fibres",
+      factAr: "خلايا مغزلية متوازية، نواة واحدة طويلة في النص، من غير خطوط عرضية ولا أقراص.",
+      factEn: "Spindle-shaped cells packed parallel, one long central nucleus each, no striations and no discs." },
+    { img: "assets/lab/spec-cardiac.jpg", ar: "عضلة قلبية", en: "Cardiac muscle fibres",
+      siteAr: "القلب", siteEn: "heart",
+      d1ar: "عضلة ملساء", d1en: "Smooth muscle fibres",
+      d2ar: "عضلة هيكلية", d2en: "Skeletal muscle fibres",
+      factAr: "ألياف متفرعة، النواة في النص، وأقراص بينية بتقطع الألياف — التفرع والأقراص بيفرقوا.",
+      factEn: "Branching fibres, central nuclei, and intercalated discs crossing them. Branching plus discs is the answer." },
+    { img: "assets/lab/spec-bone.jpg", ar: "عظم كثيف مقطع عرضي", en: "Compact bone, transverse section",
+      siteAr: "جذع عظمة طويلة", siteEn: "shaft of a long bone",
+      d1ar: "عظم كثيف مقطع طولي", d1en: "Compact bone, longitudinal section",
+      d2ar: "غضروف زجاجي", d2en: "Hyaline cartilage",
+      factAr: "دوائر حول قناة مركزية، صفائح متحدة المركز، وخلايا عظمية في جوبات بين الصفائح — الدوائر دي المقطع العرضي.",
+      factEn: "Osteons around a central canal, concentric lamellae, osteocytes in lacunae between them. Circles mean transverse." }
+  ];
+  function scopeOptions(correct) {
+    var out = [isEN() ? correct.en : correct.ar];
+    var d1 = isEN() ? correct.d1en : correct.d1ar, d2 = isEN() ? correct.d2en : correct.d2ar;
+    if (d1 && d1 !== out[0]) out.push(d1);
+    if (d2 && d2 !== out[0] && out.length < 3) out.push(d2);
+    var pool = SPECIMENS.map(function (x) { return isEN() ? x.en : x.ar; });
+    for (var i = 0; i < pool.length && out.length < 4; i++) if (out.indexOf(pool[i]) < 0) out.push(pool[i]);
+    for (var j = out.length - 1; j > 0; j--) { var k = Math.floor(Math.random() * (j + 1)); var t = out[j]; out[j] = out[k]; out[k] = t; }
+    return out;
+  }
+  function paintScope() {
+    var sp = SPECIMENS[SCOPE.list.length ? SCOPE.list[SCOPE.i] : SCOPE.i];
+    if (!sp) return;
+    if (el.scImg) el.scImg.src = sp.img;
+    SCOPE.sharp = false;
+    if (el.scFocus) el.scFocus.value = 12;
+    if (el.scImg) el.scImg.style.filter = "blur(9px) saturate(1.05)";
+    if (el.scMsg) el.scMsg.textContent = TR("game.scopeSharpen", "حرّك التركيز لحد ما الصورة تبقى واضحة");
+    if (el.scWall) {
+      el.scWall.innerHTML = "";
+      scopeOptions(sp).forEach(function (label) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.textContent = label;
+        b.addEventListener("click", function () { scopePick(label, sp, b); });
+        el.scWall.appendChild(b);
+      });
+    }
+  }
+  function scopePick(label, sp, btn) {
+    if (!SCOPE.sharp) { if (el.scMsg) el.scMsg.textContent = TR("game.scopeSharpen", "حرّك التركيز لحد ما الصورة تبقى واضحة"); return; }
+    if (label !== (isEN() ? sp.en : sp.ar)) {
+      btn.classList.add("wrong");
+      AUD.tick(300, 0.12, 0.1); zenoAct("think");
+      if (el.scMsg) el.scMsg.textContent = TR("game.scopeWrong", "مش دي. بص تاني.");
+      setTimeout(function () { btn.classList.remove("wrong"); }, 700);
+      return;
+    }
+    btn.classList.add("right");
+    AUD.confirm(); zenoAct("cheer");
+    S.score += 45; SCOPE.done++;
+    if (el.scMsg) el.scMsg.textContent = TR("game.scopeRight", "صح! ") + (isEN() ? sp.en : sp.ar) + " — " + (isEN() ? sp.siteEn : sp.siteAr);
+    say(isEN() ? sp.factEn : sp.factAr, 4200);
+    setTimeout(function () {
+      if (SCOPE.i + 1 < (SCOPE.list.length || SPECIMENS.length)) { SCOPE.i++; paintScope(); }
+      else endMission(true, isEN() ? "All five specimens identified. That is the lab done." : "خمس عينات اتعرّفوا. كده المعمل خلص.");
+    }, 1400);
+  }
+  function openScope() {
+    SCOPE.i = 0; SCOPE.done = 0;
+    SCOPE.list = SPECIMENS.map(function (_, k) { return k; });
+    for (var q = SCOPE.list.length - 1; q > 0; q--) { var r = Math.floor(Math.random() * (q + 1)); var t = SCOPE.list[q]; SCOPE.list[q] = SCOPE.list[r]; SCOPE.list[r] = t; }
+    SCOPE.list = SCOPE.list.slice(0, 5);
+    if (el.scope) el.scope.classList.add("on");
+    paintScope();
+  }
+  function closeScope() { if (el.scope) el.scope.classList.remove("on"); }
+  if (el.scFocus) el.scFocus.addEventListener("input", function () {
+    var v = +el.scFocus.value;
+    var blur = Math.max(0, (100 - v) / 100) * 11;
+    SCOPE.sharp = v >= 84;
+    if (el.scImg) el.scImg.style.filter = "blur(" + blur.toFixed(1) + "px) saturate(1.05)";
+    if (SCOPE.sharp && el.scMsg) el.scMsg.textContent = isEN() ? "Sharp. Now identify it from the wall chart." : "واضحة. عرّفها من الشارت.";
+  });
+
   function beginLab() {
     setStage("lab");
     S.chapter = 3; saveProgress(); paintChapter();
@@ -2152,7 +2364,7 @@
     },
     ramp: ramp, spawnBoss: spawnBoss, killBoss: killBoss, boss: function () { return S.boss ? { hp: S.boss.hp, maxHp: S.boss.maxHp, x: +S.boss.mesh.position.x.toFixed(2), z: +S.boss.mesh.position.z.toFixed(2) } : null; }, voice: function () { return { cur: CLIPS.cur ? CLIPS.cur.src.split("/").pop() : null, playing: CLIPS.cur ? !CLIPS.cur.paused : false, t: CLIPS.cur ? +CLIPS.cur.currentTime.toFixed(2) : 0, cached: Object.keys(CLIPS.cache).length, failed: Object.keys(CLIPS.failed) }; }, say: say, setStage: setStage, start: startMission, grab: grab, throwSample: throwSample,
     takeHit: takeHit, restart: restartMission, runScore: runScore, markAt: markAt, clearMark: clearMark,
-    beginLab: function () { beginLab(); }, chapterCard: chapterCard, removeEnemy: removeEnemy, clearHazard: clearHazard, beginFlight: beginFlight, beginApproach: beginApproach, spawnEnemy: spawnEnemy, spawnHazard: spawnHazard, updateLock: updateLock,
+    beginLab: function () { beginLab(); }, openScope: openScope, scope: function () { return { i: SCOPE.i, sharp: SCOPE.sharp, done: SCOPE.done }; }, chapterCard: chapterCard, removeEnemy: removeEnemy, clearHazard: clearHazard, beginFlight: beginFlight, beginApproach: beginApproach, spawnEnemy: spawnEnemy, spawnHazard: spawnHazard, updateLock: updateLock,
     paintChapter: paintChapter, loadZ: loadZ, z: function () { return Z; }, ep: function () { return EP; }, isEN: isEN,
     labPads: function () {
       var out = [], r = canvas.getBoundingClientRect();
