@@ -35,6 +35,20 @@
   .msg.err { color:#ff8fa3; }
   .hide { display:none !important; }
 </style>
+<!-- sb-build:start -->
+<meta name="sb-build" content="fba98684">
+<script>window.SB_BUILD="fba98684";
+(function(){try{
+  if(sessionStorage.getItem("sb.build.tried")===window.SB_BUILD)return;
+  fetch("build.json",{cache:"no-store"}).then(function(r){return r.json()}).then(function(b){
+    if(!b||!b.version||b.version===window.SB_BUILD)return;
+    sessionStorage.setItem("sb.build.tried",b.version);
+    var u=location.pathname+location.search.replace(/([?&])v=[^&]*/,"$1").replace(/[?&]$/,"");
+    location.replace(u+(u.indexOf("?")>-1?"&":"?")+"v="+b.version);
+  }).catch(function(){});
+}catch(e){}})();
+</script>
+<!-- sb-build:end -->
 </head>
 <body>
 <div class="wrap">
