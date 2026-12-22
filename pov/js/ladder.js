@@ -2,11 +2,11 @@ import * as THREE from './vendor/three.module.js';
 import {
   M, box, makeRoom, ceilingPanel, dustField, textPlane, makeDoor,
   makeConsole, makeCrate, makePipe
-} from './kit.js';
-import { glowSprite, clamp, lerp } from './util.js';
-import { CONFIG } from './config.js';
-import { interact, tween, runTweens, setScreen, light } from './levels.js';
-import { modelProp } from './models.js';
+} from './kit.js?v=52717c1b';
+import { glowSprite, clamp, lerp } from './util.js?v=52717c1b';
+import { CONFIG } from './config.js?v=52717c1b';
+import { interact, tween, runTweens, setScreen, light } from './levels.js?v=52717c1b';
+import { modelProp } from './models.js?v=52717c1b';
 
 /* =========================================================
    THE THREE OPENING ROOMS
@@ -121,7 +121,9 @@ function dressRoom(lvl, o) {
     p2.position.set(side * (o.w / 2 - 0.2), 0.34, 0);
     lvl.group.add(p2);
   }
-  // floor trench
+  // floor trench: decoration only. none of the ladder rooms carry one, because
+  // a line down the floor reads as a pointer to the answer
+  if (o.trench !== false) {
   const trench = new THREE.Mesh(
     new THREE.PlaneGeometry(0.34, o.d - 2.4),
     new THREE.MeshStandardMaterial({ color: 0x05080f, roughness: 0.9, metalness: 0.2 })
@@ -129,6 +131,7 @@ function dressRoom(lvl, o) {
   trench.rotation.x = -Math.PI / 2;
   trench.position.set(o.trenchX || 0, 0.004, 0);
   lvl.group.add(trench);
+  }
 }
 
 function keyLighting(lvl, o) {
@@ -243,7 +246,7 @@ export function levelShapes(game) {
   lvl.fog = { color: 0x05090f, density: 0.045 };
 
   keyLighting(lvl, { h: H, keyX: -2.6, keyZ: 3.4, keyInt: 28, keyDist: 17 });
-  dressRoom(lvl, { w: W, d: D, h: H, z1: -D / 2, z2: D / 2, beams: 4, trenchX: 2.6 });
+  dressRoom(lvl, { w: W, d: D, h: H, z1: -D / 2, z2: D / 2, beams: 4, trench: false });
 
   // he wakes in the pod, and it sits on the floor now
   thePod(lvl, 0.4, 5.6);
@@ -368,14 +371,14 @@ export function levelMirror(game) {
   const T = game.T;
   const W = 11, D = 12, H = 3.5;
   const lvl = { id: 'l2', tweens: [], interactables: [], colliders: [], group: new THREE.Group(), ambience: 'room' };
-  const R = makeRoom({ w: W, d: D, h: H, wall: '#101a2a', floor: '#080d16', trim: 0x3a6ea8 });
+  const R = makeRoom({ w: W, d: D, h: H, wall: '#0a2528', floor: '#061719', trim: 0x2f8f88 });
   lvl.group.add(R.group);
   lvl.bounds = { x1: -W / 2, x2: W / 2, z1: -D / 2, z2: D / 2 };
   lvl.spawn = { x: 0, z: -3.6, yaw: 2.5, pitch: -0.02 };
   lvl.fog = { color: 0x05090f, density: 0.04 };
 
-  keyLighting(lvl, { h: H, keyX: 2.4, keyZ: -3.0, keyInt: 24, keyDist: 16 });
-  dressRoom(lvl, { w: W, d: D, h: H, z1: -D / 2, z2: D / 2, beams: 3, trenchX: -2.2 });
+  keyLighting(lvl, { h: H, keyX: 2.4, keyZ: -3.0, keyInt: 24, keyDist: 16, keyColor: 0x8ff0e0 });
+  dressRoom(lvl, { w: W, d: D, h: H, z1: -D / 2, z2: D / 2, beams: 3, trench: false });
 
   // the real door is behind him, on the wall he spawns facing away from
   const realDoor = shapeDoor(lvl, 0, D / 2 - 0.06, Math.PI, 'circle');
@@ -506,13 +509,13 @@ export function levelDark(game) {
   const T = game.T;
   const W = 12, D = 13, H = 3.5;
   const lvl = { id: 'l3', tweens: [], interactables: [], colliders: [], group: new THREE.Group(), ambience: 'room' };
-  const R = makeRoom({ w: W, d: D, h: H, wall: '#0b1524', floor: '#070b14', trim: 0x2a5580 });
+  const R = makeRoom({ w: W, d: D, h: H, wall: '#120e0a', floor: '#0a0705', trim: 0x7a5a2a });
   lvl.group.add(R.group);
   lvl.bounds = { x1: -W / 2, x2: W / 2, z1: -D / 2, z2: D / 2 };
   lvl.spawn = { x: 0, z: 5.2, yaw: 0, pitch: -0.03 };
   lvl.fog = { color: 0x03060c, density: 0.05 };
 
-  const key = light(0, 0xa8c6ff, 30, 20, new THREE.Vector3(0, 3.1, 3.2));
+  const key = light(0, 0xffb066, 30, 20, new THREE.Vector3(0, 3.1, 3.2));
   lvl.group.add(key);
   const rim = light(0, 0x35558a, 14, 18, new THREE.Vector3(0, 2.6, -5));
   lvl.group.add(rim);
@@ -523,7 +526,7 @@ export function levelDark(game) {
     ceilingPanel(0, -1.4, 1.8, 0.6, H - 0.06, 0xd8ecff, 0.7)
   ];
   lvl.group.add(panels[0], panels[1]);
-  dressRoom(lvl, { w: W, d: D, h: H, z1: -D / 2, z2: D / 2, beams: 4, trenchX: 3.2 });
+  dressRoom(lvl, { w: W, d: D, h: H, z1: -D / 2, z2: D / 2, beams: 4, trench: false });
 
   const crate4 = makeCrate(0.8); crate4.position.y = 0.4;
   modelProp(lvl.group, 'assets/models/wooden_crate_01/model.gltf', {
@@ -666,13 +669,13 @@ export function levelLure(game) {
   const T = game.T;
   const W = 12, D = 14, H = 3.5;
   const lvl = { id: 'l4', tweens: [], interactables: [], colliders: [], group: new THREE.Group(), ambience: 'room' };
-  const R = makeRoom({ w: W, d: D, h: H, wall: '#0c1626', floor: '#070c16', trim: 0x2c5686 });
+  const R = makeRoom({ w: W, d: D, h: H, wall: '#2a1a20', floor: '#170d11', trim: 0x8a5a52 });
   lvl.group.add(R.group);
   lvl.bounds = { x1: -W / 2, x2: W / 2, z1: -D / 2, z2: D / 2 };
   lvl.spawn = { x: 0, z: 5.6, yaw: 0, pitch: -0.03 };
   lvl.fog = { color: 0x03060c, density: 0.045 };
-  keyLighting(lvl, { h: H, keyX: -2.4, keyZ: 4.2, keyInt: 26, keyDist: 18 });
-  dressRoom(lvl, { w: W, d: D, h: H, z1: -D / 2, z2: D / 2, beams: 4, trenchX: 3.2 });
+  keyLighting(lvl, { h: H, keyX: -2.4, keyZ: 4.2, keyInt: 26, keyDist: 18, keyColor: 0xffc9a8 });
+  dressRoom(lvl, { w: W, d: D, h: H, z1: -D / 2, z2: D / 2, beams: 4, trench: false });
 
   const crateA = makeCrate(0.7); crateA.position.y = 0.35;
   modelProp(lvl.group, 'assets/models/wooden_crate_01/model.gltf', {
@@ -707,7 +710,6 @@ export function levelLure(game) {
   doors4.forEach((entry, i) => {
     interact(lvl, entry.d.door, T('act_door'), () => {
       if (chosen) return;
-      if (!read) { game.flash('#ff5a3c', 140); game.audio.buzz(); return; }
       if (entry.role === 'cold') {
         chosen = true;
         game.audio.door();
@@ -753,13 +755,13 @@ export function levelPainted(game) {
   const T = game.T;
   const W = 12, D = 14, H = 3.5;
   const lvl = { id: 'l5', tweens: [], interactables: [], colliders: [], group: new THREE.Group(), ambience: 'room' };
-  const R = makeRoom({ w: W, d: D, h: H, wall: '#0b1524', floor: '#070b14', trim: 0x2a5580 });
+  const R = makeRoom({ w: W, d: D, h: H, wall: '#120e0a', floor: '#0a0705', trim: 0x7a5a2a });
   lvl.group.add(R.group);
   lvl.bounds = { x1: -W / 2, x2: W / 2, z1: -D / 2, z2: D / 2 };
   lvl.spawn = { x: 0, z: 5.6, yaw: 0, pitch: -0.03 };
   lvl.fog = { color: 0x03060c, density: 0.045 };
-  keyLighting(lvl, { h: H, keyX: 2.4, keyZ: 4.2, keyInt: 26, keyDist: 18 });
-  dressRoom(lvl, { w: W, d: D, h: H, z1: -D / 2, z2: D / 2, beams: 4, trenchX: -3.2 });
+  keyLighting(lvl, { h: H, keyX: 2.4, keyZ: 4.2, keyInt: 26, keyDist: 18, keyColor: 0xd8e8a0 });
+  dressRoom(lvl, { w: W, d: D, h: H, z1: -D / 2, z2: D / 2, beams: 4, trench: false });
 
   const bench = new THREE.Group();
   bench.position.y = 0.86;
@@ -807,7 +809,6 @@ export function levelPainted(game) {
   doors5.forEach((entry, i) => {
     interact(lvl, entry.d.door, T('act_door'), () => {
       if (chosen) return;
-      if (!read) { game.flash('#ff5a3c', 140); game.audio.buzz(); return; }
       if (entry.role === 'real') {
         chosen = true;
         game.audio.door();

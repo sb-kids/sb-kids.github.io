@@ -1,11 +1,11 @@
 import * as THREE from 'three';
-import { Engine } from './engine.js';
-import { GameAudio } from './audio.js';
-import { UI } from './ui.js';
-import { CONFIG, T, LANG, setLang } from './config.js';
-import { disposeTree } from './util.js';
-import * as LV from './levels.js';
-import { levelShapes, levelMirror, levelDark, levelLure, levelPainted } from './ladder.js';
+import { Engine } from './engine.js?v=52717c1b';
+import { GameAudio } from './audio.js?v=52717c1b';
+import { UI } from './ui.js?v=52717c1b';
+import { CONFIG, T, LANG, setLang } from './config.js?v=52717c1b';
+import { disposeTree } from './util.js?v=52717c1b';
+import * as LV from './levels.js?v=52717c1b';
+import { levelShapes, levelMirror, levelDark, levelLure, levelPainted } from './ladder.js?v=52717c1b';
 
 const LEVELS = {
   l1: levelShapes, l2: levelMirror, l3: levelDark, l4: levelLure, l5: levelPainted,

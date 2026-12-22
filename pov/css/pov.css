@@ -106,7 +106,9 @@ button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit
     radial-gradient(60% 50% at 50% 42%,rgba(92,230,214,.10),transparent 70%),
     repeating-linear-gradient(90deg,rgba(120,180,230,.05) 0 1px,transparent 1px 64px),
     repeating-linear-gradient(0deg,rgba(120,180,230,.04) 0 1px,transparent 1px 64px)}
-.start-inner{position:relative;text-align:center;max-width:640px}
+.start-inner{position:relative;text-align:center;max-width:640px;
+  max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);overflow-y:auto;overflow-x:hidden;
+  -webkit-overflow-scrolling:touch;padding-bottom:6px}
 #start.has-cover .start-inner{text-shadow:0 2px 18px rgba(2,5,12,.85),0 1px 3px rgba(2,5,12,.9)}
 #start.has-cover .start-inner h1{background:none;-webkit-text-fill-color:#ffffff;color:#ffffff}
 #start.has-cover.wide .start-inner{padding:10px 28px 14px;border-radius:26px;
@@ -204,7 +206,7 @@ button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit
   .sb-mark span{font-size:13px}
   .title-en{font-size:11px;letter-spacing:.18em;margin-bottom:7px}
   .start-inner h1{margin-bottom:6px}
-  .start-lead{margin-bottom:10px}
+  .start-lead{margin-bottom:8px;font-size:13px;line-height:1.65}
   .start-row{margin-top:10px}
   #start.has-cover.tall .start-lead{display:none}
   #start.has-cover .start-lead{display:none}
@@ -213,7 +215,7 @@ button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit
   #start.has-cover .start-inner h1{background:none;-webkit-text-fill-color:#ffffff;color:#ffffff}
   #start.has-cover.tall{grid-template-columns:58% 1fr}
   #start.has-cover.tall .start-inner h1{font-size:38px;line-height:1.15}
-  .start-sub{margin-bottom:12px}
+  .start-sub{margin-bottom:8px;font-size:13px}
   .start-hint{margin-top:8px;font-size:12px}
   .final-inner{padding:12px 0;max-width:96vw}
   #final-lines p{font-size:14px;line-height:1.55;margin:0 0 8px}
@@ -253,3 +255,6 @@ button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit
 #btn-exit .ico{font-size:15px;line-height:1}
 #btn-exit:active{transform:translateY(1px);background:rgba(18,32,52,.92)}
 @media (max-height:440px){#btn-exit{height:34px;padding:0 11px;font-size:12px}}
+
+/* in English the headline is already the English title: do not print it twice */
+html[lang=en] .title-en{display:none}
