@@ -305,6 +305,11 @@ window.SB_DATA = {
           noteEn: "A critical review of the filter-bubble idea."
         }
       ],
+      character: {
+        outfit: "scholar",
+        moves: ["think", "scroll"],
+        moveEvery: 9000
+      },
       en: {
         title: "The Illusion of Free Choice",
         categoryLabel: "Mind and choice",
@@ -324,7 +329,7 @@ window.SB_DATA = {
       categoryLabel: "التكنولوجيا والذكاء الاصطناعي",
       title: "الحلقة القادمة",
       short: "قيد الإنتاج. نفس الفكرة: فيلم قصير، وبعده تجربة تفاعلية تفتحها بنفسك.",
-      cover: "assets/covers/soon-03.svg?v=e94675f9",
+      cover: "assets/covers/soon-03.svg?v=157afb1d",
       duration: "—",
       published: "قريبًا"
     },
@@ -336,7 +341,7 @@ window.SB_DATA = {
       categoryLabel: "التاريخ والحضارات",
       title: "الحلقة القادمة",
       short: "قيد الإنتاج. نفس الفكرة: فيلم قصير، وبعده تجربة تفاعلية تفتحها بنفسك.",
-      cover: "assets/covers/soon-04.svg?v=e94675f9",
+      cover: "assets/covers/soon-04.svg?v=157afb1d",
       duration: "—",
       published: "قريبًا"
     }
