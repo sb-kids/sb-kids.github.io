@@ -1,7 +1,7 @@
-import * as THREE from './vendor/three.module.js';
-import { RoomEnvironment } from './addons/RoomEnvironment.js';
-import { CONFIG } from './config.js';
-import { clamp, damp } from './util.js';
+import * as THREE from './vendor/three.module.js?v=ded5ab8e';
+import { RoomEnvironment } from './addons/RoomEnvironment.js?v=ded5ab8e';
+import { CONFIG } from './config.js?v=ded5ab8e';
+import { clamp, damp } from './util.js?v=ded5ab8e';
 
 const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 
@@ -14,6 +14,7 @@ export class Engine {
     });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.12;
     this.renderer.toneMappingExposure = 1.06;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
@@ -40,6 +41,7 @@ export class Engine {
     this.stick = { x: 0, y: 0, active: false, ox: 0, oy: 0, knobX: 0, knobY: 0, id: null };
     this.lookTouch = { active: false, id: null, x: 0, y: 0 };
     this.lookDelta = { x: 0, y: 0 };
+    this.pendingYaw = 0; this.pendingPitch = 0;
 
     this.colliders = [];
     this.bounds = { x1: -50, x2: 50, z1: -50, z2: 50 };
@@ -172,6 +174,7 @@ export class Engine {
 
   setInputEnabled(v) {
     this.inputEnabled = v;
+    if (this.onInputEnabled) this.onInputEnabled(v);
     if (!v) { this.stick.x = 0; this.stick.y = 0; this.stick.active = false; this.keys = Object.create(null); }
   }
 
@@ -183,11 +186,21 @@ export class Engine {
     this.shakeT = Math.max(this.shakeT, dur);
   }
 
+  // inside a collider's expanded box?
+  insideBox(c, x, z) {
+    const r = CONFIG.PLAYER_RADIUS;
+    return x > c.x1 - r && x < c.x2 + r && z > c.z1 - r && z < c.z2 + r;
+  }
+
   blocked(x, z) {
     const r = CONFIG.PLAYER_RADIUS;
     if (x < this.bounds.x1 + r || x > this.bounds.x2 - r || z < this.bounds.z1 + r || z > this.bounds.z2 - r) return true;
     for (const c of this.colliders) {
-      if (x > c.x1 - r && x < c.x2 + r && z > c.z1 - r && z < c.z2 + r) return true;
+      if (!this.insideBox(c, x, z)) continue;
+      // already inside this collider (spawned in it, or pushed in by a scripted
+      // move): let the player out instead of pinning them against every direction
+      if (this.insideBox(c, this.pos.x, this.pos.z)) continue;
+      return true;
     }
     return false;
   }
@@ -195,9 +208,22 @@ export class Engine {
   update(dt) {
     const sens = (this.mobile ? 0.0042 : 0.0023) * this.sens;
     if (this.lookEnabled && this.inputEnabled && !this.paused) {
-      this.yaw -= this.lookDelta.x * sens;
-      this.pitch -= this.lookDelta.y * sens;
-      this.pitch = clamp(this.pitch, -1.32, 1.32);
+      // deliver the pointer delta through a short first-order lag instead of
+      // applying the whole frame's delta in one step, so turning is a curve and
+      // not a staircase at whatever frame rate the phone happens to hold.
+      this.pendingYaw += -this.lookDelta.x * sens;
+      this.pendingPitch += -this.lookDelta.y * sens;
+      const rel = 1 - Math.exp(-CONFIG.LOOK_K * dt);
+      let dy = this.pendingYaw * rel;
+      let dp = this.pendingPitch * rel;
+      const cap = CONFIG.LOOK_STEP_CAP;
+      if (dy > cap) dy = cap; else if (dy < -cap) dy = -cap;
+      if (dp > cap) dp = cap; else if (dp < -cap) dp = -cap;
+      this.pendingYaw -= dy; this.pendingPitch -= dp;
+      this.yaw += dy;
+      this.pitch = clamp(this.pitch + dp, -1.32, 1.32);
+    } else {
+      this.pendingYaw = 0; this.pendingPitch = 0;
     }
     this.lookDelta.x = 0; this.lookDelta.y = 0;
 
@@ -212,16 +238,23 @@ export class Engine {
     const len = Math.hypot(mx, mz);
     if (len > 1) { mx /= len; mz /= len; }
     const speed = CONFIG.SPEED * (this.keys['shift'] ? 1.5 : 1);
+    // camera basis: forward is (-sin, -cos), right is (cos, -sin). the stick has
+    // to move along those, or forward and strafe come out mirrored for any yaw
+    // that is not 0 or 180 degrees.
     const sin = Math.sin(this.yaw), cos = Math.cos(this.yaw);
-    const wx = (mx * cos - mz * sin) * speed;
-    const wz = (mx * sin + mz * cos) * speed;
-    this.vel.x = damp(this.vel.x, wx, 12, dt);
-    this.vel.y = damp(this.vel.y, wz, 12, dt);
+    const wx = (mx * cos + mz * sin) * speed;
+    const wz = (-mx * sin + mz * cos) * speed;
+    const want = Math.hypot(wx, wz), have = Math.hypot(this.vel.x, this.vel.y);
+    const k = want > have ? CONFIG.ACCEL_K : CONFIG.DECEL_K;
+    this.vel.x = damp(this.vel.x, wx, k, dt);
+    this.vel.y = damp(this.vel.y, wz, k, dt);
 
     const nx = this.pos.x + this.vel.x * dt;
     const nz = this.pos.z + this.vel.y * dt;
-    if (!this.blocked(nx, this.pos.z)) this.pos.x = nx; else this.vel.x *= 0.2;
-    if (!this.blocked(this.pos.x, nz)) this.pos.z = nz; else this.vel.y *= 0.2;
+    // slide: drop the blocked component, keep the tangential one, so contact
+    // with a wall or a door jamb does not jolt the walk to a stop
+    if (!this.blocked(nx, this.pos.z)) this.pos.x = nx; else this.vel.x = 0;
+    if (!this.blocked(this.pos.x, nz)) this.pos.z = nz; else this.vel.y = 0;
 
     const moving = Math.hypot(this.vel.x, this.vel.y);
     const bobTarget = clamp(moving / CONFIG.SPEED, 0, 1);
@@ -260,7 +293,8 @@ export class Engine {
       if (it.hitbox && it.hitbox.visible) objs.push(it.hitbox);
     }
     this._ray.far = CONFIG.INTERACT_DIST;
-    const offsets = [[0, 0], [0.055, 0], [-0.055, 0], [0, 0.055], [0, -0.055]];
+    const c = CONFIG.INTERACT_CONE;
+    const offsets = [[0, 0], [c, 0], [-c, 0], [0, c], [0, -c], [c * 0.7, c * 0.7], [-c * 0.7, c * 0.7]];
     let found = null, dist = 0;
     for (const [ox, oy] of offsets) {
       this._ray.setFromCamera({ x: ox, y: oy }, this.camera);
@@ -272,6 +306,22 @@ export class Engine {
         if (o && o.userData.__interactRef.enabled !== false) { found = o.userData.__interactRef; dist = h.distance; break; }
       }
       if (found) break;
+    }
+    // nothing under the reticle: take the nearest thing close in front of the
+    // player, so standing beside a door does not require pixel-perfect aiming
+    if (!found) {
+      const fx = -Math.sin(this.yaw), fz = -Math.cos(this.yaw);
+      let best = 1.9;
+      for (const it of this.interactables) {
+        if (it.enabled === false) continue;
+        const o = it.hitbox || it.object;
+        if (!o) continue;
+        const dx = o.position.x - this.pos.x, dz = o.position.z - this.pos.z;
+        const d = Math.hypot(dx, dz);
+        if (d > best || d < 0.01) continue;
+        if ((dx * fx + dz * fz) / d < 0.55) continue;
+        best = d; found = it; dist = d;
+      }
     }
     if (found !== this.focus) {
       this.focus = found;

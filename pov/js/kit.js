@@ -1,7 +1,7 @@
 /* Shared construction kit: every room in the game is built from these pieces. */
-import * as THREE from './vendor/three.module.js';
-import { panelTexture, floorTexture, glowSprite, lightPoolTexture, screenTexture, roundedSlab, canvas, fitText, mulberry32, clamp } from './util.js';
-import { LANG } from './config.js';
+import * as THREE from './vendor/three.module.js?v=ded5ab8e';
+import { panelTexture, floorTexture, glowSprite, lightPoolTexture, screenTexture, roundedSlab, canvas, fitText, mulberry32, clamp } from './util.js?v=ded5ab8e';
+import { LANG } from './config.js?v=ded5ab8e';
 
 const geoCache = new Map();
 export function boxGeo(w, h, d) {
@@ -151,7 +151,11 @@ export function dustField(count, w, h, d, color = 0x9fc4e8, size = 0.035) {
 
 /* ---- text / screens ---- */
 export function textPlane(text, o = {}) {
-  const w = o.w || 512, h = o.h || 256;
+  const pw = o.pw || 1.6, ph = o.ph || 0.8;
+  const w = o.w || 512;
+  // the canvas takes the plane's aspect, so a glyph can never be stretched by the
+  // mapping, whatever a caller passes for w
+  const h = o.h || Math.round(w * ph / pw);
   const st = screenTexture(w, h, (x) => {
     x.fillStyle = o.bg || '#020610';
     x.fillRect(0, 0, w, h);
@@ -163,18 +167,44 @@ export function textPlane(text, o = {}) {
     x.fillStyle = o.color || '#bfe6ff';
     x.textAlign = 'center'; x.textBaseline = 'middle';
     x.direction = LANG.current === 'ar' ? 'rtl' : 'ltr';
-    const lines = String(text).split('\n');
-    const size = fitText(x, lines.reduce((a, b) => a.length > b.length ? a : b, ''), w * 0.86, o.size || 64, o.font, o.weight);
+    // wrap instead of shrinking: a single long line squeezed into a fixed box is
+    // what made Arabic read as a smear. The size only drops when the wrapped block
+    // still does not fit, and never below a readable floor.
+    const maxW = w * 0.88, maxH = h * 0.8;
+    let px = o.size || 64;
+    let lines = [];
+    const wrap = (size) => {
+      x.font = (o.weight || '700') + ' ' + size + 'px ' + (o.font || "'Cairo',system-ui,sans-serif");
+      const out = [];
+      for (const para of String(text).split('\n')) {
+        const words = para.split(' ');
+        let cur = '';
+        for (const word of words) {
+          const t = cur ? cur + ' ' + word : word;
+          if (x.measureText(t).width > maxW && cur) { out.push(cur); cur = word; }
+          else cur = t;
+        }
+        out.push(cur);
+      }
+      return out;
+    };
+    for (; px >= 14; px -= 2) {
+      lines = wrap(px);
+      if (lines.length * px * 1.28 <= maxH) break;
+    }
+    const size = Math.max(px, 14);
+    lines = wrap(size);
+    const blur = o.blur === undefined ? Math.max(2, size * 0.22) : o.blur;
     lines.forEach((ln, i) => {
       x.fillStyle = o.color || '#bfe6ff';
       x.shadowColor = o.glow || 'rgba(120,200,255,0.75)';
-      x.shadowBlur = o.blur === undefined ? 18 : o.blur;
-      x.fillText(ln, w / 2, h / 2 + (i - (lines.length - 1) / 2) * size * 1.25);
+      x.shadowBlur = blur;
+      x.fillText(ln, w / 2, h / 2 + (i - (lines.length - 1) / 2) * size * 1.28);
     });
     x.shadowBlur = 0;
   });
   const mat = new THREE.MeshBasicMaterial({ map: st.texture, transparent: true, toneMapped: false, opacity: o.opacity === undefined ? 1 : o.opacity });
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(o.pw || 1.6, o.ph || 0.8), mat);
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), mat);
   mesh.userData.screen = st;
   return mesh;
 }
@@ -183,7 +213,7 @@ export function makeDoor(o = {}) {
   const g = new THREE.Group();
   const w = o.w || 1.5, h = o.h || 2.5;
   const glow = o.glow || 0x63c8ff;
-  const frameMat = M.metal(o.frame || 0x5a7095, 0.32, 0.85, 1.2);
+  const frameMat = M.metal(o.frame || 0x93aac9, 0.30, 0.85, 1.3);
   const revealMat = M.metal(0x121c2c, 0.62, 0.7, 0.55);
   const jamb = 0.16, jd = 0.44;
 
@@ -201,10 +231,10 @@ export function makeDoor(o = {}) {
 
   const slab = new THREE.Group();
   const sd = 0.19;
-  const s = box(w, h, sd, M.metal(o.slab || 0x51678a, 0.34, 0.78, 1.2));
+  const s = box(w, h, sd, M.metal(o.slab || 0x8ba4c7, 0.30, 0.72, 1.25));
   slab.add(s);
   // chamfer: two thin edge strips catch the light along the slab's thickness
-  const chamferMat = M.metal(0x7f97b8, 0.28, 0.95, 1.35);
+  const chamferMat = M.metal(0xb8cde6, 0.24, 0.95, 1.4);
   [[-1, 0], [1, 0]].forEach(([sx]) => {
     const c = box(0.028, h, sd * 0.92, chamferMat);
     c.position.set(sx * (w / 2 - 0.014), 0, 0);
@@ -493,9 +523,9 @@ export function makeMonument(o = {}) {
   g.add(fillLight);
 
   // ---- rings in depth: one horizontal halo, one vertical ring, both with tube
-  const ringMat = new THREE.MeshStandardMaterial({ color: 0x0a1524, emissive: 0x6fc6ff, emissiveIntensity: 1.9, metalness: 0.4, roughness: 0.4 });
+  const ringMat = new THREE.MeshStandardMaterial({ color: 0x0a1524, emissive: 0x3f8ac6, emissiveIntensity: 0.42, metalness: 0.4, roughness: 0.4 });
   const ringMat2 = new THREE.MeshStandardMaterial({ color: 0x0a1524, emissive: 0xf0c67a, emissiveIntensity: 1.2, metalness: 0.4, roughness: 0.4 });
-  const haloRing = new THREE.Mesh(new THREE.TorusGeometry(W * 1.15, 0.05, 10, 96), ringMat);
+  const haloRing = new THREE.Mesh(new THREE.TorusGeometry(W * 0.95, 0.03, 10, 96), ringMat);
   haloRing.rotation.x = Math.PI / 2;
   haloRing.rotation.z = 0.06;
   haloRing.position.y = -H / 2 - 0.42;
@@ -509,7 +539,7 @@ export function makeMonument(o = {}) {
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2;
     const n = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 6), M.emissive(0xbfe6ff, 2.6));
-    n.position.set(Math.cos(a) * W * 1.15, -H / 2 - 0.42, Math.sin(a) * W * 1.15);
+    n.position.set(Math.cos(a) * W * 0.95, -H / 2 - 0.42, Math.sin(a) * W * 0.95);
     nodes.add(n);
   }
   g.add(nodes);
@@ -532,7 +562,7 @@ export function makeMonument(o = {}) {
       bodyMat.emissive = new THREE.Color(0x1b3a63);
       bodyMat.emissiveIntensity = 0.3 * k;
       rimMat.emissiveIntensity = 0.55 + 1.7 * k;
-      ringMat.emissiveIntensity = 1.1 + 2.0 * k;
+      ringMat.emissiveIntensity = 0.3 + 0.5 * k;
       ringMat2.emissiveIntensity = 0.7 + 1.3 * k;
       halo.material.opacity = 0.16 + 0.5 * k;
       halo.scale.setScalar(1 + 0.22 * k);

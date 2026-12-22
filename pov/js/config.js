@@ -5,12 +5,22 @@ export const CONFIG = {
   CHANNEL_URL: 'https://www.tiktok.com/@sb23132',
   CHANNEL_HANDLE: '@sb23132',
 
+  // Start-screen cover. Swap the file, nothing else changes. If the file is
+  // missing or slow, the start card stays the plain dark card and the game is
+  // still playable immediately.
+  COVER_SRC: 'assets/cover.jpg',
+
   EYE_HEIGHT: 1.62,
   CRAWL_EYE: 0.92,
-  PLAYER_RADIUS: 0.34,
-  SPEED: 2.45,
-  INTERACT_DIST: 2.9,
-  FOV_MOBILE: 74,
+  PLAYER_RADIUS: 0.28,
+  SPEED: 3.1,
+  ACCEL_K: 9,
+  DECEL_K: 16,
+  LOOK_K: 28,
+  LOOK_STEP_CAP: 0.12,
+  INTERACT_DIST: 3.4,
+  INTERACT_CONE: 0.06,
+  FOV_MOBILE: 68,
   FOV_DESKTOP: 66,
   SENS_DEFAULT: 1.0,
   STORAGE_KEY: 'sb.pov.state.v1'
@@ -23,9 +33,9 @@ const ar = {
   ui_loading: 'بنجهّز المكان…',
   ui_enter: 'ادخل',
   ui_start_sub: 'لعبة من منظور الشخص الأول',
-  ui_start_hint: 'حرّك إيدك تبصّ حوالي، والعصاية الشمال بتمشّيك.',
-  ui_move_hint: 'امشي بالسهم الشمال',
-  ui_look_hint: 'اسحب بإيدك اليمين تبص حوالين',
+  ui_start_hint: 'اسحب بإيدك تبصّ حواليك، والعصاية اللي على الشمال بتمشّيك.',
+  ui_move_hint: 'امشي بالعصاية اللي على الشمال',
+  ui_look_hint: 'اسحب بإيدك اليمين تبصّ حواليك',
   ui_interact: 'استخدم',
   ui_pause: 'إيقاف',
   ui_resume: 'كمّل',
@@ -35,15 +45,12 @@ const ar = {
   ui_reduced: 'حركة أقل',
   ui_audio: 'الصوت',
   ui_rotate: 'لف الموبايل بالعرض',
-  ui_rotate_note: 'اللعبة معمولة بالعرض عشان تتحكم بسهولة',
-  ui_timer: 'الوقت',
+  ui_rotate_note: 'اللعبة معمولة بالعرض، والتحكم أسهل كده',
   ui_level: 'مرحلة',
   ui_system: 'النظام',
   ui_system_chose: 'النظام اختار بدالك',
   ui_continue: 'كمّل',
   ui_choice: 'اختيارك',
-  ui_time: 'الوقت',
-  ui_timeout: 'خلص الوقت',
   ui_recorded: 'قراراتك',
   ui_subscribe: 'اشترك',
   ui_subscribe_sub: 'على تيك توك — @sb23132',
@@ -73,13 +80,13 @@ const ar = {
   final_2: 'بعدين غيّرنا شكل الاختيارات دي.',
   final_3: 'بعضها بقى أوضح من بعض.',
   final_4: 'بعضها اختفى.',
-  final_5: 'الوقت بقى أقصر.',
-  final_6: 'وساعات النظام اختار بدالك.',
+  final_5: 'وفضلت واقف قدام الباب لحد ما اخترت.',
+  final_6: 'ومفيش حد اختار بدالك.',
   final_7: 'إحنا ما تحكمّناش في عقلك.',
-  final_8: 'بس إحنا صمّمنا المكان اللي انت اختارت فيه.',
+  final_8: 'بس إحنا صمّمنا المكان اللي انت اخترت فيه.',
   final_q: 'هل كل قراراتك فعلًا قراراتك؟',
   final_think: 'فكّر قبل ما تختار.',
-  no_choice: 'ما اختارتش',
+  no_choice: 'ما اخترتش',
   you_chose: 'انت اخترت'
 };
 
@@ -101,14 +108,11 @@ const en = {
   ui_audio: 'Audio',
   ui_rotate: 'Turn your phone sideways',
   ui_rotate_note: 'The game is built for landscape so the controls sit under your thumbs',
-  ui_timer: 'TIME',
   ui_level: 'LEVEL',
   ui_system: 'SYSTEM',
   ui_system_chose: 'THE SYSTEM CHOSE FOR YOU',
   ui_continue: 'Continue',
   ui_choice: 'Your choice',
-  ui_time: 'Time',
-  ui_timeout: 'Time expired',
   ui_recorded: 'Your decisions',
   ui_subscribe: 'SUBSCRIBE',
   ui_subscribe_sub: 'on TikTok — @sb23132',
@@ -138,8 +142,8 @@ const en = {
   final_2: 'Then we changed how those choices appeared.',
   final_3: 'Some became clearer than others.',
   final_4: 'Some disappeared.',
-  final_5: 'Time became shorter.',
-  final_6: 'Sometimes the system chose for you.',
+  final_5: 'And you stood at the door until you chose.',
+  final_6: 'And nobody chose for you.',
   final_7: "We didn't control your mind.",
   final_8: 'But we designed the environment in which you made your decisions.',
   final_q: 'ARE ALL YOUR DECISIONS REALLY YOUR OWN?',
@@ -250,15 +254,17 @@ Object.assign(en, {
 
 Object.assign(ar, {
   start_title: 'مين اللي بيختار فعلًا؟',
-  start_lead: 'انت في غرفة مقفولة. قدامك تلات طرق للخروج، والوقت بيقصر. كل اختيار بيفتح مكان مختلف… وفي الآخر كلكم بتوصلوا لنفس الساحة.'
+  start_lead: 'انت في غرفة مقفولة. قدامك تلات أبواب، والاختيار مش مجاني. كل باب بيفتح مكان مختلف… وفي الآخر كل الطرق بتوصل لنفس الساحة.'
 });
 Object.assign(en, {
   start_title: 'WHO IS REALLY CHOOSING?',
-  start_lead: 'You wake up in a locked room. Three ways out, and the clock is already running. Every choice opens a different place… and every route ends in the same arena.'
+  start_lead: 'You wake in a locked room. Three doors, and the choice is not free. Every door opens a different place… and every route ends in the same arena.'
 });
 
 Object.assign(ar, {
   act_door: 'افتح الباب',
+  act_read: 'اقرا اللوحة',
+  act_press: 'دوس الزرار',
   act_vent: 'افتح فتحة التهوية',
   act_search: 'دوّر في المكتب',
   act_card: 'خد الكارت',
@@ -266,6 +272,8 @@ Object.assign(ar, {
 });
 Object.assign(en, {
   act_door: 'Open the door',
+  act_read: 'Read the plate',
+  act_press: 'Press the button',
   act_vent: 'Open the vent',
   act_search: 'Search the desk',
   act_card: 'Take the card',

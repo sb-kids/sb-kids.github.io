@@ -1,15 +1,16 @@
 import * as THREE from 'three';
-import { Engine } from './engine.js';
-import { GameAudio } from './audio.js';
-import { UI } from './ui.js';
-import { CONFIG, T, LANG, setLang } from './config.js';
-import { disposeTree } from './util.js';
-import * as LV from './levels.js';
+import { Engine } from './engine.js?v=ded5ab8e';
+import { GameAudio } from './audio.js?v=ded5ab8e';
+import { UI } from './ui.js?v=ded5ab8e';
+import { CONFIG, T, LANG, setLang } from './config.js?v=ded5ab8e';
+import { disposeTree } from './util.js?v=ded5ab8e';
+import * as LV from './levels.js?v=ded5ab8e';
+import { levelShapes, levelMirror, levelDark } from './ladder.js?v=ded5ab8e';
 
 const LEVELS = {
-  l1: LV.level1, l2: LV.level2,
+  l1: levelShapes, l2: levelMirror, l3: levelDark,
   screens: LV.roomScreens, alarm: LV.roomAlarm, puzzle: LV.roomPuzzle,
-  l3: LV.level3, l4: LV.level4, l5: LV.level5, l6: LV.level6,
+  l3old: LV.level3, l4: LV.level4, l5: LV.level5, l6: LV.level6,
   arena: LV.arena
 };
 
@@ -21,7 +22,6 @@ class Game {
     this.ui = new UI();
     this.state = this.load();
     this.current = null;
-    this.timer = null;
     this.levelEnteredAt = Date.now();
     this.running = false;
     this.pendingWindow = null;
@@ -97,6 +97,22 @@ class Game {
       this.reset(); this.start(false);
     });
     $('btn-pause').addEventListener('click', () => this.togglePause());
+    $('btn-redo-level').addEventListener('click', () => this.redoLevel());
+    const rg = $('btn-redo-game');
+    let holdT = null;
+    const startHold = (e) => {
+      if (e && e.cancelable) e.preventDefault();
+      if (this.engine.paused || !this.running) return;
+      rg.classList.add('holding');
+      clearTimeout(holdT);
+      holdT = setTimeout(() => { rg.classList.remove('holding'); this.restartGame(); }, 700);
+    };
+    const cancelHold = () => { rg.classList.remove('holding'); clearTimeout(holdT); };
+    rg.addEventListener('pointerdown', startHold);
+    rg.addEventListener('touchstart', startHold, { passive: false });
+    ['pointerup', 'pointercancel', 'pointerleave', 'touchend', 'touchcancel'].forEach(ev =>
+      rg.addEventListener(ev, cancelHold));
+    this.engine.onInputEnabled = v => this.ui.setRedoEnabled(v);
     $('btn-audio').addEventListener('click', () => this.toggleAudio());
     const ib = $('btn-interact');
     ib.addEventListener('click', (e) => { e.preventDefault(); this.engine.tryInteract(); });
@@ -165,6 +181,22 @@ class Game {
     else this.goto('l1', {});
   }
 
+  redoLevel() {
+    if (!this.running || this.engine.paused || !this.current) return;
+    // 300ms of grace: a tap meant for the enter button cannot wipe the room
+    if (Date.now() - this.levelEnteredAt < 300) return;
+    const id = this.current.id;
+    const variant = this.state.variant;
+    if (this._levelSnapshot) this.state = JSON.parse(JSON.stringify(this._levelSnapshot));
+    this.goto(id, { variant });
+  }
+
+  restartGame() {
+    this.reset();
+    this.togglePause(false);
+    this.start(false);
+  }
+
   togglePause(force) {
     if (!this.running) return;
     const next = force === undefined ? !this.engine.paused : force;
@@ -215,15 +247,19 @@ class Game {
       this.engine.setInputEnabled(true);
       this.audio.ambience(lvl.ambience || 'room');
       this.levelEnteredAt = Date.now();
-      this.timer = null;
-      this.ui.hideTimer();
       this.engine.resize();
+      // snapshot the state as this level starts, so a redo restores the level
+      // rather than rewinding a single decision
+      this._levelSnapshot = JSON.parse(JSON.stringify(this.state));
+      // compile every new material while the screen is still black, so the first
+      // frame of the level does not stall exactly as control returns
+      try { this.engine.renderer.compile(this.engine.scene, this.engine.camera); } catch (e) { }
       if (lvl.onEnter) lvl.onEnter();
       this.ui.fadeFrom(750);
     }, 460);
   }
 
-  setLevelTitle(name, n) { this.ui.setLevel(name, n); }
+  setLevelTitle(name, n) { this.ui.setLevel(n); }
 
   choose(levelId, choiceId, meta = {}) {
     const ms = Date.now() - this.levelEnteredAt;
@@ -232,19 +268,11 @@ class Game {
       choice: choiceId,
       label: meta.label || choiceId,
       ms,
-      timedOut: !!meta.timedOut,
       variant: this.state.variant,
       at: new Date().toISOString()
     });
     this.save();
     this.audio.uiTick();
-    this.timer = null;
-    this.ui.hideTimer();
-  }
-
-  startTimer(seconds, cb) {
-    this.timer = { left: seconds, total: seconds, cb, fired: false };
-    this.ui.showTimer(seconds);
   }
 
   systemChose() {
@@ -290,18 +318,19 @@ class Game {
   loop() {
     requestAnimationFrame(this.loop);
     const now = performance.now();
-    const dt = Math.min(0.05, (now - (this.last || now)) / 1000);
+    const dt = Math.min(0.1, (now - (this.last || now)) / 1000);
     this.last = now;
     if (!this.running) return;
 
     if (!this.engine.paused) {
-      this.engine.update(dt);
-      if (this.current && this.current.update) this.current.update(dt);
-      this.audio.update(dt);
-      if (this.timer && !this.timer.fired) {
-        this.timer.left -= dt;
-        this.ui.timer(this.timer.left, this.timer.total);
-        if (this.timer.left <= 0) { this.timer.fired = true; const cb = this.timer.cb; this.timer = null; if (cb) cb(); }
+      // two substeps above 50ms: a dropped frame slows nothing down, it only
+      // costs smoothness, which is what a phone on a low frame rate needs
+      const steps = dt > 0.05 ? 2 : 1;
+      const sub = dt / steps;
+      for (let i = 0; i < steps; i++) {
+        this.engine.update(sub);
+        if (this.current && this.current.update) this.current.update(sub);
+        this.audio.update(sub);
       }
     }
     const s = this.engine.stick;

@@ -1,4 +1,4 @@
-import { T, LANG } from './config.js';
+import { T, LANG, CONFIG } from './config.js?v=ded5ab8e';
 
 const $ = id => document.getElementById(id);
 
@@ -6,7 +6,6 @@ export class UI {
   constructor() {
     this.el = {
       hud: $('hud'), levelNum: $('hud-level-num'), levelName: $('hud-level-name'),
-      timer: $('hud-timer'), timerFill: $('hud-timer-fill'), timerNum: $('hud-timer-num'),
       reticle: $('reticle'), prompt: $('prompt'), promptLabel: $('prompt-label'),
       stick: $('stick'), knob: $('stick-knob'),
       interact: $('btn-interact'), interactLabel: $('btn-interact-label'),
@@ -18,6 +17,7 @@ export class UI {
       rotate: $('rotate')
     };
     this.sayTimer = null; this.toastTimer = null;
+    this.initCover();
   }
 
   boot() {
@@ -51,24 +51,29 @@ export class UI {
   showStart(v) { this.el.start.classList.toggle('hidden', !v); }
   showHud(v) { this.el.hud.classList.toggle('hidden', !v); }
 
-  setLevel(n, name) {
+  setRedoEnabled(v) { this.el.hud.classList.toggle('dim-btns', !v); }
+
+  setLevel(n) {
+    // the number only: the level name was teaching the structure of the game
     this.el.levelNum.textContent = n;
-    this.el.levelName.textContent = name;
+    this.el.levelName.textContent = '';
   }
 
-  showTimer(total) {
-    this.el.timer.classList.remove('hidden');
-    this.el.timer.classList.remove('low');
-    this.el.timerFill.style.width = '100%';
-    this.el.timerNum.textContent = Math.ceil(total);
+  // the cover is decorative: it never blocks the card, and a missing file just
+  // leaves the plain card in place
+  initCover() {
+    const img = $('cover'), start = this.el.start;
+    if (!img || !start || !CONFIG.COVER_SRC) return;
+    img.addEventListener('load', () => {
+      if (!img.naturalWidth || !img.naturalHeight) return;
+      const wide = img.naturalWidth / img.naturalHeight >= 1.35;
+      start.classList.add('has-cover');
+      start.classList.toggle('wide', wide);
+      start.classList.toggle('tall', !wide);
+    });
+    img.addEventListener('error', () => start.classList.remove('has-cover', 'wide', 'tall'));
+    img.src = CONFIG.COVER_SRC;
   }
-  timer(left, total) {
-    const k = Math.max(0, left / total);
-    this.el.timerFill.style.width = (k * 100).toFixed(1) + '%';
-    this.el.timerNum.textContent = Math.max(0, Math.ceil(left));
-    this.el.timer.classList.toggle('low', left <= 5.2);
-  }
-  hideTimer() { this.el.timer.classList.add('hidden'); }
 
   setPrompt(label) {
     if (!label) { this.el.prompt.classList.add('hidden'); this.el.reticle.classList.remove('hot', 'fade'); this.el.interact.classList.add('hidden'); return; }
@@ -140,18 +145,9 @@ export class UI {
     el.finalLines.innerHTML = '';
     el.finalEnd.classList.add('hidden');
 
+    // his own decisions, then the question. no recap narration, no explaining
     const lines = [
-      { t: T('final_wait'), cls: 'big' },
-      { t: T('final_back'), cls: 'gold' },
-      { recap: true },
-      { t: T('final_1') },
-      { t: T('final_2') },
-      { t: T('final_3') },
-      { t: T('final_4') },
-      { t: T('final_5') },
-      { t: T('final_6') },
-      { t: T('final_7') },
-      { t: T('final_8') }
+      { recap: true }
     ];
     const nodes = lines.map(l => {
       if (l.recap) {
@@ -183,7 +179,7 @@ export class UI {
         const lvlName = names[d.level] || d.level;
         const b = document.createElement('b'); b.textContent = lvlName;
         const s1 = document.createElement('span'); s1.textContent = d.label || d.choice;
-        const s2 = document.createElement('span'); s2.textContent = d.timedOut ? T('ui_timeout') : ((d.ms / 1000).toFixed(1) + 's');
+        const s2 = document.createElement('span'); s2.textContent = (d.ms / 1000).toFixed(1) + 's';
         chip.appendChild(b); chip.appendChild(s1); chip.appendChild(s2);
         wrap.appendChild(chip);
       });

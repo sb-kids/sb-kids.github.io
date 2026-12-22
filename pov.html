@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no, maximum-scale=1">
 <title>مين اللي بيختار فعلًا؟ — SB</title>
-<meta name="description" content="لعبة من منظور الشخص الأول: ست مراحل، اختيارات حقيقية، وقت بيقصر، وفي الآخر ساحة فيها حاجة مستنياك.">
+<meta name="description" content="لعبة من منظور الشخص الأول: غرفة مقفولة، تلات أبواب، واختيار مش مجاني. وفي الآخر ساحة فيها حاجة مستنياك.">
 <meta name="theme-color" content="#02030a">
-<link rel="icon" href="assets/favicon.svg?v=e0fdacc6" type="image/svg+xml">
-<link rel="stylesheet" href="pov/css/pov.css?v=e0fdacc6">
+<link rel="icon" href="assets/favicon.svg?v=ded5ab8e" type="image/svg+xml">
+<link rel="stylesheet" href="pov/css/pov.css?v=ded5ab8e">
 <!-- sb-build:start -->
-<meta name="sb-build" content="e0fdacc6">
-<script>window.SB_BUILD="e0fdacc6";
+<meta name="sb-build" content="ded5ab8e">
+<script>window.SB_BUILD="ded5ab8e";
 (function(){try{
   if(sessionStorage.getItem("sb.build.tried")===window.SB_BUILD)return;
   fetch("build.json",{cache:"no-store"}).then(function(r){return r.json()}).then(function(b){
@@ -34,13 +34,20 @@
 <div id="hud" class="hidden">
   <div id="hud-top">
     <div id="hud-level"><span class="hud-num" id="hud-level-num">1</span><span class="hud-name" id="hud-level-name">الصحوة</span></div>
-    <div id="hud-timer" class="hidden">
-      <div class="hud-timer-bar"><i id="hud-timer-fill"></i></div>
-      <span id="hud-timer-num">25</span>
-    </div>
     <div id="hud-btns">
-      <button id="btn-audio" aria-label="الصوت">♪</button>
-      <button id="btn-pause" aria-label="إيقاف">⏸</button>
+      <div class="hud-freq">
+        <button id="btn-audio" aria-label="الصوت">♪</button>
+        <button id="btn-pause" aria-label="إيقاف">⏸</button>
+      </div>
+      <div class="hud-dest">
+        <button id="btn-redo-level" class="dest" aria-label="أعد المرحلة من أولها">
+          <span class="ico">↺</span>
+        </button>
+        <button id="btn-redo-game" class="dest" aria-label="ابدأ اللعبة من الأول (اضغط باستمرار)">
+          <svg class="ring" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16"/></svg>
+          <span class="ico">⟲</span>
+        </button>
+      </div>
     </div>
   </div>
 
@@ -65,9 +72,12 @@
 
 <div id="start" class="overlay">
   <div class="start-bg" aria-hidden="true"></div>
+  <img id="cover" class="cover" alt="" aria-hidden="true" decoding="async">
+  <div class="cover-scrim" aria-hidden="true"></div>
   <div class="start-inner">
-    <p class="eyebrow">SB · تجربة تفاعلية</p>
+    <div class="sb-mark" aria-hidden="true"><span>SB</span></div>
     <h1>مين اللي بيختار فعلًا؟</h1>
+    <p class="title-en" dir="ltr">Who is really choosing?</p>
     <p class="start-sub" data-i18n="ui_start_sub">لعبة من منظور الشخص الأول</p>
     <p class="start-lead" id="start-lead"></p>
     <button id="btn-start" class="btn btn-gold">ادخل</button>
@@ -126,11 +136,11 @@
   </div>
 </div>
 
-<div id="rotate" class="hidden"><b>لف الموبايل بالعرض</b><span>عشان تتحكم بسهولة</span></div>
+<div id="rotate" class="hidden"><b>لف الموبايل بالعرض</b><span>التحكم أسهل كده</span></div>
 
 <script type="importmap">
-{ "imports": { "three": "./pov/js/vendor/three.module.js" } }
+{ "imports": { "three": "./pov/js/vendor/three.module.js?v=ded5ab8e" } }
 </script>
-<script type="module" src="pov/js/main.js?v=e0fdacc6"></script>
+<script type="module" src="pov/js/main.js?v=ded5ab8e"></script>
 </body>
 </html>

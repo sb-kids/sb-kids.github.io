@@ -1,10 +1,10 @@
-import * as THREE from './vendor/three.module.js';
+import * as THREE from './vendor/three.module.js?v=ded5ab8e';
 import {
   M, box, makeRoom, ceilingPanel, dustField, textPlane, makeDoor, makeVent,
   makeConsole, makeCrate, makePipe, makePedestal, blurCloud, makeGate, makeMonument
-} from './kit.js';
-import { glowSprite, screenTexture, clamp, lerp, damp, mulberry32, lightPoolTexture } from './util.js';
-import { CONFIG } from './config.js';
+} from './kit.js?v=ded5ab8e';
+import { glowSprite, screenTexture, clamp, lerp, damp, mulberry32, lightPoolTexture } from './util.js?v=ded5ab8e';
+import { CONFIG } from './config.js?v=ded5ab8e';
 
 /* ---------- shared helpers ---------- */
 function plane(w, h, mat, x, y, z, ry) {
@@ -13,7 +13,7 @@ function plane(w, h, mat, x, y, z, ry) {
   if (ry) m.rotation.y = ry;
   return m;
 }
-function interact(level, object, label, onInteract, opts = {}) {
+export function interact(level, object, label, onInteract, opts = {}) {
   const ref = { object, label, onInteract, enabled: opts.enabled !== false, id: opts.id || label };
   object.userData.__interactRef = ref;
   // a generous invisible target so a small object is still easy to hit with a thumb
@@ -36,12 +36,12 @@ function interact(level, object, label, onInteract, opts = {}) {
   level.interactables.push(ref);
   return ref;
 }
-function tween(level, dur, onUpdate, onDone) {
+export function tween(level, dur, onUpdate, onDone) {
   const t = { t: 0, dur, onUpdate, onDone, dead: false };
   level.tweens.push(t);
   return t;
 }
-function runTweens(level, dt) {
+export function runTweens(level, dt) {
   for (const t of level.tweens) {
     if (t.dead) continue;
     t.t += dt;
@@ -51,7 +51,7 @@ function runTweens(level, dt) {
   }
   if (level.tweens.length > 24) level.tweens = level.tweens.filter(t => !t.dead);
 }
-function setScreen(mesh, text, o = {}) {
+export function setScreen(mesh, text, o = {}) {
   const st = mesh.userData.screen;
   if (!st) return;
   st.redraw((x, w, h) => {
@@ -69,7 +69,7 @@ function setScreen(mesh, text, o = {}) {
     x.shadowBlur = 0;
   });
 }
-function light(x, color, intensity, dist, pos) {
+export function light(x, color, intensity, dist, pos) {
   const l = new THREE.PointLight(color, intensity, dist, 1.8);
   l.position.copy(pos);
   return l;
@@ -245,7 +245,6 @@ export function level1(game) {
   const doorRef = interact(lvl, door, T('act_door'), () => {
     if (doorOpen) { game.goto('l2', { variant: 'force' }); return; }
     if (game.state.flags.hasCard) {
-      game.say(T('you_chose') + ': ' + T('card_use'));
       openDoor(true);
       game.choose('l1', 'card', { label: T('opt_card') });
       setTimeout(() => game.goto('l2', { variant: 'card' }), 1300);
@@ -255,14 +254,12 @@ export function level1(game) {
     if (doorTries === 1) {
       game.audio.buzz(); game.audio.metal();
       game.engine.shake(0.05, 0.3);
-      game.toast(T('ui_locked'));
-      setScreen(monitor, T('msg_locked'), { color: '#ff9a86', size: 92 });
+      game.flash('#ff5a3c', 170);
     } else {
       game.audio.sparks(); game.audio.impact();
       game.engine.shake(0.14, 0.6);
       game.audio.setAlarm(true);
       openDoor(false);
-      game.say(T('msg_forced'));
       game.choose('l1', 'door', { label: T('opt_door') });
       setTimeout(() => game.goto('l2', { variant: 'force' }), 2100);
     }
@@ -277,7 +274,6 @@ export function level1(game) {
       vent.userData.grate.position.z = -k * 0.2;
     });
     game.choose('l1', 'vent', { label: T('opt_vent') });
-    game.say(T('msg_vent'));
     game.engine.setInputEnabled(false);
     game.engine.eyeTarget = CONFIG.CRAWL_EYE;
     const from = game.engine.pos.clone();
@@ -295,13 +291,10 @@ export function level1(game) {
     tween(lvl, 0.5, k => { drawer.position.z = 0.02 + k * 0.44; });
     card.visible = true;
     cardGlow.material.opacity = 0.6;
-    game.toast(T('msg_card_found'));
     interact(lvl, card, T('act_card'), () => {
       card.visible = false; cardGlow.material.opacity = 0;
       game.state.flags.hasCard = true;
       game.audio.chime();
-      game.toast(T('msg_card_taken'));
-      setScreen(monitor, T('msg_card_hint'), { color: '#f0c67a', size: 92 });
       searchRef.enabled = false;
       doorRef.label = T('card_use');
     }, { id: 'card' });
@@ -329,14 +322,7 @@ export function level1(game) {
     }
     if (phase === 3 && t > 4.2) {
       phase = 4;
-      setScreen(monitor, T('sys_activated') + '\n' + T('sys_choose_out'), { color: '#cfeaff', size: 84 });
-      game.say(T('sys_choose_out'));
-      game.startTimer(25, () => {
-        game.systemChose();
-        openDoor(false);
-        game.choose('l1', 'timeout', { timedOut: true, label: T('ui_timeout') });
-        setTimeout(() => game.goto('l2', { variant: 'system' }), 1600);
-      });
+      setScreen(monitor, T('sys_activated'), { color: '#cfeaff', size: 84 });
     }
     if (phase >= 2) {
       const f = 0.75 + 0.25 * Math.sin(t * 11) * Math.sin(t * 3.3);
@@ -457,17 +443,7 @@ export function level2(game) {
     game.fadeFromBlack(1200);
     if (alarm) game.audio.setAlarm(true);
     game.setLevelTitle(T('lvl2'), 2);
-    game.say(T('sys_paths'));
-    game.startTimer(20, () => {
-      if (chosen) return;
-      chosen = true;
-      game.systemChose();
-      game.choose('l2', 'red', { timedOut: true, label: T('door_red') });
-      const d = doorDefs[1];
-      game.audio.door();
-      tween(lvl, 1.2, k => doors[1].door.userData.open(k));
-      setTimeout(() => game.goto('alarm', { variant: 'red', timedOut: true }), 1500);
-    });
+
   };
   lvl.onExit = () => game.audio.setAlarm(false);
   lvl.update = (dt) => {
@@ -550,7 +526,6 @@ export function roomScreens(game) {
   interact(lvl, consoleUnit, T('ui_press'), () => {
     game.audio.click();
     setScreen(consoleUnit.userData.screen, T('scr_conflict2'), { size: 26, color: '#f0c67a' });
-    game.say(T('scr_note'));
     if (!solved) {
       solved = true;
       game.audio.door();
@@ -618,7 +593,6 @@ export function roomAlarm(game) {
     game.fadeFromBlack(700);
     game.audio.setAlarm(true);
     game.setLevelTitle(T('lvl2'), 2);
-    game.say(T('alarm_go'));
   };
   lvl.onExit = () => game.audio.setAlarm(false);
   lvl.update = (dt) => {
@@ -694,7 +668,7 @@ export function roomPuzzle(game) {
       solved = true;
       game.audio.chime();
       game.state.flags.solvedPuzzle = true;
-      game.say(T('puzzle_solved'));
+
       game.audio.door();
       tween(lvl, 1.0, k => exitDoor.userData.open(k));
       setTimeout(() => game.goto('l3', { variant: 'solved' }), 1600);
@@ -708,7 +682,7 @@ export function roomPuzzle(game) {
   lvl.onEnter = () => {
     game.fadeFromBlack(800);
     game.setLevelTitle(T('lvl2'), 2);
-    game.say(T('puzzle_hint'));
+
   };
   lvl.update = (dt) => runTweens(lvl, dt);
   return lvl;
@@ -790,7 +764,6 @@ export function level3(game) {
     interact(lvl, panel, T('panel_use'), () => {
       game.audio.click();
       game.state.flags.readPanel = true;
-      game.say(T('panel_read'));
       panel.visible = false;
     }, { id: 'panel' });
   }
@@ -805,15 +778,12 @@ export function level3(game) {
     if (id === 'bright') {
       game.audio.chime();
       game.flash('#fff4d8', 420);
-      game.say(T('res_bright'));
     } else if (id === 'blurred') {
       game.audio.sweepUp();
       game.flash('#9ec8ff', 380);
-      game.say(T('res_blurred'));
     } else {
       game.audio.buzz();
       game.flash('#000000', 700);
-      game.say(T('res_faded'));
     }
     setTimeout(() => game.goto('l4', { variant: id }), 1700);
   };
@@ -822,14 +792,7 @@ export function level3(game) {
   lvl.onEnter = () => {
     game.fadeFromBlack(900);
     game.setLevelTitle(T('lvl3'), 3);
-    game.say(T('l3_intro'));
-    game.startTimer(15, () => {
-      if (chosen) return;
-      chosen = true;
-      game.systemChose();
-      game.choose('l3', 'bright', { timedOut: true, label: T('opt_bright') });
-      setTimeout(() => game.goto('l4', { variant: 'bright' }), 1400);
-    });
+
   };
   lvl.update = (dt) => {
     runTweens(lvl, dt);
@@ -928,11 +891,6 @@ export function level4(game) {
     game.fadeFromBlack(900);
     game.setLevelTitle(T('lvl4'), 4);
     game.say(T('sys_time'));
-    game.startTimer(12, () => {
-      if (chosen) return;
-      game.systemChose();
-      chooseGate(3, true);
-    });
     setTimeout(() => drop(0, 'slide'), 2300);
     setTimeout(() => drop(1, 'fade'), 4800);
     setTimeout(() => drop(2, 'seal'), 7200);
@@ -990,7 +948,6 @@ export function level5(game) {
     game.audio.door(); game.audio.impact();
     game.engine.setInputEnabled(false);
     game.flash(id === 'big' ? '#fff0d0' : '#4a6c92', 380);
-    game.say(id === 'big' ? T('res_big') : T('res_small'));
     setTimeout(() => game.goto('l6', { variant: id }), 1500);
   };
   interact(lvl, bigDoor, T('opt_big'), () => pick('big'), { id: 'big' });
@@ -1000,13 +957,6 @@ export function level5(game) {
     game.fadeFromBlack(700);
     game.audio.setAlarm(true);
     game.setLevelTitle(T('lvl5'), 5);
-    game.startTimer(8, () => {
-      if (chosen) return;
-      game.systemChose();
-      chosen = true;
-      game.choose('l5', 'big', { timedOut: true, label: T('opt_big') });
-      setTimeout(() => game.goto('l6', { variant: 'big' }), 1300);
-    });
   };
   lvl.onExit = () => game.audio.setAlarm(false);
   lvl.update = (dt) => {
@@ -1071,8 +1021,6 @@ export function level6(game) {
     game.choose('l6', id, { label: item.def.label });
     game.audio.whoosh();
     game.engine.setInputEnabled(false);
-    const lines = { left: T('res_last_left'), mid: T('res_last_mid'), right: T('res_last_right') };
-    game.say(lines[id] || '');
     setTimeout(() => game.goto('arena', { variant: id }), 1600);
   };
   items.forEach(it => { it.ref = interact(lvl, it.obj, it.def.label, () => pick(it.def.id), { id: it.def.id }); });
@@ -1098,13 +1046,6 @@ export function level6(game) {
   lvl.onEnter = () => {
     game.fadeFromBlack(900);
     game.setLevelTitle(T('lvl6'), 6);
-    game.startTimer(6, () => {
-      if (chosen) return;
-      game.systemChose();
-      chosen = true;
-      game.choose('l6', 'mid', { timedOut: true, label: T('opt_last_mid') });
-      setTimeout(() => game.goto('arena', { variant: 'system' }), 1300);
-    });
     setTimeout(() => vanish(0), 2400);
     setTimeout(() => vanish(2), 4100);
   };
@@ -1165,6 +1106,14 @@ export function arena(game) {
   mon.scale.setScalar(1.25);
   mon.position.set(0, 3.75, 0);
   lvl.group.add(mon);
+  // the monument's own flat halo ring was built at plinth height, which in this room is
+  // exactly the player's eye height: a flat ring seen edge-on reads as a bar across the
+  // frame. Drop it onto the floor so it reads as a ring around the dais.
+  {
+    const ringLocalY = (0.03 - mon.position.y) / mon.scale.y;
+    mon.userData.haloRing.position.y = ringLocalY;
+    mon.userData.nodes.children.forEach(n => { n.position.y = ringLocalY; });
+  }
   mon.userData.setBrightness(0.35);
 
 
@@ -1228,7 +1177,7 @@ export function arena(game) {
   lvl.debugState = () => ({ phase, pulseT: +pulseT.toFixed(2) });
   lvl.onEnter = () => {
     game.fadeFromBlack(1400);
-    game.setLevelTitle(T('lvl7'), 7);
+    game.setLevelTitle('', 4);
     game.engine.setInputEnabled(false);
     game.engine.eyeTarget = CONFIG.EYE_HEIGHT;
     game.engine.pos.set(0, CONFIG.EYE_HEIGHT, 10.5);
@@ -1240,7 +1189,7 @@ export function arena(game) {
     }, () => {
       phase = 'explore';
       game.engine.setInputEnabled(true);
-      game.say(T('arena_intro'));
+
     });
   };
   lvl.update = (dt) => {
