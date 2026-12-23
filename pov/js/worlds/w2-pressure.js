@@ -1,8 +1,8 @@
-import * as THREE from '../vendor/three.module.js?v=39020577';
-import { loadWhiteDoor, whiteDoor, swingLeaf, darkRecess } from './white-door.js?v=39020577';
-import { M, box, textPlane } from '../kit.js?v=39020577';
-import { glowSprite, clamp, lerp } from '../util.js?v=39020577';
-import { interact, tween, runTweens, light } from '../levels.js?v=39020577';
+import * as THREE from '../vendor/three.module.js?v=679ad102';
+import { loadWhiteDoor, whiteDoor, swingLeaf, darkRecess } from './white-door.js?v=679ad102';
+import { M, box, textPlane } from '../kit.js?v=679ad102';
+import { glowSprite, clamp, lerp } from '../util.js?v=679ad102';
+import { interact, tween, runTweens, light } from '../levels.js?v=679ad102';
 
 /* =========================================================
    WORLD 2 — الحيطة اللي بتقرب  (the wall that comes close)

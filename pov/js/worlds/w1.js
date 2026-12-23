@@ -1,10 +1,10 @@
-import * as THREE from '../vendor/three.module.js?v=39020577';
-import { M, box, textPlane } from '../kit.js?v=39020577';
-import { glowSprite, clamp, lerp } from '../util.js?v=39020577';
-import { interact, tween, runTweens, light } from '../levels.js?v=39020577';
-import { loadModel, fitInto } from '../models.js?v=39020577';
-import { MAZE } from './w1-maze-data.js?v=39020577';
-import { loadWhiteDoor, whiteDoor, swingLeaf, darkRecess } from './white-door.js?v=39020577';
+import * as THREE from '../vendor/three.module.js?v=679ad102';
+import { M, box, textPlane } from '../kit.js?v=679ad102';
+import { glowSprite, clamp, lerp } from '../util.js?v=679ad102';
+import { interact, tween, runTweens, light } from '../levels.js?v=679ad102';
+import { loadModel, fitInto } from '../models.js?v=679ad102';
+import { MAZE } from './w1-maze-data.js?v=679ad102';
+import { loadWhiteDoor, whiteDoor, swingLeaf, darkRecess } from './white-door.js?v=679ad102';
 
 /* =========================================================
    WORLD 1 — سور الشجر  (the hedge maze)
@@ -981,29 +981,50 @@ export function worldHedge(game) {
   // between the corridor and the three doors, and a player walking up would meet
   // a stone wall before he met the choice
   const scrX = cx + 6.6;
-  const screenBody = box(1.45, 0.86, 0.16, stoneMat);
-  screenBody.position.set(scrX, 1.24, cz + 3.4);
+  // it faces the walking line, not the hedge: the board stands 6.6 m to the side of
+  // the corridor, so a board facing across the sand is met edge-on by the player both
+  // coming down the corridor and standing in the chamber. turned to face him, the
+  // clue is square-on from the approach and from the room he chooses a door in.
+  const screenBody = box(2.0, 1.15, 0.18, stoneMat);
+  screenBody.position.set(scrX, 1.30, cz + 3.4);
+  screenBody.rotation.y = Math.PI / 2;
   g.add(screenBody);
-  const screenFace = textPlane(T('w1_screen0'), { w: 768, h: 432, bg: '#3a3630', color: '#f0e6d2', size: 46, pw: 1.34, ph: 0.76 });
-  screenFace.position.set(scrX, 1.24, cz + 3.49);
+  // the screen reads from both sides: it stands off the walking line, so the player
+  // meets it face-on coming down the corridor and back-on once he is in the chamber
+  // choosing a door. with a panel on one side only, the side he ends up looking at is
+  // a bare stone slab in the first room - the clue is there and he cannot see it.
+  // the board is sized to be read from the chamber, not from touching distance: at
+  // 1.34 m the clue was 8 cm glyphs, about five pixels tall from where he chooses a
+  // door, which is the same as no clue at all
+  const scrOpts = { w: 1024, h: 576, bg: '#33302a', color: '#fdf6e8', size: 76, pw: 1.88, ph: 1.03 };
+  const screenFace = textPlane(T('w1_screen0'), scrOpts);
+  screenFace.position.set(scrX - 0.10, 1.30, cz + 3.4);
+  screenFace.rotation.y = -Math.PI / 2;
   g.add(screenFace);
-  const screenLeg = box(0.42, 0.85, 0.42, stoneMat);
-  screenLeg.position.set(scrX, 0.42, cz + 3.4);
+  const screenFaceBack = textPlane(T('w1_screen0'), scrOpts);
+  screenFaceBack.position.set(scrX + 0.10, 1.30, cz + 3.4);
+  screenFaceBack.rotation.y = Math.PI / 2;
+  g.add(screenFaceBack);
+  const screenPanels = [screenFace, screenFaceBack];
+  const screenLeg = box(0.52, 0.73, 0.52, stoneMat);
+  screenLeg.position.set(scrX, 0.365, cz + 3.4);
   g.add(screenLeg);
-  lvl.colliders.push({ x1: scrX - 1.0, x2: scrX + 1.0, z1: cz + 3.3, z2: cz + 3.5 });
+  lvl.colliders.push({ x1: scrX - 0.30, x2: scrX + 0.30, z1: cz + 3.4 - 1.05, z2: cz + 3.4 + 1.05 });
 
   let screenStage = 0;
   const setScreen = (text) => {
-    const st = screenFace.userData.screen;
+    screenPanels.forEach((panel) => {
+    const st = panel.userData.screen;
     if (st) st.redraw((x, w, h) => {
-      x.fillStyle = '#3a3630'; x.fillRect(0, 0, w, h);
-      x.fillStyle = '#f0e6d2';
+      x.fillStyle = '#33302a'; x.fillRect(0, 0, w, h);
+      x.fillStyle = '#fdf6e8';
       x.textAlign = 'center'; x.textBaseline = 'middle';
       const lines = String(text).split('\n');
-      const size = lines.length > 2 ? 40 : 48;
+      const size = lines.length > 2 ? 62 : 76;
       x.font = '600 ' + size + 'px Cairo, system-ui, sans-serif';
       const lh = size * 1.5;
       lines.forEach((ln, i) => x.fillText(ln, w / 2, h / 2 + (i - (lines.length - 1) / 2) * lh));
+    });
     });
   };
   interact(lvl, screenBody, T('w1_screen'), () => {
