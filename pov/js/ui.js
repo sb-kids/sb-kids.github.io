@@ -1,4 +1,4 @@
-import { T, LANG, CONFIG } from './config.js?v=ffa4bd3c';
+import { T, LANG, CONFIG } from './config.js?v=b7e3f0a1';
 
 const $ = id => document.getElementById(id);
 
@@ -77,20 +77,7 @@ export class UI {
   }
 
   setPrompt(label) {
-    if (!label) {
-      this._promptLabel = null; this._promptAt = 0;
-      this.el.prompt.classList.add('hidden'); this.el.reticle.classList.remove('hot', 'fade'); this.el.interact.classList.add('hidden'); return;
-    }
-    // nothing floats over the room the instant he spawns: a prompt has to be the
-    // same label for a moment before it shows, so it only appears once he has
-    // actually settled his eyes on something
-    const now = performance.now();
-    if (this._promptLabel !== label) { this._promptLabel = label; this._promptAt = now; }
-    if (this.el.prompt.classList.contains('hidden') && now - this._promptAt < 260) {
-      this.el.reticle.classList.remove('hot', 'fade');
-      this.el.interact.classList.add('hidden');
-      return;
-    }
+    if (!label) { this.el.prompt.classList.add('hidden'); this.el.reticle.classList.remove('hot', 'fade'); this.el.interact.classList.add('hidden'); return; }
     this.el.promptLabel.textContent = label;
     this.el.prompt.classList.remove('hidden');
     this.el.reticle.classList.add('hot');
