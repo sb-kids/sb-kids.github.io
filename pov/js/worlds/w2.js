@@ -1,8 +1,8 @@
-import * as THREE from '../vendor/three.module.js?v=061b02c5';
-import { M, box, textPlane } from '../kit.js?v=061b02c5';
-import { glowSprite, clamp, lerp } from '../util.js?v=061b02c5';
-import { interact, tween, runTweens, light } from '../levels.js?v=061b02c5';
-import { Mirror } from '../reflector.js?v=061b02c5';
+import * as THREE from '../vendor/three.module.js?v=c4a1b7e2';
+import { M, box, textPlane } from '../kit.js?v=c4a1b7e2';
+import { glowSprite, clamp, lerp } from '../util.js?v=c4a1b7e2';
+import { interact, tween, runTweens, light } from '../levels.js?v=c4a1b7e2';
+import { Mirror } from '../reflector.js?v=c4a1b7e2';
 
 /* =========================================================
    WORLD 2 — عالم المرايا  (the room of mirrors)
