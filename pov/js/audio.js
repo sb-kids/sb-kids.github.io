@@ -146,6 +146,45 @@ export class GameAudio {
     const target = profile === 'calm' ? 0.09 : profile === 'alarm' ? 0.13 : 0.11;
     g.gain.setTargetAtTime(target, t, 1.2);
 
+    // world 1's own layer: wind through hedges, and a low flute under it.
+    // kept quiet on purpose: it is a place, not a soundtrack.
+    if (profile === 'dawn') {
+      const wind = this.ctx.createBufferSource();
+      wind.buffer = this.noiseBuf; wind.loop = true;
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass'; bp.frequency.value = 520; bp.Q.value = 0.7;
+      const wg = this.ctx.createGain();
+      wg.gain.value = 0.055;
+      // the wind breathes: a slow swell on the gain, not a loop you can hear
+      const lfo = this.ctx.createOscillator();
+      lfo.type = 'sine'; lfo.frequency.value = 0.06;
+      const lfoG = this.ctx.createGain();
+      lfoG.gain.value = 0.028;
+      lfo.connect(lfoG).connect(wg.gain);
+      wind.connect(bp).connect(wg).connect(g);
+      wind.start(); lfo.start();
+      this.ambNodes.push(wind, lfo);
+
+      // two soft tones a fifth apart, drifting: the flute under the wind
+      [196.0, 293.66].forEach((f, i) => {
+        const o = this.ctx.createOscillator();
+        o.type = 'sine'; o.frequency.value = f;
+        const og = this.ctx.createGain();
+        og.gain.value = 0.0001;
+        og.gain.setTargetAtTime(0.026 - i * 0.008, this._now() + i * 1.4, 3.2);
+        const drift = this.ctx.createOscillator();
+        drift.type = 'sine'; drift.frequency.value = 0.03 + i * 0.017;
+        const dg = this.ctx.createGain();
+        dg.gain.value = 0.008;
+        drift.connect(dg).connect(og.gain);
+        o.connect(og).connect(g);
+        o.start(); drift.start();
+        this.ambNodes.push(o, drift);
+      });
+      this.ambGain = g;
+      return;
+    }
+
     // low room tone
     const src = this.ctx.createBufferSource();
     src.buffer = this.noiseBuf; src.loop = true;

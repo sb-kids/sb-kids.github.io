@@ -2,11 +2,11 @@ import * as THREE from './vendor/three.module.js';
 import {
   M, box, makeRoom, ceilingPanel, dustField, textPlane, makeDoor,
   makeConsole, makeCrate, makePipe
-} from './kit.js?v=9bec65c8';
-import { glowSprite, clamp, lerp } from './util.js?v=9bec65c8';
-import { CONFIG } from './config.js?v=9bec65c8';
-import { interact, tween, runTweens, setScreen, light } from './levels.js?v=9bec65c8';
-import { modelProp } from './models.js?v=9bec65c8';
+} from './kit.js?v=decc9276';
+import { glowSprite, clamp, lerp } from './util.js?v=decc9276';
+import { CONFIG } from './config.js?v=decc9276';
+import { interact, tween, runTweens, setScreen, light } from './levels.js?v=decc9276';
+import { modelProp } from './models.js?v=decc9276';
 
 /* =========================================================
    THE THREE OPENING ROOMS
@@ -791,7 +791,7 @@ export function levelPainted(game) {
     }, { id: 'd' + i });
   });
 
-  rulePlinth(lvl, game, 2.2, 2.6, 0, T('lad5_rule'), () => {
+  rulePlinth(lvl, game, 4.0, 0.6, 0, T('lad5_rule'), () => {
     read = true;
     game.say(T('lad5_read'), 2600);
   });
