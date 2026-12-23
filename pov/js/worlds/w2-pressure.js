@@ -1,7 +1,8 @@
-import * as THREE from '../vendor/three.module.js?v=b7e3f0a1';
-import { M, box, textPlane } from '../kit.js?v=b7e3f0a1';
-import { glowSprite, clamp, lerp } from '../util.js?v=b7e3f0a1';
-import { interact, tween, runTweens, light } from '../levels.js?v=b7e3f0a1';
+import * as THREE from '../vendor/three.module.js?v=39020577';
+import { loadWhiteDoor, whiteDoor, swingLeaf, darkRecess } from './white-door.js?v=39020577';
+import { M, box, textPlane } from '../kit.js?v=39020577';
+import { glowSprite, clamp, lerp } from '../util.js?v=39020577';
+import { interact, tween, runTweens, light } from '../levels.js?v=39020577';
 
 /* =========================================================
    WORLD 2 — الحيطة اللي بتقرب  (the wall that comes close)
@@ -124,6 +125,11 @@ function linenTexture() {
 
 // the picture: the room from above, one wall missing, the skylight off centre.
 // the wall that is missing in the picture is the wall with the door in the room.
+const LOGO = new Image();
+let LOGO_READY = false;
+LOGO.onload = () => { LOGO_READY = true; };
+LOGO.src = 'assets/textures/sb-logo.jpg';
+
 function pictureTexture(answerSide, cellW, cellH, cols, rows, revealed) {
   const W = 768, Hh = 512;
   const c = document.createElement('canvas');
@@ -132,50 +138,17 @@ function pictureTexture(answerSide, cellW, cellH, cols, rows, revealed) {
   // the margin is the paper the picture is printed on
   x.fillStyle = '#e6d4ae'; x.fillRect(0, 0, W, Hh);
 
-  // the floor, seen from above, with boards running one way so the picture has a
-  // grain the player can match to the parquet under his feet
-  const m = 48;
-  x.fillStyle = '#8a5a2a'; x.fillRect(m, m, W - m * 2, Hh - m * 2);
-  x.strokeStyle = 'rgba(74,46,20,0.30)'; x.lineWidth = 2;
-  for (let i = m; i < W - m; i += 26) { x.beginPath(); x.moveTo(i, m); x.lineTo(i, Hh - m); x.stroke(); }
-  for (let j = m; j < Hh - m; j += 64) { x.beginPath(); x.moveTo(m, j); x.lineTo(W - m, j); x.stroke(); }
-
-  // three walls in dark wood, and the fourth simply not there
-  const t = 42;
-  x.fillStyle = '#3f2812';
-  if (answerSide !== 'n') x.fillRect(m - t, m - t, W - (m - t) * 2, t);
-  if (answerSide !== 's') x.fillRect(m - t, Hh - m, W - (m - t) * 2, t);
-  if (answerSide !== 'w') x.fillRect(m - t, m - t, t, Hh - (m - t) * 2);
-  if (answerSide !== 'e') x.fillRect(W - m, m - t, t, Hh - (m - t) * 2);
-  // the long passage where the missing wall was: a bright opening with a glow
-  // that spills into the room, so the missing side is the brightest thing here
-  const px = answerSide === 'w' ? 0 : answerSide === 'e' ? W - m : W / 2 - 62;
-  const py = answerSide === 'n' ? 0 : answerSide === 's' ? Hh - m : Hh / 2 - 62;
-  const pw = answerSide === "w" || answerSide === "e" ? m : 150;
-  const ph = answerSide === 'n' || answerSide === 's' ? m : 124;
-  const gg = x.createRadialGradient(px + pw / 2, py + ph / 2, 6, px + pw / 2, py + ph / 2, 190);
-  gg.addColorStop(0, 'rgba(255,250,226,0.95)');
-  gg.addColorStop(1, 'rgba(255,250,226,0)');
-  x.fillStyle = gg; x.fillRect(0, 0, W, Hh);
-  x.fillStyle = '#fffaea'; x.fillRect(px, py, pw, ph);
-
-  // the table, and the skylight: the skylight sits off centre, which is how the
-  // player works out which wall of the picture he is standing under
-  x.fillStyle = '#4a2f16';
-  x.fillRect(W / 2 - 58, Hh / 2 - 42, 116, 84);
-  x.fillStyle = '#7a5330';
-  x.fillRect(W / 2 - 50, Hh / 2 - 34, 100, 68);
-  const sx = answerSide === 'w' ? W * 0.64 : answerSide === 'e' ? W * 0.36 : W * 0.5;
-  const sy = answerSide === 'n' ? Hh * 0.63 : answerSide === 's' ? Hh * 0.37 : Hh * 0.5;
-  // a hard ring around the skylight as well as the glow: the ring is the landmark
-  // the player matches against the opening above his own head
-  x.strokeStyle = '#f6e6b8'; x.lineWidth = 5;
-  x.beginPath(); x.arc(sx, sy, 46, 0, Math.PI * 2); x.stroke();
-  const rg = x.createRadialGradient(sx, sy, 4, sx, sy, 92);
-  rg.addColorStop(0, 'rgba(255,252,232,1)');
-  rg.addColorStop(0.55, 'rgba(255,246,206,0.85)');
-  rg.addColorStop(1, 'rgba(255,246,206,0)');
-  x.fillStyle = rg; x.beginPath(); x.arc(sx, sy, 92, 0, Math.PI * 2); x.fill();
+  // the picture is his channel logo: the emblem he sent, not a redrawn mark
+  if (LOGO_READY) {
+    const pad = 26;
+    const sc = Math.min((W - pad * 2) / LOGO.width, (Hh - pad * 2) / LOGO.height);
+    const dw = LOGO.width * sc, dh = LOGO.height * sc;
+    x.drawImage(LOGO, (W - dw) / 2, (Hh - dh) / 2, dw, dh);
+  } else {
+    x.fillStyle = '#0b1424'; x.fillRect(26, 26, W - 52, Hh - 52);
+    x.fillStyle = '#d8b25a'; x.font = 'bold 120px sans-serif'; x.textAlign = 'center';
+    x.fillText('SB', W / 2, Hh / 2 + 40);
+  }
 
   // pieces not yet placed: a cream cell with a stitched edge, so the picture
   // visibly fills in rather than appearing all at once
@@ -223,17 +196,21 @@ export function worldPressure(game) {
   const lvl = { id: 'w2p', tweens: [], interactables: [], colliders: [], group: new THREE.Group(), ambience: 'calm' };
   const g = lvl.group;
 
-  const R = 2.0;             // half the room: 4 x 4 metres
+  const R = 2.5;             // half the room: 5 x 5 metres at spawn
   const H = 3.25;
-  const MIN = 1.35;          // the walls stop here, whatever the clock says
-  const SHRINK_RATE = 0.01;  // one centimetre a second, as the document sets it
-  const TOTAL = 120;         // two minutes
+  const MIN = 0.9;           // half the room at the end: 1.8 m across, a squeeze
+  const TOTAL = 300;         // five minutes, as the document has it
+  // the room has to take his space, not tick at him: the first minute barely
+  // moves so he can work, and the last one closes fast enough to feel. t is the
+  // fraction of the clock spent, and the curve is slow-then-steep.
+  const travelCurve = (t) => 0.30 * t + 0.70 * t * t;
+  const TRAVEL = R - MIN;    // 1.2 m of half-width over the five minutes
   const COLS = 6, ROWS = 4, PIECES = COLS * ROWS;
 
   // the engine needs a spawn and a hard outer bound: without them blocked()
   // reads bounds.x1 off nothing and the room throws on its first frame
   lvl.bounds = { x1: -R - 0.6, x2: R + 0.6, z1: -R - 0.6, z2: R + 0.6 };
-  lvl.spawn = { x: 0, z: R - 0.7, yaw: 0, pitch: 0 };
+  lvl.spawn = { x: 0, z: R - 0.8, yaw: 0, pitch: 0 };
 
   const sides = ['n', 'e', 'w'];
   const answerSide = sides[Math.floor(Math.random() * 4)];
@@ -296,11 +273,28 @@ export function worldPressure(game) {
     handle.rotation.z = Math.PI / 2;
     handle.position.set(0.34, 1.06, 0.09);
     grp.add(handle);
-    const strip = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.045), M.emissive(0xffdfa8, 0.0));
-    strip.rotation.x = -Math.PI / 2;
-    strip.position.set(0, 0.03, 0.16);
+    // on the face, not on the floor
+    const strip = new THREE.Mesh(new THREE.PlaneGeometry(0.96, 0.045), M.emissive(0xffdfa8, 2.4));
+    strip.position.set(0, 0.08, 0.115);
+    strip.visible = false;
     grp.add(strip);
-    return { grp, leaf, strip };
+    // the white wood door stands in this room too. the built leaf and frame are only
+    // the doorway until the file lands; the built leaf stays as the thing the thumb
+    // aims at, because its hit target was measured when the room was built
+    // the doorway reads as darkness when the leaf swings, not as the wall behind it
+    const recess = darkRecess(1.30, 2.26, 1.5);
+    recess.position.set(0, 1.13, 0.10 - 0.75);
+    grp.add(recess);
+    const white = { leaf: null };
+    loadWhiteDoor().then(root => {
+      if (!root) return;
+      const wd = whiteDoor(root, { width: 1.22 });
+      wd.group.position.set(0, 0, 0.10);
+      grp.add(wd.group);
+      leaf.visible = false; frame.visible = false; handle.visible = false;
+      white.leaf = wd.leaf;
+    });
+    return { grp, leaf, strip, white };
   };
 
   sides.forEach((side, i) => {
@@ -320,28 +314,30 @@ export function worldPressure(game) {
     const d = doorAt(side);
     // the door sits off centre on every wall, so the wall facing the player has
     // room for the panel in the middle of it
-    if (side === 'n') d.grp.position.set(-0.95, 0, -R + 0.02);
-    if (side === 's') { d.grp.position.set(1.05, 0, R - 0.07); d.grp.rotation.y = Math.PI; }
-    if (side === 'e') { d.grp.position.set(R - 0.02, 0, 1.10); d.grp.rotation.y = -Math.PI / 2; }
-    if (side === 'w') { d.grp.position.set(-R + 0.02, 0, 1.10); d.grp.rotation.y = Math.PI / 2; }
+    // all three doors on the front wall, and that wall never moves
+    const doorX = [-1.62, 0, 1.62];
+    d.grp.position.set(doorX[i], 0, -R + 0.02);
     g.add(d.grp);
     doorMeshes.push({ side, isAnswer, ...d });
 
-    walls.push({ side, mesh: wall, door: d, isAnswer });
+    // only the front wall is fixed; the two side walls slide in with the back one
+    walls.push({ side, mesh: wall, door: d, isAnswer, fixed: side === 'n' });
   });
 
-  // ---- the low table in the middle, with the pieces on it
-  const table = new THREE.Group();
-  const top = box(1.2, 0.07, 0.84, woodDark);
-  top.position.y = 0.52;
-  table.add(top);
-  for (const [sx, sz] of [[-0.52, -0.34], [0.52, -0.34], [-0.52, 0.34], [0.52, 0.34]]) {
-    const leg = box(0.07, 0.5, 0.07, woodDark);
-    leg.position.set(sx, 0.25, sz);
-    table.add(leg);
+  // the wall behind him, which did not exist before and is the one that closes
+  {
+    const mb = wallMat.clone();
+    mb.map = wallTex.clone();
+    mb.map.repeat.set(1.6, 1.2);
+    mb.map.needsUpdate = true;
+    const back = box(R * 2, H, 0.12, mb);
+    back.position.set(0, H / 2, R);
+    g.add(back);
+    walls.push({ side: 's', mesh: back, door: null, isAnswer: false, fixed: false });
   }
-  g.add(table);
-  lvl.colliders.push({ x1: -0.62, x2: 0.62, z1: -0.44, z2: 0.44 });
+
+
+  // no table: the pieces are scattered on the floor, as he asked
   // the four wall colliders are made once and moved, never replaced: the engine
   // holds the level's own array by reference, so swapping the array leaves it
   // reading the old one
@@ -351,37 +347,83 @@ export function worldPressure(game) {
   ];
   wallCols.forEach(c => lvl.colliders.push(c));
 
-  // 24 pieces, scattered on the table top. they are the puzzle's body: each one
-  // the player carries to the panel is a trip across a room that is getting
-  // smaller, which is the whole pressure of the level
-  const pieceGeo = new THREE.BoxGeometry(0.13, 0.016, 0.13);
-  const pieceMat = new THREE.MeshStandardMaterial({ color: 0xd9c49c, roughness: 0.85 });
-  const pieces = [];
-  for (let i = 0; i < PIECES; i++) {
-    const p = new THREE.Mesh(pieceGeo, pieceMat);
+  // each piece carries its own crop of the logo, cut from one big copy of it, so
+  // the piece in his hand can be matched to the slot it belongs in
+  let LOGO_BIG = null;
+  const logoTile = (i) => {
+    if (!LOGO_BIG) {
+      LOGO_BIG = document.createElement('canvas');
+      LOGO_BIG.width = 768; LOGO_BIG.height = 512;
+      const lx = LOGO_BIG.getContext('2d');
+      lx.fillStyle = '#0b1424'; lx.fillRect(0, 0, 768, 512);
+      if (LOGO_READY) {
+        const sc = Math.min((768 - 16) / LOGO.width, (512 - 16) / LOGO.height);
+        lx.drawImage(LOGO, (768 - LOGO.width * sc) / 2, (512 - LOGO.height * sc) / 2, LOGO.width * sc, LOGO.height * sc);
+      }
+    }
+    const c = document.createElement('canvas');
+    c.width = 128; c.height = 128;
+    const g2 = c.getContext('2d');
     const col = i % COLS, row = Math.floor(i / COLS);
-    p.position.set(-0.46 + col * 0.18 + (Math.random() - 0.5) * 0.02, 0.565 + i * 0.0004,
-      -0.28 + row * 0.18 + (Math.random() - 0.5) * 0.02);
-    p.rotation.y = (Math.random() - 0.5) * 0.5;
-    g.add(p);
-    pieces.push(p);
+    g2.drawImage(LOGO_BIG, col * 128, row * 128, 128, 128, 0, 0, 128, 128);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  };
+
+  // 24 pieces scattered across the floor, re-scattered every run, each carrying its
+  // own crop of the logo so he can see which slot it belongs in
+  const pieceGeo = new THREE.BoxGeometry(0.19, 0.014, 0.19);
+  const pieceSide = new THREE.MeshStandardMaterial({ color: 0xbfa77c, roughness: 0.9 });
+  const pieces = [];
+  {
+    const scatter = [];
+    let guard = 0;
+    while (scatter.length < PIECES && guard++ < 6000) {
+      const x = (Math.random() * 2 - 1) * (R - 0.55);
+      const z = (Math.random() * 2 - 1) * (R - 0.55);
+      if (Math.hypot(x - lvl.spawn.x, z - lvl.spawn.z) < 0.7) continue;
+      if (x < -R + 0.9) continue;
+      if (scatter.some(q => Math.hypot(q[0] - x, q[1] - z) < 0.30)) continue;
+      scatter.push([x, z]);
+    }
+    while (scatter.length < PIECES) scatter.push([(Math.random() * 2 - 1) * (R - 0.6), (Math.random() * 2 - 1) * (R - 0.6)]);
+    for (let i = 0; i < PIECES; i++) {
+      const p = new THREE.Mesh(pieceGeo, pieceSide);
+      const [px, pz] = scatter[i];
+      p.position.set(px, 0.008 + i * 0.0006, pz);
+      p.rotation.y = Math.random() * Math.PI * 2;
+      const face = new THREE.Mesh(new THREE.PlaneGeometry(0.175, 0.175),
+        new THREE.MeshStandardMaterial({ map: logoTile(i), roughness: 0.8 }));
+      face.rotation.x = -Math.PI / 2;
+      face.position.y = 0.0085;
+      p.add(face);
+      p.userData.index = i;
+      g.add(p);
+      pieces.push(p);
+    }
   }
 
   // ---- the panel on the wall facing the player, covered with cloth
   // the covered panel is always on the wall the player faces when he walks in,
   // so the first thing he sees is a covered picture, not a door
-  const panelSide = 'n';
-  const panelX = 0.62;
-  const panelZ = -R + 0.09;
+  // the front wall is full: three doors take all four metres of it. the covered
+  // panel and the clock go on the east wall, which comes in on his right and faces
+  // into the room, so it is in sight for the whole five minutes and never behind him
+  const panelSide = 'e';
+  const panelX = R - 0.09;
+  const panelZ = 0.35;
   let revealed = 0;
   const pic = pictureTexture(answerSide, 1, 1, COLS, ROWS, 0);
   const panelMat = new THREE.MeshStandardMaterial({ map: pic.tex, roughness: 0.7, metalness: 0.05 });
   const panel = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.0), panelMat);
   panel.position.set(panelX, 1.62, panelZ);
+  panel.rotation.y = -Math.PI / 2;
   panel.rotation.y = panelSide === 'n' ? 0 : Math.PI;
   g.add(panel);
   const panelFrame = box(1.62, 1.12, 0.05, trimMat);
-  panelFrame.position.set(panelX, 1.62, panelZ + (panelSide === 'n' ? -0.03 : 0.03));
+  panelFrame.position.set(panelX + 0.03, 1.62, panelZ);
+  panelFrame.rotation.y = -Math.PI / 2;
   g.add(panelFrame);
   // the cloth hangs, it is not stretched: a plane with segments, bowed out in the
   // middle and sagging along its bottom edge
@@ -398,6 +440,16 @@ export function worldPressure(game) {
     }
     clothGeo.computeVertexNormals();
   }
+  // the panel sits on the east wall, which the skylight does not reach: without a
+  // light of its own the covered picture read as a dark slab from the spawn
+  {
+    const pl = new THREE.PointLight(0xffe9c4, 3.2, 4.5, 2.0);
+    pl.position.set(panelX - 0.75, 1.95, panelZ);
+    g.add(pl);
+    clothMat.emissive = new THREE.Color(0x24201a);
+    clothMat.emissiveIntensity = 1.0;
+  }
+
   const cloth = new THREE.Mesh(clothGeo, clothMat);
   cloth.position.set(panelX, 1.62, panelZ + 0.012);
   cloth.rotation.y = panel.rotation.y;
@@ -418,7 +470,7 @@ export function worldPressure(game) {
   // ---- the clock: a thin ring on the wall beside the panel, not in his face
   const clockMat = new THREE.MeshBasicMaterial({ map: clockFace(TOTAL, TOTAL), transparent: true, toneMapped: false });
   const clock = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.62), clockMat);
-  clock.position.set(panelX, 2.46, panelZ + 0.01);
+  clock.position.set(panelX - 0.01, 2.46, panelZ);
   clock.rotation.y = panel.rotation.y;
   g.add(clock);
   let clockT = 0;
@@ -454,12 +506,17 @@ export function worldPressure(game) {
   let held = false;
   let placed = 0;
   let timeLeft = TOTAL;
+  // what the clock shows: the time until the walls reach him where he stands,
+  // from the gap and the rate they are closing. the lose still fires on the
+  // fixed timer, so this is a readout and never a second trigger.
+  let shownLeft = TOTAL;
+  let prevShrink = 0;
   let shrink = 0;
   let breathing = 0;      // after zero: the room backs off before the clock runs again
   let done = false;
   let takenPieces = 0;
 
-  const hand = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.014, 0.1), pieceMat);
+  const hand = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.014, 0.19), pieceSide);
   hand.visible = false;
   g.add(hand);
 
@@ -475,48 +532,58 @@ export function worldPressure(game) {
 
   const refreshClock = () => {
     clockMat.map.dispose();
-    clockMat.map = clockFace(timeLeft, TOTAL);
+    clockMat.map = clockFace(shownLeft, TOTAL);
     clockMat.needsUpdate = true;
   };
 
-  // generous invisible targets over the table and the board: the tabletop is
-  // 7 cm thick, so a downward look slipped past it and taking a piece was
-  // unreliable, which on a phone reads as a dead button
+  // every piece is its own target on the floor, and every slot on the board is its
+  // own target: no single "place" button that finds the piece a home
   const ghostMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
-  const tableHit = box(1.30, 1.10, 0.92, ghostMat);
-  tableHit.position.set(0, 0.56, 0);
-  g.add(tableHit);
-  const boardHit = box(0.18, 1.05, 1.60, ghostMat);
-  boardHit.position.set(-R + 0.18, 1.52, -0.25);
-  g.add(boardHit);
+  pieces.forEach((p, i) => {
+    interact(lvl, p, T('w2p_take'), () => {
+      if (done || lvl._lost) return;
+      if (held !== null) { game.toast(T('w2p_holding'), 1100); return; }
+      held = i;
+      p.visible = false;
+      hand.visible = true;
+      if (hand.material) {
+        if (hand.material.map) hand.material.map.dispose();
+        hand.material.map = logoTile(i);
+        hand.material.needsUpdate = true;
+      }
+      game.audio.click();
+      game.toast(T('w2p_held'), 1100);
+    }, { id: 'p' + i, hit: false, pickup: true });
+  });
 
-  // ---- the table: take one piece
-  interact(lvl, tableHit, T('w2p_take'), () => {
-    if (done || held || takenPieces >= PIECES) return;
-    held = true;
-    hand.visible = true;
-    if (pieces[takenPieces]) pieces[takenPieces].visible = false;
-    takenPieces++;
-    game.audio.click();
-    game.toast(T('w2p_held'), 1100);
-  }, { id: 'table', hit: false });
-
-  // ---- the panel: place it
-  interact(lvl, boardHit, T('w2p_place'), () => {
-    if (done || !held) return;
-    held = false;
-    hand.visible = false;
-    placed++;
-    redrawPicture();
-    game.audio.click();
-    if (placed >= PIECES) {
-      done = true;
-      game.audio.chime();
-      // the cloth drops: the panel was the same picture all along
-      tween(lvl, 1.1, k => { cloth.position.y = 1.62 - k * 1.1; cloth.material.opacity = 1 - k; });
-      game.toast(T('w2p_done'), 1600);
-    }
-  }, { id: 'panel', hit: false });
+  const slotW = 1.50 / COLS, slotH = 0.86 / ROWS;
+  for (let i = 0; i < PIECES; i++) {
+    const col = i % COLS, row = Math.floor(i / COLS);
+    const hit = box(0.20, 0.19, 0.20, ghostMat);
+    hit.position.set(-R + 0.16, 1.52 + (0.43 - (row + 0.5) * slotH), -0.25 + ((col + 0.5) * slotW - 0.75));
+    g.add(hit);
+    interact(lvl, hit, T('w2p_place'), () => {
+      if (done || lvl._lost) return;
+      if (held === null) { game.toast(T('w2p_empty'), 1100); return; }
+      if (held === i) {
+        placed++;
+        held = null;
+        hand.visible = false;
+        redrawPicture();
+        game.audio.click();
+        if (placed >= PIECES) {
+          done = true;
+          lvl._done = true;
+          game.audio.chime();
+          tween(lvl, 1.1, k => { cloth.position.y = 1.62 - k * 1.1; cloth.material.opacity = 1 - k; });
+          game.toast(T('w2p_done'), 1600);
+        }
+      } else {
+        // not its slot: a lost run, as he set it
+        lose();
+      }
+    }, { id: 's' + i, hit: false });
+  }
 
   // ---- four doors, identical, one per wall. the picture says which
   doorMeshes.forEach((d, i) => {
@@ -527,7 +594,10 @@ export function worldPressure(game) {
         lvl._done = true;
         game.audio.door();
         d.strip.material.emissiveIntensity = 2.2;
-        tween(lvl, 1.5, k => { d.leaf.position.z = 0.02 - k * 1.2; });
+        tween(lvl, 1.5, k => {
+          if (d.white && d.white.leaf) swingLeaf(d.white.leaf, -1.15 * k);
+          else d.leaf.position.z = 0.02 - k * 1.2;
+        });
         game.choose('w2p', 'wall', { label: T('w2p_name') });
         setTimeout(() => game.goto(game.nextId('w2p'), { variant: 'pressure' }), 1700);
       } else {
@@ -548,7 +618,12 @@ export function worldPressure(game) {
     return lvl.debugState();
   };
   lvl.debugState = () => ({
-    answer: answerSide, placed, held, timeLeft: +timeLeft.toFixed(1),
+    answer: answerSide, placed, held, timeLeft: +timeLeft.toFixed(1), shown: +shownLeft.toFixed(1),
+    across: +((R - shrink) * 2).toFixed(2), shrinkRaw: +shrink.toFixed(3), total: TOTAL,
+    wallDist: walls.reduce((o, w) => {
+      const v = (w.side === 'n' || w.side === 's') ? w.mesh.position.z : w.mesh.position.x;
+      o[w.side] = +Math.abs(v).toFixed(2); return o;
+    }, {}),
     shrink: +shrink.toFixed(2), done, doors: doorMeshes.map(d => d.side)
   });
 
@@ -557,49 +632,80 @@ export function worldPressure(game) {
     game.setLevelTitle(T('w2p_name'), 2);
   };
 
+  // losing is one event with two triggers, as he put it: the walls reach him, or
+  // the clock reaches zero and the walls are there anyway. both go back to the
+  // very start of the game
+  const lose = () => {
+    if (lvl._lost || lvl._done) return;
+    lvl._lost = true;
+    game.audio.buzz();
+    game.toast(T('w2p_lost'), 1600);
+    // back to the start of the maze, not the whole game: his word was «المتاها»
+    setTimeout(() => { try { game.goto('w1', { variant: 'hedge' }); } catch (e) { } }, 1000);
+  };
+
   lvl.update = (dt) => {
     runTweens(lvl, dt);
+    // the logo decodes after the level is built: repaint once it is ready
+    if (LOGO_READY && !lvl._logoDrawn) { lvl._logoDrawn = true; try { redrawPicture(); } catch (e) { } }
 
     // the room closes in while the clock runs, and stops at the floor it leaves
     if (!lvl._done) {
       if (breathing > 0) {
         breathing -= dt;
-        if (breathing <= 0) { timeLeft = 60; refreshClock(); }
+        if (breathing <= 0) { timeLeft = TOTAL; refreshClock(); }
       } else if (timeLeft > 0) {
         timeLeft -= dt;
-        if (shrink < R - MIN) shrink = Math.min(R - MIN, shrink + SHRINK_RATE * dt);
+        const spent = Math.min(1, Math.max(0, (TOTAL - timeLeft) / TOTAL));
+        shrink = TRAVEL * travelCurve(spent);
+        // the readout is the time until the walls reach him where he stands: walk
+        // the same closing curve forward until it covers the gap he has left. the
+        // rate is not constant, so an instantaneous rate would flatter him badly
+        // near the end, which is exactly when he is reading it.
+        const pp = game.engine ? game.engine.pos : null;
+        const half = R - shrink;
+        const gap = pp ? Math.max(0, Math.min(half - Math.abs(pp.x), half - Math.abs(pp.z))) : half;
+        // the shrink at which a wall plane would pass him where he stands
+        const need = pp ? R - Math.max(Math.abs(pp.x), Math.abs(pp.z)) : R;
+        if (need > TRAVEL * travelCurve(1)) {
+          // the room stops before it reaches him: the clock is the only thing that
+          // ends this run, so the readout is the clock
+          shownLeft = timeLeft;
+        } else {
+          let lo = spent, hi = 1;
+          for (let i = 0; i < 26; i++) {
+            const mid = (lo + hi) / 2;
+            if (TRAVEL * travelCurve(mid) < need) lo = mid; else hi = mid;
+          }
+          shownLeft = Math.max(0, Math.min(timeLeft, (hi - spent) * TOTAL));
+        }
         clockT += dt;
         if (clockT > 0.25) { clockT = 0; refreshClock(); }
-        if (timeLeft <= 0) {
-          // zero is survivable: the walls stop, the room backs off thirty
-          // centimetres, and the clock resets to two minutes with the puzzle
-          // exactly as he left it
-          timeLeft = 0;
-          refreshClock();
-          const from = shrink;
-          tween(lvl, 1.2, k => { shrink = Math.max(0, from - 0.3 * k); });
-          breathing = 1.4;
-          game.audio.chime();
-          game.toast(T('w2p_time'), 1800);
-        }
+        if (timeLeft <= 0) { timeLeft = 0; refreshClock(); lose(); }
       }
     }
 
     // move the four walls, their doors, the panel and the clock with them
     const off = shrink;
     for (const w of walls) {
-      if (w.side === 'n') { w.mesh.position.z = -R + off; w.door.grp.position.z = -R + off + 0.07; }
-      if (w.side === 's') { w.mesh.position.z = R - off; w.door.grp.position.z = R - off - 0.07; }
-      if (w.side === 'e') { w.mesh.position.x = R - off; w.door.grp.position.x = R - off - 0.07; }
-      if (w.side === 'w') { w.mesh.position.x = -R + off; w.door.grp.position.x = -R + off + 0.07; }
+      if (w.fixed) continue;                    // the front wall with the three doors
+      if (w.side === 's') w.mesh.position.z = R - off;
+      if (w.side === 'e') w.mesh.position.x = R - off;
+      if (w.side === 'w') w.mesh.position.x = -R + off;
     }
-    panel.position.z = -R + off + 0.09; panelFrame.position.z = panel.position.z - 0.03;
-    cloth.position.z = panel.position.z + 0.012; clock.position.z = panel.position.z + 0.01;
+    // the panel and the clock ride the east wall, which closes in on his right
+    panel.position.x = R - off - 0.09; panelFrame.position.x = panel.position.x + 0.03;
+    cloth.position.x = panel.position.x - 0.012; clock.position.x = panel.position.x - 0.01;
     board.position.x = -R + off + 0.09; boardFrame.position.x = -R + off + 0.06;
-    boardHit.position.x = -R + off + 0.18;
 
+    // the pieces lie on the floor and stay where they fell
     // the walls are what the player collides with, and they move with the room
     const lo = -R + off, hi = R - off;
+    // contact: the room has taken the space he was standing in
+    if (!lvl._lost && !lvl._done) {
+      const p = game.engine.pos;
+      if (p.x < lo + 0.16 || p.x > hi - 0.16 || p.z < lo + 0.16 || p.z > hi - 0.16) lose();
+    }
     wallCols[0].x1 = lo - 0.4; wallCols[0].x2 = lo; wallCols[0].z1 = lo - 0.4; wallCols[0].z2 = hi + 0.4;
     wallCols[1].x1 = hi; wallCols[1].x2 = hi + 0.4; wallCols[1].z1 = lo - 0.4; wallCols[1].z2 = hi + 0.4;
     wallCols[2].x1 = lo - 0.4; wallCols[2].x2 = hi + 0.4; wallCols[2].z1 = lo - 0.4; wallCols[2].z2 = lo;

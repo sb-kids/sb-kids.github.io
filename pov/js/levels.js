@@ -1,10 +1,10 @@
-import * as THREE from './vendor/three.module.js?v=b7e3f0a1';
+import * as THREE from './vendor/three.module.js?v=39020577';
 import {
   M, box, makeRoom, ceilingPanel, dustField, textPlane, makeDoor, makeVent,
   makeConsole, makeCrate, makePipe, makePedestal, blurCloud, makeGate, makeMonument
-} from './kit.js?v=b7e3f0a1';
-import { glowSprite, screenTexture, clamp, lerp, damp, mulberry32, lightPoolTexture } from './util.js?v=b7e3f0a1';
-import { CONFIG } from './config.js?v=b7e3f0a1';
+} from './kit.js?v=39020577';
+import { glowSprite, screenTexture, clamp, lerp, damp, mulberry32, lightPoolTexture } from './util.js?v=39020577';
+import { CONFIG } from './config.js?v=39020577';
 
 /* ---------- shared helpers ---------- */
 function plane(w, h, mat, x, y, z, ry) {
@@ -14,7 +14,7 @@ function plane(w, h, mat, x, y, z, ry) {
   return m;
 }
 export function interact(level, object, label, onInteract, opts = {}) {
-  const ref = { object, label, onInteract, enabled: opts.enabled !== false, id: opts.id || label };
+  const ref = { object, label, onInteract, enabled: opts.enabled !== false, id: opts.id || label, pickup: !!opts.pickup };
   object.userData.__interactRef = ref;
   // a generous invisible target so a small object is still easy to hit with a thumb
   if (opts.hit !== false) {

@@ -1,4 +1,4 @@
-import { T, LANG, CONFIG } from './config.js?v=b7e3f0a1';
+import { T, LANG, CONFIG } from './config.js?v=39020577';
 
 const $ = id => document.getElementById(id);
 
@@ -77,7 +77,31 @@ export class UI {
   }
 
   setPrompt(label) {
-    if (!label) { this.el.prompt.classList.add('hidden'); this.el.reticle.classList.remove('hot', 'fade'); this.el.interact.classList.add('hidden'); return; }
+    if (!label) {
+      this._promptLabel = null; clearTimeout(this._promptTimer); this._promptTimer = null;
+      this.el.prompt.classList.add('hidden'); this.el.reticle.classList.remove('hot', 'fade'); this.el.interact.classList.add('hidden'); return;
+    }
+    // nothing floats over the room the instant he spawns: a prompt has to be the
+    // same label for a moment before it shows. the focus hook only fires when the
+    // focused object changes, so the wake-up for the rest of the wait is scheduled
+    // here - nothing else would call this again while he keeps looking
+    if (this._promptLabel !== label) {
+      this._promptLabel = label;
+      clearTimeout(this._promptTimer);
+      this._promptTimer = setTimeout(() => {
+        this._promptTimer = null;
+        if (this._promptLabel === label) this.showPrompt(label);
+      }, 260);
+      this.el.prompt.classList.add('hidden');
+      this.el.reticle.classList.remove('hot', 'fade');
+      this.el.interact.classList.add('hidden');
+      return;
+    }
+    if (this._promptTimer) return;
+    this.showPrompt(label);
+  }
+
+  showPrompt(label) {
     this.el.promptLabel.textContent = label;
     this.el.prompt.classList.remove('hidden');
     this.el.reticle.classList.add('hot');

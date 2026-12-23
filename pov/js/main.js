@@ -1,15 +1,15 @@
 import * as THREE from 'three';
-import { Engine } from './engine.js?v=b7e3f0a1';
-import { GameAudio } from './audio.js?v=b7e3f0a1';
-import { UI } from './ui.js?v=b7e3f0a1';
-import { CONFIG, T, LANG, setLang } from './config.js?v=b7e3f0a1';
-import { disposeTree } from './util.js?v=b7e3f0a1';
-import * as LV from './levels.js?v=b7e3f0a1';
-import { levelShapes, levelMirror, levelDark, levelLure, levelPainted } from './ladder.js?v=b7e3f0a1';
-import { worldHedge } from './worlds/w1.js?v=b7e3f0a1';
-import { worldShadow } from './worlds/w7.js?v=b7e3f0a1';
-import { worldMirrors } from './worlds/w2.js?v=b7e3f0a1';
-import { worldPressure } from './worlds/w2-pressure.js?v=b7e3f0a1';
+import { Engine } from './engine.js?v=39020577';
+import { GameAudio } from './audio.js?v=39020577';
+import { UI } from './ui.js?v=39020577';
+import { CONFIG, T, LANG, setLang } from './config.js?v=39020577';
+import { disposeTree } from './util.js?v=39020577';
+import * as LV from './levels.js?v=39020577';
+import { levelShapes, levelMirror, levelDark, levelLure, levelPainted } from './ladder.js?v=39020577';
+import { worldHedge } from './worlds/w1.js?v=39020577';
+import { worldShadow } from './worlds/w7.js?v=39020577';
+import { worldMirrors } from './worlds/w2.js?v=39020577';
+import { worldPressure } from './worlds/w2-pressure.js?v=39020577';
 
 const LEVELS = {
   w1: worldHedge,

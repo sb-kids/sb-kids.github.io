@@ -1,7 +1,8 @@
 /* Shared construction kit: every room in the game is built from these pieces. */
-import * as THREE from './vendor/three.module.js?v=b7e3f0a1';
-import { panelTexture, floorTexture, glowSprite, lightPoolTexture, screenTexture, roundedSlab, canvas, fitText, mulberry32, clamp } from './util.js?v=b7e3f0a1';
-import { LANG } from './config.js?v=b7e3f0a1';
+import * as THREE from './vendor/three.module.js?v=39020577';
+import { loadWhiteDoor, whiteDoor, swingLeaf, darkRecess } from './worlds/white-door.js?v=39020577';
+import { panelTexture, floorTexture, glowSprite, lightPoolTexture, screenTexture, roundedSlab, canvas, fitText, mulberry32, clamp } from './util.js?v=39020577';
+import { LANG } from './config.js?v=39020577';
 
 const geoCache = new Map();
 export function boxGeo(w, h, d) {
@@ -226,8 +227,8 @@ export function makeDoor(o = {}) {
   const revL = box(0.1, h + 0.02, 0.3, revealMat); revL.position.set(-w / 2 - 0.05, h / 2, -0.1); g.add(revL);
   const revR = box(0.1, h + 0.02, 0.3, revealMat); revR.position.set(w / 2 + 0.05, h / 2, -0.1); g.add(revR);
   // sill / threshold plate
-  const sill = box(w + jamb * 2, 0.045, jd, M.metal(0x2c3d55, 0.4, 0.9, 1.1));
-  sill.position.set(0, 0.02, jd / 2 - 0.12); g.add(sill);
+  const sill = box(w + jamb * 2, 0.012, jd, M.metal(0x2c3d55, 0.4, 0.9, 1.1));
+  sill.position.set(0, 0.005, jd / 2 - 0.12); g.add(sill);
 
   const slab = new THREE.Group();
   const sd = 0.19;
@@ -309,7 +310,33 @@ export function makeDoor(o = {}) {
 
   g.userData.slab = slab;
   g.userData.led = led;
+
+  // Basel's call: the white wood door stands in every stage. the built door above
+  // stays in place until the file decodes, so a doorway is never empty, then the
+  // white door takes the opening scaled to its height with the casing's own
+  // proportions kept. the dark reveal and the sill stay, so the gap between a
+  // casing and a rough opening reads as shadow rather than a hole in the wall.
+  // the opening reads as darkness, never as the far side of the room or the sky
+  const recess = darkRecess(w + 0.12, h + 0.06, 1.6);
+  recess.position.set(0, (h + 0.06) / 2, 0.02 - 0.8);
+  g.add(recess);
+  const white = { leaf: null, group: null, amount: 0 };
+  const keep = new Set([revTop, revL, revR, sill, recess]);
+  loadWhiteDoor().then(root => {
+    if (!root) return;
+    const d = whiteDoor(root, { height: h });
+    d.group.position.set(0, 0, 0.02);
+    g.add(d.group);
+    for (const c of g.children) if (c !== d.group && !keep.has(c)) c.visible = false;
+    white.leaf = d.leaf; white.group = d.group;
+    // a door already open when the file lands has to land open, not shut: the last
+    // door is swung at build and the leaf arrives afterwards
+    if (white.amount) swingLeaf(white.leaf, -1.15 * white.amount);
+  });
+
   g.userData.open = (amount) => {
+    white.amount = amount;
+    if (white.leaf) { swingLeaf(white.leaf, -1.15 * amount); return; }
     slab.position.z = -amount * (h * 0.98);
     slab.position.y = h / 2 + amount * h * 0.02;
   };

@@ -1,9 +1,10 @@
-import * as THREE from '../vendor/three.module.js?v=b7e3f0a1';
-import { M, box, textPlane } from '../kit.js?v=b7e3f0a1';
-import { glowSprite, clamp, lerp } from '../util.js?v=b7e3f0a1';
-import { interact, tween, runTweens, light } from '../levels.js?v=b7e3f0a1';
-import { loadModel, fitInto } from '../models.js?v=b7e3f0a1';
-import { MAZE } from './w1-maze-data.js?v=b7e3f0a1';
+import * as THREE from '../vendor/three.module.js?v=39020577';
+import { M, box, textPlane } from '../kit.js?v=39020577';
+import { glowSprite, clamp, lerp } from '../util.js?v=39020577';
+import { interact, tween, runTweens, light } from '../levels.js?v=39020577';
+import { loadModel, fitInto } from '../models.js?v=39020577';
+import { MAZE } from './w1-maze-data.js?v=39020577';
+import { loadWhiteDoor, whiteDoor, swingLeaf, darkRecess } from './white-door.js?v=39020577';
 
 /* =========================================================
    WORLD 1 — سور الشجر  (the hedge maze)
@@ -203,8 +204,11 @@ export function worldHedge(game) {
   const hedgeMat = new THREE.MeshStandardMaterial({
     map: hedgeMap,
     bumpMap: bumpFrom(hedgeMap.image),
-    bumpScale: 0.95,
-    roughness: 0.94, metalness: 0.0, color: 0xc0cc96
+    bumpScale: 1.35,
+    roughness: 0.94, metalness: 0.0, color: 0xd2dfa4,
+    // the shadow side of a hedge was going to void on his phone: a little of the
+    // hedge's own green is emitted so no face can fall to black, whatever the rig
+    emissive: 0x22301a, emissiveIntensity: 1.0
   });
   // dirt, not grass: clods and grit, warm and matte
   // dirt: clods, grit and pebbles at 512, with a bump map, so the floor is not a
@@ -244,7 +248,16 @@ export function worldHedge(game) {
     map: floorTex, bumpMap: bumpFrom(floorTex.image), bumpScale: 0.45, color: 0x9c876d, roughness: 1.0, metalness: 0.0
   });
   const canopyMat = new THREE.MeshStandardMaterial({ color: 0x3f5230, roughness: 0.96, metalness: 0.0, flatShading: true });
-  const stoneMat = new THREE.MeshStandardMaterial({ color: 0xa89c8a, roughness: 0.85, metalness: 0.0 });
+  // the chamber wall was a flat colour with no map at all, which read as a bare
+  // untextured slab from three metres away. it carries a fine stone grain now, the
+  // same noise the paving uses, with a little relief.
+  const stoneTex = noiseTexture('#a89c8a', ['#9b9080', '#b3a795', '#8f8677', '#bdb2a0'], 512, 40, 8000, 0.9, 3.4);
+  stoneTex.wrapS = stoneTex.wrapT = THREE.RepeatWrapping;
+  stoneTex.repeat.set(2, 3);
+  const stoneMat = new THREE.MeshStandardMaterial({
+    map: stoneTex, bumpMap: bumpFrom(stoneTex.image), bumpScale: 0.35,
+    color: 0xb2a795, roughness: 0.85, metalness: 0.0
+  });
   const polishedMat = new THREE.MeshStandardMaterial({ color: 0x8d8478, roughness: 0.22, metalness: 0.05 });
   const brassMat = M.metal(0xb08a4a, 0.35, 0.9, 1.0);
   const woodMat = new THREE.MeshStandardMaterial({ color: 0x6d543a, roughness: 0.8, metalness: 0.0 });
@@ -261,7 +274,8 @@ export function worldHedge(game) {
   g.add(new THREE.HemisphereLight(0xf2d9b8, 0x4a4436, 0.8));
   // a raised ambient floor: the shadow side of a hedge is still green, not black,
   // and on a phone in daylight a black wall is all he sees
-  g.add(new THREE.HemisphereLight(0xdfe8c4, 0x6b6047, 0.55));
+  g.add(new THREE.HemisphereLight(0xdfe8c4, 0x6b6047, 1.15));
+  g.add(new THREE.AmbientLight(0xcfd8b8, 0.34));
   g.add(light(0, 0xffd9a8, 12, 70, new THREE.Vector3(-26, 18, 30)));
   g.add(light(0, 0x9fb0c8, 8, 50, new THREE.Vector3(24, 12, -20)));
   // the sun itself, with a direction rather than a glow: hedge faces turned to it
@@ -572,27 +586,56 @@ export function worldHedge(game) {
   }
   // the three column symbols, drawn once each: a dot, an eye, a line. they are
   // the language of the plates in the episode, and the sum picks one of them
-  const symbolPlate = (kind) => {
+  const symbolCanvas = (kind) => {
     const c = document.createElement('canvas');
     c.width = 256; c.height = 168;
     const x = c.getContext('2d');
-    x.fillStyle = '#efe3c8'; x.fillRect(0, 0, 256, 168);
-    x.strokeStyle = '#2a1c0a'; x.fillStyle = '#2a1c0a'; x.lineWidth = 9; x.lineCap = 'round';
-    if (kind === 'dot') {
-      x.beginPath(); x.arc(128, 84, 30, 0, Math.PI * 2); x.fill();
+    x.clearRect(0, 0, 256, 168);
+    x.lineCap = 'round';
+    // a carved mark is a cut with a lip: draw the whole symbol first as a light
+    // lip lifted a couple of pixels, then the dark cut on top of it
+    const drawSym = () => {
+    if (kind === 'leaf' || kind === 'dot') {
+      // a leaf on its stem with a midrib, the same cut as the eye and the line
+      x.beginPath();
+      x.moveTo(70, 110);
+      x.quadraticCurveTo(96, 26, 176, 40);
+      x.quadraticCurveTo(196, 96, 132, 118);
+      x.quadraticCurveTo(96, 126, 70, 110);
+      x.stroke();
+      x.beginPath(); x.moveTo(78, 108); x.quadraticCurveTo(126, 84, 172, 46); x.stroke();
+      x.beginPath(); x.moveTo(78, 108); x.lineTo(58, 132); x.stroke();
     } else if (kind === 'eye') {
       x.beginPath(); x.moveTo(42, 84); x.quadraticCurveTo(128, 18, 214, 84);
       x.quadraticCurveTo(128, 150, 42, 84); x.stroke();
-      x.beginPath(); x.arc(128, 84, 24, 0, Math.PI * 2); x.fill();
+      x.beginPath(); x.arc(128, 84, 30, 0, Math.PI * 2); x.stroke();
+      x.beginPath(); x.arc(128, 84, 13, 0, Math.PI * 2); x.fill();
     } else {
-      x.beginPath(); x.moveTo(56, 84); x.lineTo(200, 84); x.stroke();
-      x.beginPath(); x.moveTo(56, 60); x.lineTo(56, 108); x.stroke();
-      x.beginPath(); x.moveTo(200, 60); x.lineTo(200, 108); x.stroke();
+      // a line, stood on end: a horizontal stroke at door height reads as a grab
+      // bar, which is the one thing a carved mark must not look like
+      x.beginPath(); x.moveTo(128, 10); x.lineTo(128, 158); x.stroke();
+      x.beginPath(); x.moveTo(106, 10); x.lineTo(150, 10); x.stroke();
+      x.beginPath(); x.moveTo(106, 158); x.lineTo(150, 158); x.stroke();
     }
-    const t = new THREE.CanvasTexture(c);
+    };
+    x.save(); x.translate(-3, -3);
+    x.strokeStyle = 'rgba(248,224,178,0.85)'; x.fillStyle = 'rgba(248,224,178,0.85)'; x.lineWidth = 7;
+    drawSym();
+    x.restore();
+    x.strokeStyle = '#2a1c0a'; x.fillStyle = '#2a1c0a'; x.lineWidth = 7;
+    drawSym();
+    // the shadow inside the cut, so the mark sits below the face
+    x.save(); x.globalAlpha = 0.30; x.translate(2, 2);
+    x.strokeStyle = '#000'; x.fillStyle = '#000'; x.lineWidth = 5;
+    drawSym();
+    x.restore();
+    return c;
+  };
+  const symbolPlate = (kind) => {
+    const t = new THREE.CanvasTexture(symbolCanvas(kind));
     t.colorSpace = THREE.SRGBColorSpace;
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.59),
-      new THREE.MeshStandardMaterial({ map: t, roughness: 0.8, metalness: 0.05 }));
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.68, 0.44),
+      new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.82, metalness: 0.04, depthWrite: false, side: THREE.DoubleSide }));
     return m;
   };
 
@@ -602,12 +645,45 @@ export function worldHedge(game) {
   // reflection in the floor looks at the door itself; one painted in a hurry, and
   // reflected. the rule on the first stone tablet is that a thing made by its own
   // owner's hand keeps looking at itself, so the middle door is the one.
-  const eyeCanvas = (kind) => {
+  // the door leaves: honey wood with grain running down it, a shade apart per
+  // leaf, so the three read as one joinery family and not one flat colour
+  const leafTexture = (shift) => {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 384;
+    const x = c.getContext('2d');
+    const base = ['#a9712f', '#b87b36', '#9c6729'][shift % 3];
+    x.fillStyle = base; x.fillRect(0, 0, 256, 384);
+    for (let i = 0; i < 190; i++) {
+      const y = Math.random() * 384;
+      const w = 0.6 + Math.random() * 2.2;
+      x.strokeStyle = Math.random() < 0.5 ? 'rgba(70,40,14,0.16)' : 'rgba(226,186,124,0.13)';
+      x.lineWidth = w;
+      x.beginPath(); x.moveTo(0, y);
+      x.bezierCurveTo(70, y + (Math.random() - 0.5) * 9, 170, y + (Math.random() - 0.5) * 9, 256, y + (Math.random() - 0.5) * 6);
+      x.stroke();
+    }
+    // a few knots
+    for (let i = 0; i < 3; i++) {
+      const kx = 40 + Math.random() * 176, ky = 40 + Math.random() * 300;
+      const rg = x.createRadialGradient(kx, ky, 1, kx, ky, 16);
+      rg.addColorStop(0, 'rgba(58,32,10,0.5)'); rg.addColorStop(1, 'rgba(58,32,10,0)');
+      x.fillStyle = rg; x.beginPath(); x.arc(kx, ky, 16, 0, Math.PI * 2); x.fill();
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  };
+
+  const eyeCanvas = (kind, look) => {
     const c = document.createElement('canvas');
     c.width = 256; c.height = 168;
     const x = c.getContext('2d');
-    const carve = kind !== 'painted';
-    x.fillStyle = carve ? '#c9bda2' : '#e6d8ba'; x.fillRect(0, 0, 256, 168);
+    // all three faces are carved and near-identical on purpose: the difference is
+    // not announced on the door, it is in the reflection
+    const carve = true;
+    // transparent: the eye is cut into the door leaf, so the wood and its grain
+    // show through instead of a white card pasted on the face
+    x.clearRect(0, 0, 256, 168);
     const ink = carve ? '#2a1c0a' : '#3a2a14';
     const almond = () => {
       x.beginPath(); x.moveTo(40, 84); x.quadraticCurveTo(128, 20, 216, 84);
@@ -633,23 +709,35 @@ export function worldHedge(game) {
     x.beginPath(); x.arc(128, 84, 33, 0, Math.PI * 2); x.stroke();
     // pupil: wide open on the first door, whole and turned aside on the second,
     // small and off-centre on the painted one
-    const pupil = kind === 'open' ? { r: 27, dx: 0, dy: 0 }
-      : kind === 'self' ? { r: 15, dx: -15, dy: 6 }
-        : { r: 11, dx: 13, dy: -4 };
+    // the pupil is the tell, and only in the reflection: the right door's mirror
+    // looks back at the door, the other two look back at the player
+    const pupil = { r: 16, dx: 0, dy: look === 'door' ? -14 : look === 'player' ? 14 : 0 };
     x.beginPath(); x.arc(128 + pupil.dx, 84 + pupil.dy, pupil.r, 0, Math.PI * 2); x.fill();
     return c;
   };
+  // the floor under each door mirrors that door's own symbol, drawn from the same
+  // canvas as the plate: nothing is shared between the three
+  const symbolReflection = (kind) => {
+    const t = new THREE.CanvasTexture(symbolCanvas(kind));
+    t.colorSpace = THREE.SRGBColorSpace;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.98),
+      new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: 0.8, depthWrite: false }));
+    m.rotation.x = -Math.PI / 2;
+    m.rotation.z = Math.PI;
+    return m;
+  };
+
   const eyePlate = (kind) => {
     const t = new THREE.CanvasTexture(eyeCanvas(kind));
     t.colorSpace = THREE.SRGBColorSpace;
     const m = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.59),
-      new THREE.MeshStandardMaterial({ map: t, roughness: 0.82, metalness: 0.04 }));
+      new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.86, metalness: 0.03, depthWrite: false }));
     return m;
   };
   // the reflection on the polished floor: the same eye, faded, with its pupil
   // pointing where the spec says. 'none' means that door does not reflect at all
   const eyeReflection = (kind) => {
-    const t = new THREE.CanvasTexture(eyeCanvas(kind));
+    const t = new THREE.CanvasTexture(eyeCanvas('self', kind === 'self' ? 'door' : 'player'));
     t.colorSpace = THREE.SRGBColorSpace;
     const m = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.98),
       new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: 0.34, depthWrite: false }));
@@ -725,6 +813,25 @@ export function worldHedge(game) {
     return best || [px, pz];
   };
 
+  // one tree per quarter of the maze: he had all four standing together in one
+  // corner of it, which is not a search. each quarter keeps the clearing that is
+  // farthest from the trees already chosen and closest to that quarter's middle
+  const qx = MAZE.x0 + MAZE.foot[0] / 2, qz = MAZE.z0 + MAZE.foot[1] / 2;
+  const chosen = [];
+  for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+    const cx = qx + sx * MAZE.foot[0] / 4, cz = qz + sz * MAZE.foot[1] / 4;
+    let best = null, bestScore = -1e9;
+    for (const c of clearings) {
+      if ((c[0] - qx) * sx < 0 || (c[1] - qz) * sz < 0) continue;    // wrong quarter
+      const inQ = Math.hypot(c[0] - cx, c[1] - cz);
+      const sep = chosen.length ? Math.min(...chosen.map(q => Math.hypot(c[0] - q[0], c[1] - q[1]))) : 14;
+      const score = sep - inQ * 0.35;
+      if (score > bestScore) { bestScore = score; best = c; }
+    }
+    if (best) chosen.push(best);
+  }
+  lvl.treeSpots = chosen;
+
   [[0.16, 'front'], [0.38, 'back'], [0.58, 'high'], [0.80, 'ground']].forEach(([f, mode], i) => {
     const pi0 = Math.round((path.length - 1) * f);
     const [rx, rz] = path[pi0];
@@ -734,7 +841,7 @@ export function worldHedge(game) {
     tdx /= tdl; tdz /= tdl;
     // the clearing nearest this stretch of his route, so reaching the back of
     // the trunk is a real detour and not a step
-    const [x, z] = nearestClearing(rx, rz);
+    const [x, z] = chosen[i] || nearestClearing(rx, rz);
     const grp = new THREE.Group();
     const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.46, 4.2, 10), woodMat);
     trunk.position.y = 2.1;
@@ -788,8 +895,22 @@ export function worldHedge(game) {
     // kept closing it, and a trunk at arm's length is not what stops a walk in a
     // maze - the hedges are
     interact(lvl, pl, T('w1_read'), () => {
+      if (collected.has(digits[i])) { game.toast(T('w1_read_again'), 1200); return; }
       collected.add(digits[i]);
       game.audio.click();
+      // the tap did register before this, but nothing on screen changed, so it read
+      // as dead: the number is named back with the count, and the plate darkens.
+      // the plate is a group, not a mesh - cloning .material on it threw, and that
+      // exception was what swallowed the feedback entirely
+      game.toast(T('w1_read_ok') + ' ' + digits[i] + '   (' + collected.size + '/' + digits.length + ')', 1800);
+      try {
+        pl.traverse(o => {
+          if (!o.material) return;
+          o.material = o.material.clone();
+          if (o.material.color) o.material.color.multiplyScalar(0.6);
+          o.material.map = null;
+        });
+      } catch (e) { /* the count already moved; the dim is only the visual echo */ }
     }, { id: 'n' + digits[i] });
   });
 
@@ -859,17 +980,17 @@ export function worldHedge(game) {
   // the screen stands beside the approach, not across it: it was in the line
   // between the corridor and the three doors, and a player walking up would meet
   // a stone wall before he met the choice
-  const scrX = cx + 3.6;
-  const screenBody = box(2.0, 1.2, 0.18, stoneMat);
-  screenBody.position.set(scrX, 1.1, cz + 1.6);
+  const scrX = cx + 6.6;
+  const screenBody = box(1.45, 0.86, 0.16, stoneMat);
+  screenBody.position.set(scrX, 1.24, cz + 3.4);
   g.add(screenBody);
-  const screenFace = textPlane(T('w1_screen0'), { w: 768, h: 432, bg: '#3a3630', color: '#f0e6d2', size: 46, pw: 1.84, ph: 1.04 });
-  screenFace.position.set(scrX, 1.12, cz + 1.7);
+  const screenFace = textPlane(T('w1_screen0'), { w: 768, h: 432, bg: '#3a3630', color: '#f0e6d2', size: 46, pw: 1.34, ph: 0.76 });
+  screenFace.position.set(scrX, 1.24, cz + 3.49);
   g.add(screenFace);
-  const screenLeg = box(0.5, 0.5, 0.5, stoneMat);
-  screenLeg.position.set(scrX, 0.25, cz + 1.6);
+  const screenLeg = box(0.42, 0.85, 0.42, stoneMat);
+  screenLeg.position.set(scrX, 0.42, cz + 3.4);
   g.add(screenLeg);
-  lvl.colliders.push({ x1: scrX - 1.0, x2: scrX + 1.0, z1: cz + 1.5, z2: cz + 1.7 });
+  lvl.colliders.push({ x1: scrX - 1.0, x2: scrX + 1.0, z1: cz + 3.3, z2: cz + 3.5 });
 
   let screenStage = 0;
   const setScreen = (text) => {
@@ -906,7 +1027,7 @@ export function worldHedge(game) {
     .filter(d => d !== '8').reduce((a, b) => a + Number(b), 0);
   const sum = 16;   // 3 + 4 + 9, the true answer the doors are built on
   const column = sum <= 10 ? 0 : sum <= 18 ? 1 : 2;
-  const symbols = ['dot', 'eye', 'line'];
+  const symbols = ['leaf', 'eye', 'line'];
   const answerSymbol = symbols[column];
   const order = symbols.slice().sort(() => Math.random() - 0.5);
   // the chamber's far side is open in the middle, so doors placed at a fixed z
@@ -917,45 +1038,89 @@ export function worldHedge(game) {
   // the doors sit inside the open span and the wall panel fills the bays
   const wallProbe = (x) => { let z = cz; while (z > cz - 8 && !grid.blocked(x, z)) z -= 0.05; return z; };
   const wallZ = Math.max(wallProbe(cx - 1.6), wallProbe(cx), wallProbe(cx + 1.6));
-  const doorWall = box(5.2, 3.2, 0.5, stoneMat);
-  doorWall.position.set(cx, 1.6, wallZ - 0.24);
-  g.add(doorWall);
-  lvl.colliders.push({ x1: cx - 2.6, x2: cx + 2.6, z1: wallZ - 0.5, z2: wallZ });
-  const doorX = [cx - 1.6, cx, cx + 1.6];
+  // the wall is built as pieces AROUND the three openings rather than one slab
+  // with the doors dropped in front of it: the leaves then sit in real openings
+  // in a real wall, and the wall runs on past the outer doors so no casing can
+  // touch its end. its ends are behind the hedge.
+  const wallFace = wallZ + 0.02, wallDepth = 0.10, wallTop = 2.52;
+  lvl.colliders.push({ x1: cx - 2.6, x2: cx + 2.6, z1: wallZ - 0.5, z2: wallZ + 0.18 });
+  // nothing rises above the hedge: the wall is only as tall as the doors and their
+  // architrave. a taller panel read as a building standing behind the chamber.
+  // a timber head rail right over the leaves: the dark band between the door tops
+  // and the stone read as a hole in the building
+  // honey wood, not dark timber: a dark rail over the leaves reads as the same
+  // black void it was meant to close
+  // a flush stone threshold in front of the doors: the floor in the shadow between
+  // the leaf and the wall read as a dark line under a raised door
+  const threshold = box(4.72, 0.012, 0.55, new THREE.MeshStandardMaterial({ color: 0xa89c8a, roughness: 0.8 }));
+  threshold.position.set(cx, 0.006, wallZ + 0.30);
+  g.add(threshold);
+
+  // the three doors are fitted to the opening the hedge actually leaves, not to a
+  // fixed spacing: at a fixed 1.32 the leftmost door sat behind the hedge and its
+  // symbol was invisible, which breaks the puzzle as surely as a missing door
+  let spanL = cx, spanR = cx;
+  while (spanL > cx - 3.2 && !grid.blocked(spanL - 0.1, wallZ + 0.7)) spanL -= 0.1;
+  while (spanR < cx + 3.2 && !grid.blocked(spanR + 0.1, wallZ + 0.7)) spanR += 0.1;
+  const spanMid = (spanL + spanR) / 2;
+  const spanHalf = Math.max(0.95, Math.min(1.78, (spanR - spanL) / 2 - 0.66));
+  const doorX = [spanMid - spanHalf, spanMid, spanMid + spanHalf];
+  // a very thin wall carrying three framed doors: each opening gets its own
+  // architrave - two jambs and a head, a normal joinery width, proud of the face by
+  // a few centimetres - so a door reads as a framed door in a thin wall rather than
+  // a leaf sunk in a mass. the wall stops at the outer architraves, inside the hedge.
+  const openHalf = 0.68, trim = 0.09, trimDepth = 0.16, wallHalf = spanHalf + openHalf + trim;
+  {
+    const edges = [cx - wallHalf, doorX[0] - openHalf, doorX[0] + openHalf, doorX[1] - openHalf,
+      doorX[1] + openHalf, doorX[2] - openHalf, doorX[2] + openHalf, cx + wallHalf];
+    for (let i = 0; i < edges.length; i += 2) {
+      const w = edges[i + 1] - edges[i];
+      if (w <= 0.001) continue;
+      const seg = box(w, wallTop, wallDepth, stoneMat);
+      seg.position.set((edges[i] + edges[i + 1]) / 2, wallTop / 2, wallFace - wallDepth / 2);
+      g.add(seg);
+    }
+    const trimMat = new THREE.MeshStandardMaterial({ color: 0xc3b8a4, roughness: 0.78 });
+    doorX.forEach((x) => {
+      const jambL = box(trim, 2.49, trimDepth, trimMat);
+      jambL.position.set(x - openHalf - trim / 2, 1.245, wallFace - wallDepth / 2);
+      const jambR = box(trim, 2.49, trimDepth, trimMat);
+      jambR.position.set(x + openHalf + trim / 2, 1.245, wallFace - wallDepth / 2);
+      const headTrim = box(openHalf * 2 + trim * 2, trim, trimDepth, trimMat);
+      headTrim.position.set(x, 2.445, wallFace - wallDepth / 2);
+      g.add(jambL); g.add(jambR); g.add(headTrim);
+    });
+  }
   const doors = [];
   const doorHolders = [];
   const doorRefs = [];
   doorX.forEach((x, i) => {
-    const z = wallZ + 0.24;
-    const mark = 'eye';
+    const z = wallZ + 0.10;
+    const mark = order[i];
     const eyeKind = ['open', 'self', 'painted'][i];
     // the middle door is the one the spec answers: carved, pupil whole, its
     // reflection looking at the door itself
-    const right = i === 1;
+    const right = mark === answerSymbol;
     const casing = M.metal(0x8f8776, 0.7, 0.35, 0.5);
-    // jambs and a lintel, 0.42 m proud of the hedge, so the doorway has depth
-    for (const side of [-1, 1]) {
-      const jamb = box(0.2, 2.94, 0.44, casing);
-      jamb.position.set(x + side * 0.92, 1.47, z - 0.12);
-      g.add(jamb);
-    }
-    const lintel = box(2.06, 0.24, 0.46, casing);
-    lintel.position.set(x, 2.82, z - 0.12);
-    g.add(lintel);
-    const sill = box(2.06, 0.1, 0.5, casing);
-    sill.position.set(x, 0.05, z - 0.12);
-    g.add(sill);
+    // no jambs and no lintel in front of the leaves: the wall face meets the door's
+    // own casing, so a door sits in the wall instead of in a recessed bay with a
+    // pier beside it. the casing that is left is the door's own, joinery scale.
+    // no sill and no plinth: the doors stand on the same ground as everything else
     // his own door on a holder, so it can swing back when it is the right one.
     // the primitive leaf stays as the touch target, hidden inside the model.
     const holder = new THREE.Group();
-    holder.position.set(x, 0.02, z);
+    holder.position.set(x, 0, z);
     g.add(holder);
     // the leaf itself, built: stiles and rails around two sunken panels, a brass
     // lever, and a thin line of light under it that only lights on the right door
-    const leafMat = new THREE.MeshStandardMaterial({ color: 0xb98a4e, roughness: 0.72, metalness: 0.02 });
+    const leafMat = new THREE.MeshStandardMaterial({ map: leafTexture(i), color: 0xffffff, roughness: 0.7, metalness: 0.02 });
     const leafDark = new THREE.MeshStandardMaterial({ color: 0x8a6435, roughness: 0.8, metalness: 0.02 });
-    const leafBody = box(1.62, 2.5, 0.09, leafMat);
-    leafBody.position.set(0, 1.25, 0);
+    // the leaf runs up to the lintel: a leaf that stopped short left a shadowed
+    // recess over the door that read as a black band
+    // the leaf runs a few centimetres below the floor line, so no gap and no shadow
+    // line can show under it however the floor is built
+    const leafBody = box(1.36, 2.40, 0.09, leafMat);
+    leafBody.position.set(0, 1.14, 0);
     holder.add(leafBody);
     for (const [py, ph] of [[0.72, 0.86], [1.86, 0.92]]) {
       const panel = box(1.24, ph, 0.03, leafDark);
@@ -981,9 +1146,13 @@ export function worldHedge(game) {
     leaf.position.set(x, 1.38, z);
     leaf.visible = false;
     g.add(leaf);
-    const strip = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.06), M.emissive(0xffd9a0, 0.0));
-    strip.rotation.x = -Math.PI / 2;
-    strip.position.set(x, 0.02, z + 0.2);
+    // the signal line lives on the door face, tight above the bottom rail: flat on
+    // the floor it read as a shadow gap under a raised door
+    // an emissive plane at zero intensity renders black, which is what drew the dark
+    // band across the foot of every door: it is hidden until the door opens
+    const strip = new THREE.Mesh(new THREE.PlaneGeometry(1.42, 0.05), M.emissive(0xffd9a0, 2.4));
+    strip.position.set(x, 0.09, z + 0.052);
+    strip.visible = false;
     g.add(strip);
     const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.3, 10), brassMat);
     handle.rotation.z = Math.PI / 2;
@@ -991,16 +1160,21 @@ export function worldHedge(game) {
     g.add(handle);
     // one mark per door, in one medium, the same build on all three: the only
     // thing that separates them is which symbol they carry
-    const plateMesh = eyePlate(eyeKind);
-    plateMesh.position.set(0, 1.86, 0.40);
-    holder.add(plateMesh);
-    // the polished floor in front of the doors carries the reflection of two of
-    // them; the first door's eye is not reflected at all
-    if (eyeKind !== 'open') {
-      const refl = eyeReflection(eyeKind);
-      refl.position.set(x, 0.022, z + 1.15);
-      g.add(refl);
-    }
+    // on the door's lower panel, in front of the model's own face, so it survives
+    // the built leaf being hidden when the white wood door loads
+    // nothing of the world beyond shows through an opening: a dark box behind the
+    // door, deep enough for a leaf swung either way
+    const recess = darkRecess(1.30, 2.40, 0.24);
+    recess.position.set(x, 1.20, wallFace - 0.13);
+    g.add(recess);
+    const plateMesh = symbolPlate(mark);
+    plateMesh.position.set(x, 1.36, z + 0.13);
+    g.add(plateMesh);
+    // the polished floor in front of each door carries that door's own mark, lying
+    // flat on the ground - his call, it stays
+    const refl = symbolReflection(mark);
+    refl.position.set(x, 0.022, z + 1.15);
+    g.add(refl);
     const reflPatch = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.5), polishedMat);
     reflPatch.rotation.x = -Math.PI / 2;
     reflPatch.position.set(x, 0.018, z + 1.15);
@@ -1015,6 +1189,37 @@ export function worldHedge(game) {
       const fx = -Math.sin(game.engine.yaw), fz = -Math.cos(game.engine.yaw);
       return (dx * fx + dz * fz) / d > 0.55;
     };
+    // the white wood door fills the casing as soon as it loads; the built leaf
+    // stays underneath it so the doorway is never empty while the file decodes
+    const doorInst = { leaf: null };
+    loadWhiteDoor().then(root => {
+      if (!root) return;
+      const d = whiteDoor(root, { width: 1.36 });
+      d.group.position.set(x, 0, z - 0.02);
+      g.add(d.group);
+      holder.children.forEach(c => { if (c !== strip) c.visible = false; });
+      doorInst.leaf = d.leaf;
+      // the mark is cut into the leaf, not hung in the air: it rides the leaf, so a
+      // door that swings takes its own symbol with it instead of leaving it floating
+      // in an open doorway
+      if (d.leaf) {
+        // the leaf hangs off a hinge pivot on the casing edge, so its centre is not
+        // the casing's centre: the mark goes on the middle of the leaf, measured off
+        // the leaf itself rather than assumed
+        d.leaf.updateWorldMatrix(true, true);
+        const bb = new THREE.Box3().setFromObject(d.leaf);
+        const mid = new THREE.Vector3();
+        bb.getCenter(mid);
+        // the mark sits in the solid panel under the barred window, not across its
+        // bottom rail: measured down from the leaf's own window sill (1.30) so there
+        // is clear leaf above and below every mark
+        const w = new THREE.Vector3(mid.x, 1.02, bb.max.z + 0.02);
+        d.leaf.worldToLocal(w);
+        plateMesh.position.copy(w);
+        plateMesh.scale.setScalar(1 / d.scale);
+        d.leaf.add(plateMesh);
+      }
+    });
     const doorRef = interact(lvl, leaf, T('w1_open'), () => {
       if (lvl._done) return;
       // no opening from behind or through the hedge: he has to be standing in
@@ -1023,8 +1228,12 @@ export function worldHedge(game) {
       if (right) {
         lvl._done = true;
         game.audio.door();
-        strip.material.emissiveIntensity = 2.4;
-        tween(lvl, 1.4, k => { holder.position.z = z - k * 1.5; });
+        strip.visible = true;
+        if (doorInst.leaf) {
+          tween(lvl, 1.4, k => { swingLeaf(doorInst.leaf, 1.15 * k); });
+        } else {
+          tween(lvl, 1.4, k => { holder.position.z = z - k * 1.5; });
+        }
         game.choose('w1', 'eye', { label: T('w1_eye') });
         setTimeout(() => game.goto(game.nextId('w1'), { variant: 'hedge' }), 1600);
       } else {
@@ -1062,6 +1271,7 @@ export function worldHedge(game) {
     answerSymbol,
     doorMarks: doors.map(d => d.mark),
     eyes: doors.map(d => d.eyeKind),
+    trees: lvl.treeSpots || [],
     stamped: digits.filter((d, i) => i !== 1),
     collected: Array.from(collected),
     box: lvl._box, meshes: lvl._meshes,

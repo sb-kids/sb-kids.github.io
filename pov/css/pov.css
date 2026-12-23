@@ -69,8 +69,8 @@ button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit
 #reticle.fade i{opacity:.14}
 
 #prompt{position:absolute;left:50%;top:calc(50% + 26px);transform:translateX(-50%);
-  background:rgba(3,7,14,.88);border:1px solid rgba(255,214,150,.75);border-radius:999px;padding:6px 16px;
-  font-size:14px;font-weight:600;color:#fff4dd;text-shadow:0 1px 2px rgba(0,0,0,.85);backdrop-filter:blur(6px);white-space:nowrap}
+  background:rgba(3,7,14,.94);border:1px solid rgba(255,214,150,.85);border-radius:999px;padding:8px 20px;
+  font-size:17px;font-weight:600;letter-spacing:.2px;color:#fff8ea;text-shadow:0 1px 2px rgba(0,0,0,.95);backdrop-filter:blur(6px);white-space:nowrap}
 #prompt b{font-weight:600}
 
 #stick{position:absolute;width:112px;height:112px;border-radius:50%;border:1px solid rgba(150,200,230,.28);
@@ -146,7 +146,7 @@ button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit
 .start-row{display:flex;gap:10px;justify-content:center;margin-top:18px;flex-wrap:wrap}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:999px;
   padding:13px 30px;font-size:15px;font-weight:700;transition:.18s;text-decoration:none}
-.btn-gold{background:linear-gradient(180deg,#f6d79b,#e0b166);color:#1a1206;box-shadow:0 10px 30px -12px rgba(240,198,122,.7)}
+.btn-gold{background:linear-gradient(180deg,#f6d79b,#e0b166);color:#1a1206;box-shadow:0 3px 10px -5px rgba(240,198,122,.42)}
 .btn-gold:active{transform:translateY(1px)}
 .btn-ghost{border:1px solid var(--line);color:var(--ink);background:rgba(12,22,38,.6)}
 .btn-ghost:active{background:rgba(92,230,214,.12)}
@@ -189,7 +189,7 @@ button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit
   background:linear-gradient(180deg,#0f1e36,#0a1526);border:1px solid rgba(240,198,122,.5);
   box-shadow:0 0 40px -10px rgba(240,198,122,.55)}
 .final-logo span{font-family:var(--font-en);font-weight:700;font-size:34px;letter-spacing:.06em;color:var(--gold)}
-.final-think{font-family:var(--font-en);letter-spacing:.22em;font-size:13px;color:var(--muted);margin:0 0 22px}
+.final-think{font-family:var(--font-en);letter-spacing:.14em;font-size:16px;color:var(--ink);opacity:.92;margin:0 0 22px}
 .final-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 .skip{position:fixed;top:calc(var(--safe-t) + 14px);left:calc(var(--safe-l) + 14px);z-index:22;opacity:.75}
 
@@ -226,7 +226,7 @@ button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit
   .final-q{font-size:16px;margin:0 0 12px}
   .final-logo{width:60px;height:60px;margin-bottom:10px;border-radius:16px}
   .final-logo span{font-size:22px}
-  .final-think{font-size:11px;margin:0 0 12px}
+  .final-think{font-size:14px;margin:0 0 12px}
 }
 
 @media (max-width:520px){

@@ -1,5 +1,5 @@
-import * as THREE from './vendor/three.module.js?v=b7e3f0a1';
-import { GLTFLoader } from './addons/GLTFLoader.js?v=b7e3f0a1';
+import * as THREE from './vendor/three.module.js?v=39020577';
+import { GLTFLoader } from './addons/GLTFLoader.js?v=39020577';
 
 const loader = new GLTFLoader();
 const cache = new Map();
