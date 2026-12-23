@@ -1,4 +1,4 @@
-import * as THREE from './vendor/three.module.js?v=c4a1b7e2';
+import * as THREE from './vendor/three.module.js?v=d5b2e9c1';
 
 export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 export const lerp = (a, b, t) => a + (b - a) * t;

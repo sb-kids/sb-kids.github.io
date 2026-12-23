@@ -1,12 +1,12 @@
-import * as THREE from './vendor/three.module.js?v=c4a1b7e2';
+import * as THREE from './vendor/three.module.js?v=d5b2e9c1';
 import {
   M, box, makeRoom, ceilingPanel, dustField, textPlane, makeDoor,
   makeConsole, makeCrate, makePipe
-} from './kit.js?v=c4a1b7e2';
-import { glowSprite, clamp, lerp } from './util.js?v=c4a1b7e2';
-import { CONFIG } from './config.js?v=c4a1b7e2';
-import { interact, tween, runTweens, setScreen, light } from './levels.js?v=c4a1b7e2';
-import { modelProp } from './models.js?v=c4a1b7e2';
+} from './kit.js?v=d5b2e9c1';
+import { glowSprite, clamp, lerp } from './util.js?v=d5b2e9c1';
+import { CONFIG } from './config.js?v=d5b2e9c1';
+import { interact, tween, runTweens, setScreen, light } from './levels.js?v=d5b2e9c1';
+import { modelProp } from './models.js?v=d5b2e9c1';
 
 /* =========================================================
    THE THREE OPENING ROOMS
