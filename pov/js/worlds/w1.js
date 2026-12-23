@@ -1,9 +1,9 @@
-import * as THREE from '../vendor/three.module.js?v=ac3b1871';
-import { M, box, textPlane } from '../kit.js?v=ac3b1871';
-import { glowSprite, clamp, lerp } from '../util.js?v=ac3b1871';
-import { interact, tween, runTweens, light } from '../levels.js?v=ac3b1871';
-import { loadModel } from '../models.js?v=ac3b1871';
-import { MAZE } from './w1-maze-data.js?v=ac3b1871';
+import * as THREE from '../vendor/three.module.js?v=af6dede9';
+import { M, box, textPlane } from '../kit.js?v=af6dede9';
+import { glowSprite, clamp, lerp } from '../util.js?v=af6dede9';
+import { interact, tween, runTweens, light } from '../levels.js?v=af6dede9';
+import { loadModel } from '../models.js?v=af6dede9';
+import { MAZE } from './w1-maze-data.js?v=af6dede9';
 
 /* =========================================================
    WORLD 1 — سور الشجر  (the hedge maze)
@@ -169,7 +169,7 @@ export function worldHedge(game) {
   // Basel's autumn sky replaces the painted gradient when it loads: a photographed
   // forest has trunks at several distances, so the treeline has depth instead of
   // being one flat band
-  new THREE.TextureLoader().load('assets/textures/sky-autumn-2k.jpg', (tex) => {
+  new THREE.TextureLoader().load('assets/textures/sky-nebula-2k.jpg', (tex) => {
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.wrapS = THREE.RepeatWrapping;
     skyMat.map = tex;
@@ -181,7 +181,7 @@ export function worldHedge(game) {
 
   const halfW = MAZE.foot[0] / 2, halfD = MAZE.foot[1] / 2;
   lvl.bounds = { x1: -halfW - 2, x2: halfW + 2, z1: -halfD - 2, z2: halfD + 2 };
-  lvl.fog = { color: 0xcfc0ad, density: 0.0075 };
+  lvl.fog = { color: 0x9fb2c6, density: 0.0075 };
 
   // ---- ground, and a far treeline so the sand never runs to the edge of the world
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), gravelMat);
@@ -304,10 +304,11 @@ export function worldHedge(game) {
         }
         geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
         geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-        // the maze mesh comes out of the 3ds conversion with its winding flipped,
-        // so it renders black from outside unless both faces are drawn
+        // Basel re-exported the mesh with the winding corrected (the Y-up change
+        // has determinant +1, so the converter had no business flipping it), so
+        // the faces light from the right side and no double-sided papering is
+        // needed - that workaround was hiding inverted normals, not fixing them
         const m = hedgeMat.clone();
-        m.side = THREE.DoubleSide;
         m.vertexColors = true;
         m.color = new THREE.Color(0x9aa878);
         m.map = hedgeMat.map.clone();
@@ -417,14 +418,15 @@ export function worldHedge(game) {
     if (!grid.blocked(cx0 + px * 1.5, cz0 + pz * 1.5) && grid.blocked(cx0 - px * 1.5, cz0 - pz * 1.5)) {
       px = -px; pz = -pz;
     }
-    const off = 0.9;
+    const off = 1.05;
     const sx = cx0 + px * off, sz = cz0 + pz * off;
     const sign = new THREE.Group();
     sign.position.set(sx, 0, sz);
     // the plank faces back down the corridor, turned a little toward the walker
-    // almost parallel to the hedge, turned just enough to face the walker, so
-    // the hedge does not eat the right end of the plank
-    sign.rotation.y = Math.atan2(-dx, -dz) + 0.12;
+    // hung flat against the hedge, facing across the corridor: a plank standing
+    // at an angle to the hedge runs its ends into the foliage, which is what he
+    // saw clipping through the leaves
+    sign.rotation.y = Math.atan2(-px, -pz);
     const post = box(0.14, 2.1, 0.14, woodMat);
     post.position.set(0, 1.05, 0);
     sign.add(post);

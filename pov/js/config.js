@@ -82,6 +82,9 @@ const ar = {
   w1_screen0: 'اجمع أرقام اللي زرع.\nسيب رقم اللي عدّى.',
   w1_screen1: 'ورقة ٤–١٠\nعين ١١–١٨\nخط ١٩–٢٥',
   w1_screen2: 'اللي اتعمل بإيد صاحبه،\nبيفضل باصص لنفسه.',
+  w2_name: 'عالم المرايا',
+  w2_pick: 'الباب اللي وقف قصاده',
+  w2_stand: 'اقف. المرايا هي اللي بتحكي.',
   w7_name: 'الظل',
   w7_line: 'الظل بيسبق صاحبه.',
   w7_enter: 'فيه حاجة بتمشي قدامك. امشي وهي هتمشي.',
@@ -320,6 +323,9 @@ Object.assign(ar, {
 });
 Object.assign(en, {
   w1_name: 'THE HEDGE',
+  w2_name: 'THE ROOM OF MIRRORS',
+  w2_pick: 'The door it stopped at',
+  w2_stand: 'Stand still. The glass does the talking.',
   w7_name: 'THE SHADOW',
   w7_line: 'The shadow goes before its owner.',
   w7_enter: 'Something walks ahead of you. Walk, and it walks.',

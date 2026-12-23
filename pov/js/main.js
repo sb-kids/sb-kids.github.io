@@ -1,16 +1,18 @@
 import * as THREE from 'three';
-import { Engine } from './engine.js?v=ac3b1871';
-import { GameAudio } from './audio.js?v=ac3b1871';
-import { UI } from './ui.js?v=ac3b1871';
-import { CONFIG, T, LANG, setLang } from './config.js?v=ac3b1871';
-import { disposeTree } from './util.js?v=ac3b1871';
-import * as LV from './levels.js?v=ac3b1871';
-import { levelShapes, levelMirror, levelDark, levelLure, levelPainted } from './ladder.js?v=ac3b1871';
-import { worldHedge } from './worlds/w1.js?v=ac3b1871';
-import { worldShadow } from './worlds/w7.js?v=ac3b1871';
+import { Engine } from './engine.js?v=af6dede9';
+import { GameAudio } from './audio.js?v=af6dede9';
+import { UI } from './ui.js?v=af6dede9';
+import { CONFIG, T, LANG, setLang } from './config.js?v=af6dede9';
+import { disposeTree } from './util.js?v=af6dede9';
+import * as LV from './levels.js?v=af6dede9';
+import { levelShapes, levelMirror, levelDark, levelLure, levelPainted } from './ladder.js?v=af6dede9';
+import { worldHedge } from './worlds/w1.js?v=af6dede9';
+import { worldShadow } from './worlds/w7.js?v=af6dede9';
+import { worldMirrors } from './worlds/w2.js?v=af6dede9';
 
 const LEVELS = {
   w1: worldHedge,
+  w2: worldMirrors,
   l1: levelShapes, l2: levelMirror, l3: levelDark, l4: levelLure, l5: levelPainted,
   l7: worldShadow,
   // the old screens/alarm/puzzle branch, l3old and l6 are orphaned: nothing in
