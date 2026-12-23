@@ -1,16 +1,18 @@
 import * as THREE from 'three';
-import { Engine } from './engine.js?v=52717c1b';
-import { GameAudio } from './audio.js?v=52717c1b';
-import { UI } from './ui.js?v=52717c1b';
-import { CONFIG, T, LANG, setLang } from './config.js?v=52717c1b';
-import { disposeTree } from './util.js?v=52717c1b';
-import * as LV from './levels.js?v=52717c1b';
-import { levelShapes, levelMirror, levelDark, levelLure, levelPainted } from './ladder.js?v=52717c1b';
+import { Engine } from './engine.js?v=a915d3d9';
+import { GameAudio } from './audio.js?v=a915d3d9';
+import { UI } from './ui.js?v=a915d3d9';
+import { CONFIG, T, LANG, setLang } from './config.js?v=a915d3d9';
+import { disposeTree } from './util.js?v=a915d3d9';
+import * as LV from './levels.js?v=a915d3d9';
+import { levelShapes, levelMirror, levelDark, levelLure, levelPainted } from './ladder.js?v=a915d3d9';
+import { worldHedge } from './worlds/w1.js?v=a915d3d9';
 
 const LEVELS = {
+  w1: worldHedge,
   l1: levelShapes, l2: levelMirror, l3: levelDark, l4: levelLure, l5: levelPainted,
-  screens: LV.roomScreens, alarm: LV.roomAlarm, puzzle: LV.roomPuzzle,
-  l3old: LV.level3, l6: LV.level6,
+  // the old screens/alarm/puzzle branch, l3old and l6 are orphaned: nothing in
+  // the chain reaches them, so they are not in the table and cannot ship.
   arena: LV.arena
 };
 
@@ -190,7 +192,7 @@ class Game {
     }
     if (!this.state.startedAt) { this.state.startedAt = Date.now(); this.save(); }
     if (resume && this.state.stage) this.goto(this.state.stage, { variant: this.state.variant });
-    else this.goto('l1', {});
+    else this.goto('w1', {});
   }
 
   redoLevel() {

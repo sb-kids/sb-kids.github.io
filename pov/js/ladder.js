@@ -2,11 +2,11 @@ import * as THREE from './vendor/three.module.js';
 import {
   M, box, makeRoom, ceilingPanel, dustField, textPlane, makeDoor,
   makeConsole, makeCrate, makePipe
-} from './kit.js?v=52717c1b';
-import { glowSprite, clamp, lerp } from './util.js?v=52717c1b';
-import { CONFIG } from './config.js?v=52717c1b';
-import { interact, tween, runTweens, setScreen, light } from './levels.js?v=52717c1b';
-import { modelProp } from './models.js?v=52717c1b';
+} from './kit.js?v=a915d3d9';
+import { glowSprite, clamp, lerp } from './util.js?v=a915d3d9';
+import { CONFIG } from './config.js?v=a915d3d9';
+import { interact, tween, runTweens, setScreen, light } from './levels.js?v=a915d3d9';
+import { modelProp } from './models.js?v=a915d3d9';
 
 /* =========================================================
    THE THREE OPENING ROOMS
@@ -235,6 +235,82 @@ function wrongDoor(game, levelId, hazardPos) {
 /* =========================================================
    LEVEL 1 — THE RULE
    ========================================================= */
+/* =========================================================
+   LEVEL 1 — THE IMPOSSIBLE INSTRUCTION (P1)
+   One plate tells him to use a door that is not in the room. The other
+   plate names a door by something you can check: the one with the lock.
+   ========================================================= */
+function shuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  return a;
+}
+// three slots, jittered so the room does not always hold the doors in the same
+// three places, and the roles dealt fresh so the answer moves every entry
+function dealDoors(roles) {
+  const slots = shuffle([-3.1, 0, 3.1]).map(x => x + (Math.random() - 0.5) * 0.6);
+  return shuffle(roles.slice()).map((role, i) => ({ role, x: slots[i] }));
+}
+
+/* ---------- shared: a door with nothing drawn on it ---------- */
+function plainDoor(lvl, x, z, ry, o = {}) {
+  const d = makeDoor({ w: 1.5, h: 2.45, glow: 0x5a7ba8, led: 0x5a7ba8 });
+  d.position.set(x, 0, z);
+  d.rotation.y = ry;
+  lvl.group.add(d);
+  const lintel = box(1.5 + 0.54, 0.05, 0.07, M.emissive(o.lintel || 0xcfe6ff, 0.85));
+  lintel.position.set(x + Math.sin(ry) * 0.07, 2.75, z + Math.cos(ry) * 0.07);
+  lintel.rotation.y = ry;
+  lvl.group.add(lintel);
+  let sh = null;
+  if (!o.noShadow) {
+    sh = shadowDecal(2.0, 1.0, 0.5);
+    sh.position.set(x, 0.01, z + 0.42 * Math.cos(ry));
+    lvl.group.add(sh);
+  }
+  return { door: d, lintel, shadow: sh };
+}
+
+/* a console on a plinth: the room states its rule, and the doors stay shut
+   until he has walked to it and read it */
+function rulePlinth(lvl, game, x, z, ry, text, onRead) {
+  // a stand with the plate on top at eye height and nothing in front of it: the
+  // claim is the puzzle, so it has to read at arm's length on a phone
+  const foot = box(0.52, 0.12, 0.52, M.metal(0x1b2740, 0.65, 0.6, 0.55));
+  foot.position.set(x, 0.06, z);
+  lvl.group.add(foot);
+  const post = box(0.12, 1.2, 0.12, M.metal(0x24344c, 0.6, 0.7, 0.6));
+  post.position.set(x, 0.66, z);
+  lvl.group.add(post);
+  lvl.group.add(shadowDecal(1.1, 1.1, 0.5).translateX(x).translateZ(z));
+  lvl.colliders.push({ x1: x - 0.28, x2: x + 0.28, z1: z - 0.28, z2: z + 0.28 });
+
+  const con = new THREE.Group();
+  const back = box(1.2, 0.7, 0.06, M.metal(0x2a3a52, 0.55, 0.7, 0.6));
+  con.add(back);
+  // sized for the longest claim a pattern can produce, not the one dealt
+  const face = textPlane(text, { w: 768, h: 432, bg: '#f4efe2', color: '#101826', size: 60, pw: 1.12, ph: 0.64 });
+  face.position.set(0, 0, 0.04);
+  con.add(face);
+  con.position.set(x, 1.46, z);
+  con.rotation.y = ry;
+  lvl.group.add(con);
+  interact(lvl, con, game.T('act_read'), () => {
+    if (con.userData.__read) return;
+    con.userData.__read = true;
+    game.audio.chime();
+    onRead();
+  }, { id: 'rule' });
+  return con;
+}
+
+/* =========================================================
+   LEVEL 4 — THE LURE
+   one door is lit and humming, and it is the wrong one.
+   the right door shows itself only within arm's reach.
+   ========================================================= */
 export function levelShapes(game) {
   const T = game.T;
   const W = 10, D = 13, H = 3.6;
@@ -248,24 +324,15 @@ export function levelShapes(game) {
   keyLighting(lvl, { h: H, keyX: -2.6, keyZ: 3.4, keyInt: 28, keyDist: 17 });
   dressRoom(lvl, { w: W, d: D, h: H, z1: -D / 2, z2: D / 2, beams: 4, trench: false });
 
-  // he wakes in the pod, and it sits on the floor now
   thePod(lvl, 0.4, 5.6);
 
-  // scale: a bench, crates, a console against the side wall
   const bench = box(0.62, 0.14, 2.2, M.metal(0x2a3a52, 0.6, 0.6, 0.6));
-  bench.position.y = 0.86;
-  lvl.group.add(bench);
-  for (const dz of [-0.9, 0.9]) {
-    const leg = box(0.1, 0.8, 0.1, M.metal(0x1d2a40, 0.7, 0.7, 0.5));
-    leg.position.set(-4.2, 0.4, dz + 1.6);
-    lvl.group.add(leg);
-  }
   bench.position.set(-4.2, 0.86, 1.6);
+  lvl.group.add(bench);
   const benchFb = new THREE.Group();
   benchFb.position.y = 0.86;
   modelProp(lvl.group, 'assets/models/painted_wooden_bench/model.gltf', {
-    x: -4.2, z: 1.6, ry: Math.PI / 2, w: 2.2, h: 0.95, d: 0.7,
-    fallback: benchFb
+    x: -4.2, z: 1.6, ry: Math.PI / 2, w: 2.2, h: 0.95, d: 0.7, fallback: benchFb
   });
   lvl.group.add(shadowDecal(1.2, 2.6, 0.5).translateX(-4.2).translateZ(1.6));
   lvl.colliders.push({ x1: -4.55, x2: -3.85, z1: 0.4, z2: 2.8 });
@@ -276,97 +343,63 @@ export function levelShapes(game) {
   });
   lvl.group.add(shadowDecal(1.2, 1.2, 0.55).translateX(3.7).translateZ(2.2));
   lvl.colliders.push({ x1: 3.3, x2: 4.1, z1: 1.8, z2: 2.6 });
-  const crate2 = makeCrate(0.5); crate2.position.y = 0.25;
-  modelProp(lvl.group, 'assets/models/wooden_crate_01/model.gltf', {
-    x: 4.1, z: -0.4, ry: 1.1, w: 0.62, h: 0.58, d: 0.62, fallback: crate2
-  });
-  lvl.group.add(shadowDecal(0.9, 0.9, 0.5).translateX(4.1).translateZ(-0.4));
 
-  // ---- the three doors, identical but for the shape
-  const defs = [
-    { id: 'square', kind: 'square', x: -2.9 },
-    { id: 'triangle', kind: 'triangle', x: 0 },
-    { id: 'circle', kind: 'circle', x: 2.9 }
-  ];
-  const doors = defs.map(d => shapeDoor(lvl, d.x, -D / 2 + 0.06, 0, d.kind));
+  const zc = -D / 2 + 0.06;
+  const deal1 = dealDoors(['lock', 'plain', 'plain']);
+  const doors1 = deal1.map((d, i) => ({ role: d.role, x: d.x, d: plainDoor(lvl, d.x, zc, 0) }));
+  const lockDoor = doors1.find(d => d.role === 'lock');
   lvl.colliders.push({ x1: -W / 2, x2: W / 2, z1: -D / 2 - 1, z2: -D / 2 + 0.12 });
 
-  // ---- the rule, on a plinth he has to walk to and press
-  const plinth = box(0.7, 1.0, 0.7, M.metal(0x1b2740, 0.65, 0.6, 0.55));
-  plinth.position.set(-2.6, 0.5, -1.2);
-  lvl.group.add(plinth);
-  lvl.group.add(shadowDecal(1.3, 1.3, 0.55).translateX(-2.6).translateZ(-1.2));
-  lvl.colliders.push({ x1: -2.95, x2: -2.25, z1: -1.55, z2: -0.85 });
-  const rulePlate = shapePlate('triangle', 0.26);
-  rulePlate.position.set(-2.6, 1.28, -1.2);
-  rulePlate.rotation.x = -0.5;
-  rulePlate.userData.glow.material.opacity = 0.05;
-  lvl.group.add(rulePlate);
-  const plinthGlow = glowSprite(0x5ce6d6, 1.6, 0.0);
-  plinthGlow.position.set(-2.6, 1.3, -1.15);
-  lvl.group.add(plinthGlow);
+  const padBody = box(0.3, 0.34, 0.1, M.metal(0xd8b57a, 0.26, 1, 1.35));
+  padBody.position.set(lockDoor.x + 0.42, 1.06, zc + 0.16);
+  lvl.group.add(padBody);
+  const shackle = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.032, 10, 18, Math.PI), M.metal(0xe8cd9a, 0.24, 1, 1.4));
+  shackle.position.set(lockDoor.x + 0.42, 1.24, zc + 0.16);
+  lvl.group.add(shackle);
+  const padGlow = glowSprite(0xffd79a, 0.9, 0.35);
+  padGlow.position.set(lockDoor.x + 0.42, 1.12, zc + 0.26);
+  lvl.group.add(padGlow);
 
-  let solved = false, chosen = false, phase = 'idle';
-
-  const armDoors = () => {
-    doors.forEach((d, i) => {
-      d.plate.userData.glow.material.opacity = 0.16;
-      d.plate.scale.setScalar(1);
-    });
-  };
-  armDoors();
-
-
-  const ruleRef = interact(lvl, rulePlate, T('act_read'), () => {
-    if (solved) return;
-    solved = true;
-    game.audio.chime();
-    rulePlate.userData.glow.material.opacity = 0.5;
-    plinthGlow.material.opacity = 0.55;
-    // the doors arm in front of him, one plate at a time
-    doors.forEach((d, i) => {
-      setTimeout(() => {
-        d.plate.userData.glow.material.opacity = 0.42;
-        game.audio.click();
-      }, 160 * i);
-    });
-  }, { id: 'rule' });
-
-  doors.forEach((d, i) => {
-    interact(lvl, d.door, T('act_door'), () => {
-      if (chosen || !solved) {
-        if (!solved) { game.flash('#ff5a3c', 150); game.audio.buzz(); }
-        return;
-      }
-      if (d.kind === 'triangle') {
-        chosen = true;
-        game.audio.door();
-        game.choose('l1', d.id, { label: d.kind });
-        d.door.userData.open(1);
-        setTimeout(() => game.goto('l2', { variant: 'mirror' }), 1200);
-      } else {
-        // no hazard on the first level: the room refuses
-        game.flash('#ff5a3c', 170);
-        game.audio.buzz();
-        game.engine.shake(0.04, 0.25);
-      }
-    }, { id: d.kind });
+  const claims = [T('p1_claim_a'), T('p1_claim_b'), T('p1_claim_c')];
+  const claim = claims[Math.floor(Math.random() * claims.length)];
+  rulePlinth(lvl, game, -2.7, 0.6, 0.5, claim, () => {
+    game.say(T('p1_hint'), 3000);
   });
 
-  lvl.debugState = () => ({ phase, solved, chosen });
+  const signPost = box(0.06, 0.9, 0.06, M.metal(0x2a3a52, 0.6, 0.7, 0.6));
+  signPost.position.set(4.0, 0.45, zc + 1.1);
+  lvl.group.add(signPost);
+  const sign = textPlane(T('p1_sign'), { w: 512, h: 224, bg: '#f4efe2', color: '#101826', size: 46, pw: 1.5, ph: 0.66 });
+  sign.position.set(4.0, 1.15, zc + 1.1);
+  sign.rotation.y = -0.18;
+  lvl.group.add(sign);
+  lvl.colliders.push({ x1: 3.8, x2: 4.2, z1: zc + 0.9, z2: zc + 1.3 });
+
+  let chosen = false;
+  doors1.forEach((entry, i) => {
+    interact(lvl, entry.d.door, T('act_door'), () => {
+      if (chosen) return;
+      if (entry.role === 'lock') {
+        chosen = true;
+        game.audio.door();
+        game.choose('l1', 'lock', { label: T('p1_pick') });
+        entry.d.door.userData.open(1);
+        setTimeout(() => game.goto('l2', { variant: 'ladder' }), 1200);
+      } else {
+        wrongDoor(game, 'l1', new THREE.Vector3(entry.d.door.position.x, 1.1, entry.d.door.position.z + 0.4));
+      }
+    }, { id: 'd' + i });
+  });
+
+  lvl.debugState = () => ({ chosen, answer: 'd' + doors1.findIndex(e => e.role === 'lock') });
   lvl.onEnter = () => {
-    game.fadeFromBlack(1100);
-    game.setLevelTitle('', 1);
-    game.engine.eyeTarget = 0.9;
-    setTimeout(() => { game.engine.eyeTarget = CONFIG.EYE_HEIGHT; }, 900);
+    game.fadeFromBlack(1000);
+    game.setLevelTitle(T('lvl1'), 2);
   };
   lvl.update = (dt) => runTweens(lvl, dt);
   return lvl;
 }
 
-/* =========================================================
-   LEVEL 2 — THE MIRROR THAT IS OUT OF DATE
-   ========================================================= */
 export function levelMirror(game) {
   const T = game.T;
   const W = 11, D = 12, H = 3.5;
@@ -490,7 +523,7 @@ export function levelMirror(game) {
   lvl.debugState = () => ({ opened, chosen });
   lvl.onEnter = () => {
     game.fadeFromBlack(1100);
-    game.setLevelTitle('', 2);
+    game.setLevelTitle('', 3);
     // the room re-arms in front of him: the mirror lights, the ghost arrives
     ghostCrate.scale.setScalar(0.001);
     tween(lvl, 0.9, k => {
@@ -582,7 +615,7 @@ export function levelDark(game) {
   lvl.debugState = () => ({ lit, moving, chosen, answer: answer3.id });
   lvl.onEnter = () => {
     game.fadeFromBlack(1100);
-    game.setLevelTitle('', 3);
+    game.setLevelTitle('', 4);
     setLit(true);
   };
   lvl.update = (dt) => {
@@ -600,71 +633,6 @@ export function levelDark(game) {
 
 
 /* ---------- shared: a fresh deal every time a level is entered ---------- */
-function shuffle(a) {
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    const t = a[i]; a[i] = a[j]; a[j] = t;
-  }
-  return a;
-}
-// three slots, jittered so the room does not always hold the doors in the same
-// three places, and the roles dealt fresh so the answer moves every entry
-function dealDoors(roles) {
-  const slots = shuffle([-3.1, 0, 3.1]).map(x => x + (Math.random() - 0.5) * 0.6);
-  return shuffle(roles.slice()).map((role, i) => ({ role, x: slots[i] }));
-}
-
-/* ---------- shared: a door with nothing drawn on it ---------- */
-function plainDoor(lvl, x, z, ry, o = {}) {
-  const d = makeDoor({ w: 1.5, h: 2.45, glow: 0x5a7ba8, led: 0x5a7ba8 });
-  d.position.set(x, 0, z);
-  d.rotation.y = ry;
-  lvl.group.add(d);
-  const lintel = box(1.5 + 0.54, 0.05, 0.07, M.emissive(o.lintel || 0xcfe6ff, 0.85));
-  lintel.position.set(x + Math.sin(ry) * 0.07, 2.75, z + Math.cos(ry) * 0.07);
-  lintel.rotation.y = ry;
-  lvl.group.add(lintel);
-  let sh = null;
-  if (!o.noShadow) {
-    sh = shadowDecal(2.0, 1.0, 0.5);
-    sh.position.set(x, 0.01, z + 0.42 * Math.cos(ry));
-    lvl.group.add(sh);
-  }
-  return { door: d, lintel, shadow: sh };
-}
-
-/* a console on a plinth: the room states its rule, and the doors stay shut
-   until he has walked to it and read it */
-function rulePlinth(lvl, game, x, z, ry, text, onRead) {
-  const plinth = box(0.7, 1.0, 0.7, M.metal(0x1b2740, 0.65, 0.6, 0.55));
-  plinth.position.set(x, 0.5, z);
-  lvl.group.add(plinth);
-  lvl.group.add(shadowDecal(1.3, 1.3, 0.55).translateX(x).translateZ(z));
-  lvl.colliders.push({ x1: x - 0.35, x2: x + 0.35, z1: z - 0.35, z2: z + 0.35 });
-  const con = new THREE.Group();
-  const body = box(0.9, 0.5, 0.16, M.metal(0x2a3a52, 0.55, 0.7, 0.6));
-  body.position.y = 1.02;
-  con.add(body);
-  const face = textPlane(text, { w: 512, h: 288, bg: '#04121c', color: '#bfe6ff', size: 44, pw: 0.78, ph: 0.44 });
-  face.position.set(0, 1.02, 0.085);
-  con.add(face);
-  con.position.set(x, 0, z);
-  con.rotation.y = ry;
-  lvl.group.add(con);
-  interact(lvl, con, game.T('act_read'), () => {
-    if (con.userData.__read) return;
-    con.userData.__read = true;
-    game.audio.chime();
-    onRead();
-  }, { id: 'rule' });
-  return con;
-}
-
-/* =========================================================
-   LEVEL 4 — THE LURE
-   one door is lit and humming, and it is the wrong one.
-   the right door shows itself only within arm's reach.
-   ========================================================= */
 export function levelLure(game) {
   const T = game.T;
   const W = 12, D = 14, H = 3.5;
@@ -730,7 +698,7 @@ export function levelLure(game) {
   lvl.debugState = () => ({ read, chosen, answer: 'd' + doors4.findIndex(e => e.role === 'cold') });
   lvl.onEnter = () => {
     game.fadeFromBlack(1000);
-    game.setLevelTitle(T('lad4'), 4);
+    game.setLevelTitle(T('lad4'), 5);
     game.audio.buzz();
   };
   lvl.update = (dt) => {
@@ -829,7 +797,7 @@ export function levelPainted(game) {
   lvl.debugState = () => ({ read, chosen, answer: 'd' + doors5.findIndex(e => e.role === 'real') });
   lvl.onEnter = () => {
     game.fadeFromBlack(1000);
-    game.setLevelTitle(T('lad5'), 5);
+    game.setLevelTitle(T('lad5'), 6);
   };
   lvl.update = (dt) => runTweens(lvl, dt);
   return lvl;
