@@ -8,7 +8,10 @@ export const CONFIG = {
   // Start-screen cover. Swap the file, nothing else changes. If the file is
   // missing or slow, the start card stays the plain dark card and the game is
   // still playable immediately.
-  COVER_SRC: 'assets/cover.jpg',
+  // Empty on purpose: there is no cover artwork in this build, and pointing at a
+  // file that is not there left the live page asking for assets/cover.jpg and
+  // logging a 404 on every load. Set a path here when there is an image to show.
+  COVER_SRC: '',
 
   EYE_HEIGHT: 1.65,
   CRAWL_EYE: 0.92,

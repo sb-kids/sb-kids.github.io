@@ -1,8 +1,8 @@
-import * as THREE from '../vendor/three.module.js?v=679ad102';
-import { loadModel, fitInto } from '../models.js?v=679ad102';
-import { M, box, textPlane } from '../kit.js?v=679ad102';
-import { glowSprite, clamp, lerp } from '../util.js?v=679ad102';
-import { interact, tween, runTweens, light } from '../levels.js?v=679ad102';
+import * as THREE from '../vendor/three.module.js?v=e61e9e03';
+import { loadModel, fitInto } from '../models.js?v=e61e9e03';
+import { M, box, textPlane } from '../kit.js?v=e61e9e03';
+import { glowSprite, clamp, lerp } from '../util.js?v=e61e9e03';
+import { interact, tween, runTweens, light } from '../levels.js?v=e61e9e03';
 
 /* =========================================================
    WORLD 7 — الظل  (the shadow)
