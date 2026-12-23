@@ -1,13 +1,13 @@
 import * as THREE from 'three';
-import { Engine } from './engine.js?v=decc9276';
-import { GameAudio } from './audio.js?v=decc9276';
-import { UI } from './ui.js?v=decc9276';
-import { CONFIG, T, LANG, setLang } from './config.js?v=decc9276';
-import { disposeTree } from './util.js?v=decc9276';
-import * as LV from './levels.js?v=decc9276';
-import { levelShapes, levelMirror, levelDark, levelLure, levelPainted } from './ladder.js?v=decc9276';
-import { worldHedge } from './worlds/w1.js?v=decc9276';
-import { worldShadow } from './worlds/w7.js?v=decc9276';
+import { Engine } from './engine.js?v=e0acc79f';
+import { GameAudio } from './audio.js?v=e0acc79f';
+import { UI } from './ui.js?v=e0acc79f';
+import { CONFIG, T, LANG, setLang } from './config.js?v=e0acc79f';
+import { disposeTree } from './util.js?v=e0acc79f';
+import * as LV from './levels.js?v=e0acc79f';
+import { levelShapes, levelMirror, levelDark, levelLure, levelPainted } from './ladder.js?v=e0acc79f';
+import { worldHedge } from './worlds/w1.js?v=e0acc79f';
+import { worldShadow } from './worlds/w7.js?v=e0acc79f';
 
 const LEVELS = {
   w1: worldHedge,

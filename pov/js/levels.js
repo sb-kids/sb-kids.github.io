@@ -1,10 +1,10 @@
-import * as THREE from './vendor/three.module.js';
+import * as THREE from './vendor/three.module.js?v=e0acc79f';
 import {
   M, box, makeRoom, ceilingPanel, dustField, textPlane, makeDoor, makeVent,
   makeConsole, makeCrate, makePipe, makePedestal, blurCloud, makeGate, makeMonument
-} from './kit.js?v=decc9276';
-import { glowSprite, screenTexture, clamp, lerp, damp, mulberry32, lightPoolTexture } from './util.js?v=decc9276';
-import { CONFIG } from './config.js?v=decc9276';
+} from './kit.js?v=e0acc79f';
+import { glowSprite, screenTexture, clamp, lerp, damp, mulberry32, lightPoolTexture } from './util.js?v=e0acc79f';
+import { CONFIG } from './config.js?v=e0acc79f';
 
 /* ---------- shared helpers ---------- */
 function plane(w, h, mat, x, y, z, ry) {

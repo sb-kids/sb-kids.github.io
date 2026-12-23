@@ -1,7 +1,7 @@
-import * as THREE from './vendor/three.module.js';
-import { RoomEnvironment } from './addons/RoomEnvironment.js?v=decc9276';
-import { CONFIG } from './config.js?v=decc9276';
-import { clamp, damp } from './util.js?v=decc9276';
+import * as THREE from './vendor/three.module.js?v=e0acc79f';
+import { RoomEnvironment } from './addons/RoomEnvironment.js?v=e0acc79f';
+import { CONFIG } from './config.js?v=e0acc79f';
+import { clamp, damp } from './util.js?v=e0acc79f';
 
 const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 
@@ -196,6 +196,13 @@ export class Engine {
     const r = CONFIG.PLAYER_RADIUS;
     if (x < this.bounds.x1 + r || x > this.bounds.x2 - r || z < this.bounds.z1 + r || z > this.bounds.z2 - r) return true;
     for (const c of this.colliders) {
+      // a baked grid collider answers for itself: the maze has curved walls, and a
+      // walkable mask dilated by the player radius is cheaper and truer than
+      // hundreds of boxes
+      if (c.grid) {
+        if (c.grid.blocked(x, z) && !c.grid.blocked(this.pos.x, this.pos.z)) return true;
+        continue;
+      }
       if (!this.insideBox(c, x, z)) continue;
       // already inside this collider (spawned in it, or pushed in by a scripted
       // move): let the player out instead of pinning them against every direction

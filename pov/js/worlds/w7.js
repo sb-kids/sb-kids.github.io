@@ -1,7 +1,8 @@
-import * as THREE from '../vendor/three.module.js';
-import { M, box, textPlane } from '../kit.js?v=decc9276';
-import { glowSprite, clamp, lerp } from '../util.js?v=decc9276';
-import { interact, tween, runTweens, light } from '../levels.js?v=decc9276';
+import * as THREE from '../vendor/three.module.js?v=e0acc79f';
+import { loadModel, fitInto } from '../models.js?v=e0acc79f';
+import { M, box, textPlane } from '../kit.js?v=e0acc79f';
+import { glowSprite, clamp, lerp } from '../util.js?v=e0acc79f';
+import { interact, tween, runTweens, light } from '../levels.js?v=e0acc79f';
 
 /* =========================================================
    WORLD 7 — الظل  (the shadow)
@@ -304,6 +305,27 @@ export function worldShadow(game) {
   placeShadow();
 
   let lastPos = new THREE.Vector2(game.engine.pos.x, game.engine.pos.z);
+
+  // ---- Basel's keypad door, on all three doorways: the same door in each, the
+  // same code panel, so the room's rule still holds - nothing but the choice
+  // tells them apart. The primitive leaf stays as the touch target, tucked inside
+  // the model.
+  loadModel('assets/models/doors/keypad-door.glb').then((root) => {
+    if (!root) return;
+    // clone before fitting: a clone taken after the first door has been scaled
+    // and centred inherits that transform and is then fitted again on top of it
+    const models = doorX.map((_, i) => (i === 0 ? root : root.clone(true)));
+    models.forEach((m, i) => {
+      const x = doorX[i];
+      fitInto(m, 1.72, 2.78, 0.36);
+      m.position.x += x;
+      m.position.y += 0.02;
+      m.position.z = -14.66;
+      g.add(m);
+      const d = doors[i];
+      if (d && d.leaf) d.leaf.scale.set(0.86, 0.96, 0.25);
+    });
+  });
 
   lvl.debugState = () => ({ answer: 'd' + answerIndex, shadowT: +t.toFixed(2), arrived, done: !!lvl._done });
 
