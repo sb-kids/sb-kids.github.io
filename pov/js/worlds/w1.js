@@ -1,7 +1,7 @@
 import * as THREE from '../vendor/three.module.js';
-import { M, box, textPlane } from '../kit.js?v=a915d3d9';
-import { glowSprite, clamp, lerp } from '../util.js?v=a915d3d9';
-import { interact, tween, runTweens, light } from '../levels.js?v=a915d3d9';
+import { M, box, textPlane } from '../kit.js?v=9bec65c8';
+import { glowSprite, clamp, lerp } from '../util.js?v=9bec65c8';
+import { interact, tween, runTweens, light } from '../levels.js?v=9bec65c8';
 
 /* =========================================================
    WORLD 1 — سور الشجر  (the hedge maze)
@@ -97,13 +97,14 @@ export function worldHedge(game) {
     roughness: 0.95, metalness: 0.0, color: 0x8f9d70
   });
   const hedgeTop = new THREE.MeshStandardMaterial({
-    map: noiseTexture('#55663a', ['#46562e', '#63754a', '#3a4a26'], 128, 3),
-    roughness: 0.98, metalness: 0.0
+    map: noiseTexture('#4c5c34', ['#41502a', '#57683e', '#374522'], 128, 3),
+    color: 0x6d7c50, roughness: 0.98, metalness: 0.0
   });
   const gravelMat = new THREE.MeshStandardMaterial({
     map: noiseTexture('#9c8768', ['#8a775a', '#ab9576', '#7d6c52'], 128, 22),
     color: 0x8a7a62, roughness: 1.0, metalness: 0.0
   });
+  const canopyMat = new THREE.MeshStandardMaterial({ color: 0x3f5230, roughness: 0.96, metalness: 0.0, flatShading: true });
   const stoneMat = new THREE.MeshStandardMaterial({ color: 0xa89c8a, roughness: 0.85, metalness: 0.0 });
   const polishedMat = new THREE.MeshStandardMaterial({ color: 0x8d8478, roughness: 0.22, metalness: 0.05 });
   const brassMat = M.metal(0xb08a4a, 0.35, 0.9, 1.0);
@@ -144,21 +145,6 @@ export function worldHedge(game) {
     g.add(cap);
     lvl.colliders.push({ x1: cx - w / 2, x2: cx + w / 2, z1: cz - d / 2, z2: cz + d / 2 });
 
-    // silhouette: a broken crown of small hedge bumps along the top edge, so the
-    // outline is organic instead of a box edge
-    const len = Math.max(w, d);
-    const count = Math.max(6, Math.round(len / 0.55));
-    const along = w >= d ? 'x' : 'z';
-    for (let i = 0; i < count; i++) {
-      const t = (i / (count - 1) - 0.5) * len + (Math.random() - 0.5) * 0.18;
-      const bw = 0.42 + Math.random() * 0.3;
-      const perp = Math.min(w, d) * 0.92;
-      const bump = box(along === 'x' ? bw : perp, 0.1 + Math.random() * 0.16, along === 'z' ? bw : perp, hedgeTop);
-      bump.position.set(cx + (along === 'x' ? t : (Math.random() - 0.5) * 0.12),
-                        H + 0.04,
-                        cz + (along === 'z' ? t : (Math.random() - 0.5) * 0.12));
-      g.add(bump);
-    }
   };
   // entry corridor
   wall(-2.2, 11.5, TH, 9);
@@ -188,10 +174,17 @@ export function worldHedge(game) {
     const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.34 * scale, 0.46 * scale, 4.2 * scale, 10), woodMat);
     trunk.position.y = 2.1 * scale;
     grp.add(trunk);
-    for (let i = 0; i < 3; i++) {
-      const canopy = new THREE.Mesh(new THREE.SphereGeometry((1.5 - i * 0.25) * scale, 10, 8), hedgeTop);
-      canopy.position.set((Math.random() - 0.5) * 0.8, (3.6 + i * 0.7) * scale, (Math.random() - 0.5) * 0.8);
-      canopy.scale.y = 0.75;
+    // foliage, not boulders: flat-shaded clumps in varied greens, each one
+    // turned and squashed differently so no two read as the same ball
+    for (let i = 0; i < 6; i++) {
+      const cm = canopyMat.clone();
+      cm.color.offsetHSL((Math.random() - 0.5) * 0.02, 0, (Math.random() - 0.5) * 0.09);
+      const r = (1.15 - i * 0.09) * scale;
+      const canopy = new THREE.Mesh(new THREE.SphereGeometry(r, 7, 5), cm);
+      const a = (i / 6) * Math.PI * 2 + Math.random();
+      canopy.position.set(Math.cos(a) * 0.55 * scale, (3.5 + (i % 3) * 0.55) * scale, Math.sin(a) * 0.55 * scale);
+      canopy.scale.set(1 + Math.random() * 0.35, 0.62 + Math.random() * 0.18, 1 + Math.random() * 0.35);
+      canopy.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
       grp.add(canopy);
     }
     grp.position.set(x, 0, z);
@@ -238,14 +231,21 @@ export function worldHedge(game) {
   });
 
   // ---- the philosophy board at the head of the corridor
-  const boardPost = box(0.1, 1.3, 0.1, woodMat);
-  boardPost.position.set(-1.45, 0.6, 12.4);
-  g.add(boardPost);
-  const board = textPlane(T('w1_board'), { w: 768, h: 288, bg: '#efe4cf', color: '#2a2318', size: 52, pw: 1.5, ph: 0.56 });
-  board.position.set(-1.45, 1.42, 12.4);
-  board.rotation.y = 0.34;
+  // the sign is a gateway across the path, square to the walker: he meets it whole,
+  // centred, at a size he can read without stepping up to it
+  const boardW = 2.9, boardH = 1.05;
+  for (const sx of [-1, 1]) {
+    const post = box(0.12, 2.5, 0.12, woodMat);
+    post.position.set(sx * (boardW / 2 - 0.1), 1.25, 10.6);
+    g.add(post);
+    lvl.colliders.push({ x1: sx * (boardW / 2 - 0.1) - 0.12, x2: sx * (boardW / 2 - 0.1) + 0.12, z1: 10.45, z2: 10.75 });
+  }
+  const boardBack = box(boardW + 0.14, boardH + 0.14, 0.08, woodMat);
+  boardBack.position.set(0, 1.78, 10.62);
+  g.add(boardBack);
+  const board = textPlane(T('w1_board'), { w: 1024, h: 372, bg: '#efe4cf', color: '#2a2318', size: 96, pw: boardW, ph: boardH, grid: false });
+  board.position.set(0, 1.78, 10.69);
   g.add(board);
-  lvl.colliders.push({ x1: -1.65, x2: -1.25, z1: 12.2, z2: 12.6 });
 
   // ---- the courtyard floor: stone, with a polished apron in front of the doors
   const apron = new THREE.Mesh(new THREE.PlaneGeometry(20, 6), polishedMat);

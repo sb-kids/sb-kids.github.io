@@ -1,4 +1,4 @@
-import { T, LANG, CONFIG } from './config.js?v=a915d3d9';
+import { T, LANG, CONFIG } from './config.js?v=9bec65c8';
 
 const $ = id => document.getElementById(id);
 
@@ -53,10 +53,11 @@ export class UI {
 
   setRedoEnabled(v) { this.el.hud.classList.toggle('dim-btns', !v); }
 
-  setLevel(n) {
-    // the number only: the level name was teaching the structure of the game
+  setLevel(n, name) {
+    // number and the world's own name: the name says where he is, not how the
+    // ladder is built, and an empty slot reads as a bug
     this.el.levelNum.textContent = n;
-    this.el.levelName.textContent = '';
+    this.el.levelName.textContent = name || '';
   }
 
   // the cover is decorative: it never blocks the card, and a missing file just
@@ -137,7 +138,7 @@ export class UI {
   showPause(v) { this.el.pause.classList.toggle('hidden', !v); }
   showRotate(v) { this.el.rotate.classList.toggle('hidden', !v); }
 
-  setAudio(muted) { $('btn-audio').textContent = muted ? '✕' : '♪'; }
+  setAudio(muted) { const b = $('btn-audio'); if (b) b.textContent = muted ? 'مكتوم' : 'صوت'; }
 
   finalSequence(state) {
     const el = this.el;
@@ -175,7 +176,7 @@ export class UI {
       state.decisions.forEach(d => {
         const chip = document.createElement('div');
         chip.className = 'recap-chip';
-        const names = { w1: T('w1_name'), l1: T('lvl1'), l2: T('lvl2'), screens: T('lvl2'), alarm: T('lvl2'), puzzle: T('lvl2'), l3: T('lvl3'), l4: T('lvl4'), l5: T('lvl5'), l6: T('lvl6') };
+        const names = { w1: T('w1_name'), l1: T('lvl1'), l2: T('lvl2'), screens: T('lvl2'), alarm: T('lvl2'), puzzle: T('lvl2'), l3: T('lvl3'), l4: T('lvl4'), l5: T('lvl5'), l7: T('w7_name') };
         const lvlName = names[d.level] || d.level;
         const b = document.createElement('b'); b.textContent = lvlName;
         const s1 = document.createElement('span'); s1.textContent = d.label || d.choice;

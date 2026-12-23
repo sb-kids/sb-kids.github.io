@@ -1,16 +1,18 @@
 import * as THREE from 'three';
-import { Engine } from './engine.js?v=a915d3d9';
-import { GameAudio } from './audio.js?v=a915d3d9';
-import { UI } from './ui.js?v=a915d3d9';
-import { CONFIG, T, LANG, setLang } from './config.js?v=a915d3d9';
-import { disposeTree } from './util.js?v=a915d3d9';
-import * as LV from './levels.js?v=a915d3d9';
-import { levelShapes, levelMirror, levelDark, levelLure, levelPainted } from './ladder.js?v=a915d3d9';
-import { worldHedge } from './worlds/w1.js?v=a915d3d9';
+import { Engine } from './engine.js?v=9bec65c8';
+import { GameAudio } from './audio.js?v=9bec65c8';
+import { UI } from './ui.js?v=9bec65c8';
+import { CONFIG, T, LANG, setLang } from './config.js?v=9bec65c8';
+import { disposeTree } from './util.js?v=9bec65c8';
+import * as LV from './levels.js?v=9bec65c8';
+import { levelShapes, levelMirror, levelDark, levelLure, levelPainted } from './ladder.js?v=9bec65c8';
+import { worldHedge } from './worlds/w1.js?v=9bec65c8';
+import { worldShadow } from './worlds/w7.js?v=9bec65c8';
 
 const LEVELS = {
   w1: worldHedge,
   l1: levelShapes, l2: levelMirror, l3: levelDark, l4: levelLure, l5: levelPainted,
+  l7: worldShadow,
   // the old screens/alarm/puzzle branch, l3old and l6 are orphaned: nothing in
   // the chain reaches them, so they are not in the table and cannot ship.
   arena: LV.arena
@@ -110,10 +112,12 @@ class Game {
       holdT = setTimeout(() => { rg.classList.remove('holding'); this.restartGame(); }, 700);
     };
     const cancelHold = () => { rg.classList.remove('holding'); clearTimeout(holdT); };
-    rg.addEventListener('pointerdown', startHold);
-    rg.addEventListener('touchstart', startHold, { passive: false });
-    ['pointerup', 'pointercancel', 'pointerleave', 'touchend', 'touchcancel'].forEach(ev =>
-      rg.addEventListener(ev, cancelHold));
+    if (rg) {
+      rg.addEventListener('pointerdown', startHold);
+      rg.addEventListener('touchstart', startHold, { passive: false });
+      ['pointerup', 'pointercancel', 'pointerleave', 'touchend', 'touchcancel'].forEach(ev =>
+        rg.addEventListener(ev, cancelHold));
+    }
     this.engine.onInputEnabled = v => this.ui.setRedoEnabled(v);
     $('btn-audio').addEventListener('click', () => this.toggleAudio());
     const exitBtn = $('btn-exit');
@@ -273,7 +277,7 @@ class Game {
     }, 460);
   }
 
-  setLevelTitle(name, n) { this.ui.setLevel(n); }
+  setLevelTitle(name, n) { this.ui.setLevel(n, name); }
 
   choose(levelId, choiceId, meta = {}) {
     const ms = Date.now() - this.levelEnteredAt;

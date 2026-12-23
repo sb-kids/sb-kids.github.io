@@ -6,14 +6,14 @@
 <title>مين اللي بيختار فعلًا؟ — SB</title>
 <meta name="description" content="لعبة من منظور الشخص الأول: غرفة مقفولة، تلات أبواب، واختيار مش مجاني. وفي الآخر ساحة فيها حاجة مستنياك.">
 <meta name="theme-color" content="#02030a">
-<link rel="icon" href="assets/favicon.svg?v=a915d3d9" type="image/svg+xml">
-<script src="data/gates.js?v=a915d3d9"></script>
-<script src="assets/js/sb-content.js?v=a915d3d9"></script>
-<script src="assets/js/sb-gate.js?v=a915d3d9"></script>
-<link rel="stylesheet" href="pov/css/pov.css?v=a915d3d9">
+<link rel="icon" href="assets/favicon.svg?v=9bec65c8" type="image/svg+xml">
+<script src="data/gates.js?v=9bec65c8"></script>
+<script src="assets/js/sb-content.js?v=9bec65c8"></script>
+<script src="assets/js/sb-gate.js?v=9bec65c8"></script>
+<link rel="stylesheet" href="pov/css/pov.css?v=9bec65c8">
 <!-- sb-build:start -->
-<meta name="sb-build" content="a915d3d9">
-<script>window.SB_BUILD="a915d3d9";
+<meta name="sb-build" content="9bec65c8">
+<script>window.SB_BUILD="9bec65c8";
 (function(){try{
   if(sessionStorage.getItem("sb.build.tried")===window.SB_BUILD)return;
   fetch("build.json",{cache:"no-store"}).then(function(r){return r.json()}).then(function(b){
@@ -43,17 +43,11 @@
     <div id="hud-level"><span class="hud-num" id="hud-level-num">1</span><span class="hud-name" id="hud-level-name">الصحوة</span></div>
     <div id="hud-btns">
       <div class="hud-freq">
-        <button id="btn-audio" aria-label="الصوت">♪</button>
-        <button id="btn-pause" aria-label="إيقاف">⏸</button>
+        <button id="btn-audio" class="hud-word" aria-label="الصوت">صوت</button>
+        <button id="btn-pause" class="hud-word" aria-label="إيقاف">إيقاف</button>
       </div>
       <div class="hud-dest">
-        <button id="btn-redo-level" class="dest" aria-label="أعد المرحلة من أولها">
-          <span class="ico">↺</span>
-        </button>
-        <button id="btn-redo-game" class="dest" aria-label="ابدأ اللعبة من الأول (اضغط باستمرار)">
-          <svg class="ring" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16"/></svg>
-          <span class="ico">⟲</span>
-        </button>
+        <button id="btn-redo-level" class="dest hud-word" aria-label="ابدأ الغرفة من أولها">من الأول</button>
       </div>
     </div>
   </div>
@@ -76,6 +70,8 @@
   <div id="toast" class="hidden"></div>
   <div id="choice-echo" class="hidden"></div>
 </div>
+
+<div id="wip" class="wip-chip">تحت الإنشاء</div>
 
 <div id="start" class="overlay">
   <div class="start-bg" aria-hidden="true"></div>
@@ -148,6 +144,6 @@
 <script type="importmap">
 { "imports": { "three": "./pov/js/vendor/three.module.js" } }
 </script>
-<script type="module" src="pov/js/main.js?v=a915d3d9"></script>
+<script type="module" src="pov/js/main.js?v=9bec65c8"></script>
 </body>
 </html>

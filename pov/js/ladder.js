@@ -2,11 +2,11 @@ import * as THREE from './vendor/three.module.js';
 import {
   M, box, makeRoom, ceilingPanel, dustField, textPlane, makeDoor,
   makeConsole, makeCrate, makePipe
-} from './kit.js?v=a915d3d9';
-import { glowSprite, clamp, lerp } from './util.js?v=a915d3d9';
-import { CONFIG } from './config.js?v=a915d3d9';
-import { interact, tween, runTweens, setScreen, light } from './levels.js?v=a915d3d9';
-import { modelProp } from './models.js?v=a915d3d9';
+} from './kit.js?v=9bec65c8';
+import { glowSprite, clamp, lerp } from './util.js?v=9bec65c8';
+import { CONFIG } from './config.js?v=9bec65c8';
+import { interact, tween, runTweens, setScreen, light } from './levels.js?v=9bec65c8';
+import { modelProp } from './models.js?v=9bec65c8';
 
 /* =========================================================
    THE THREE OPENING ROOMS
@@ -281,20 +281,22 @@ function rulePlinth(lvl, game, x, z, ry, text, onRead) {
   const foot = box(0.52, 0.12, 0.52, M.metal(0x1b2740, 0.65, 0.6, 0.55));
   foot.position.set(x, 0.06, z);
   lvl.group.add(foot);
-  const post = box(0.12, 1.2, 0.12, M.metal(0x24344c, 0.6, 0.7, 0.6));
-  post.position.set(x, 0.66, z);
-  lvl.group.add(post);
+  for (const lx of [-0.72, 0.72]) {
+    const leg = box(0.1, 1.1, 0.1, M.metal(0x24344c, 0.6, 0.7, 0.6));
+    leg.position.set(x + lx, 0.6, z);
+    lvl.group.add(leg);
+  }
   lvl.group.add(shadowDecal(1.1, 1.1, 0.5).translateX(x).translateZ(z));
-  lvl.colliders.push({ x1: x - 0.28, x2: x + 0.28, z1: z - 0.28, z2: z + 0.28 });
+  lvl.colliders.push({ x1: x - 1.05, x2: x + 1.05, z1: z - 0.2, z2: z + 0.2 });
 
   const con = new THREE.Group();
-  const back = box(1.2, 0.7, 0.06, M.metal(0x2a3a52, 0.55, 0.7, 0.6));
+  // a board, not a label: wide enough for the longest claim, square to the walker
+  const back = box(2.0, 1.0, 0.06, M.metal(0x2a3a52, 0.55, 0.7, 0.6));
   con.add(back);
-  // sized for the longest claim a pattern can produce, not the one dealt
-  const face = textPlane(text, { w: 768, h: 432, bg: '#f4efe2', color: '#101826', size: 60, pw: 1.12, ph: 0.64 });
+  const face = textPlane(text, { w: 1024, h: 512, bg: '#f4efe2', color: '#101826', size: 78, pw: 1.9, ph: 0.94, grid: false });
   face.position.set(0, 0, 0.04);
   con.add(face);
-  con.position.set(x, 1.46, z);
+  con.position.set(x, 1.58, z);
   con.rotation.y = ry;
   lvl.group.add(con);
   interact(lvl, con, game.T('act_read'), () => {
@@ -362,7 +364,7 @@ export function levelShapes(game) {
 
   const claims = [T('p1_claim_a'), T('p1_claim_b'), T('p1_claim_c')];
   const claim = claims[Math.floor(Math.random() * claims.length)];
-  rulePlinth(lvl, game, -2.7, 0.6, 0.5, claim, () => {
+  rulePlinth(lvl, game, 0, 2.2, 0, claim, () => {
     game.say(T('p1_hint'), 3000);
   });
 
@@ -394,7 +396,7 @@ export function levelShapes(game) {
   lvl.debugState = () => ({ chosen, answer: 'd' + doors1.findIndex(e => e.role === 'lock') });
   lvl.onEnter = () => {
     game.fadeFromBlack(1000);
-    game.setLevelTitle(T('lvl1'), 2);
+    game.setLevelTitle(T('lad1'), 2);
   };
   lvl.update = (dt) => runTweens(lvl, dt);
   return lvl;
@@ -523,7 +525,7 @@ export function levelMirror(game) {
   lvl.debugState = () => ({ opened, chosen });
   lvl.onEnter = () => {
     game.fadeFromBlack(1100);
-    game.setLevelTitle('', 3);
+    game.setLevelTitle(T('lad2'), 3);
     // the room re-arms in front of him: the mirror lights, the ghost arrives
     ghostCrate.scale.setScalar(0.001);
     tween(lvl, 0.9, k => {
@@ -615,7 +617,7 @@ export function levelDark(game) {
   lvl.debugState = () => ({ lit, moving, chosen, answer: answer3.id });
   lvl.onEnter = () => {
     game.fadeFromBlack(1100);
-    game.setLevelTitle('', 4);
+    game.setLevelTitle(T('lad3'), 4);
     setLit(true);
   };
   lvl.update = (dt) => {
@@ -690,7 +692,7 @@ export function levelLure(game) {
     }, { id: 'd' + i });
   });
 
-  rulePlinth(lvl, game, -3.6, 0.8, 0.5, T('lad4_rule'), () => {
+  rulePlinth(lvl, game, -2.2, 2.4, 0, T('lad4_rule'), () => {
     read = true;
     game.say(T('lad4_read'), 2600);
   });
@@ -782,14 +784,14 @@ export function levelPainted(game) {
         game.audio.door();
         game.choose('l5', 'real', { label: T('lad5_pick') });
         entry.d.door.userData.open(1);
-        setTimeout(() => game.goto('arena', { variant: 'painted' }), 1200);
+        setTimeout(() => game.goto('l7', { variant: 'shadow' }), 1200);
       } else {
         wrongDoor(game, 'l5', new THREE.Vector3(entry.d.door.position.x, 1.1, entry.d.door.position.z + 0.4));
       }
     }, { id: 'd' + i });
   });
 
-  rulePlinth(lvl, game, 3.6, 0.8, -0.5, T('lad5_rule'), () => {
+  rulePlinth(lvl, game, 2.2, 2.6, 0, T('lad5_rule'), () => {
     read = true;
     game.say(T('lad5_read'), 2600);
   });
