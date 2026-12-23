@@ -372,7 +372,7 @@ window.SB_DATA = {
       duration: "2:17",
       published: "ديسمبر 2026",
       vertical: true,
-      youtube: "",
+      youtube: "https://youtu.be/hw54v_kDnSI",
       tiktok: "",
       experience: "pov.html",
       experienceNote: ""
