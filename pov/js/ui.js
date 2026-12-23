@@ -1,4 +1,4 @@
-import { T, LANG, CONFIG } from './config.js?v=482e90c2';
+import { T, LANG, CONFIG } from './config.js?v=f453de10';
 
 const $ = id => document.getElementById(id);
 
@@ -161,6 +161,10 @@ export class UI {
 
   showPause(v) { this.el.pause.classList.toggle('hidden', !v); }
   showRotate(v) { this.el.rotate.classList.toggle('hidden', !v); }
+  showRotateSkip(v) {
+    const b = document.getElementById('btn-orient-skip');
+    if (b) b.classList.toggle('hidden', !v);
+  }
 
   setAudio(muted) { const b = $('btn-audio'); if (b) b.textContent = muted ? 'مكتوم' : 'صوت'; }
 

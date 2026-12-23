@@ -200,6 +200,13 @@ button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit
   font-size:13.5px;line-height:1.55;letter-spacing:0;color:var(--muted);text-align:center;
   box-shadow:0 10px 30px rgba(0,0,0,.45)}
 #rotate b{color:var(--gold);font-weight:600}
+/* the way out of the gate: if the phone cannot be turned, or the detection is wrong,
+   he must not be locked out of his own game by a card telling him to do something he
+   has already done */
+#rotate #btn-orient-skip{pointer-events:auto;margin-top:2px;padding:7px 16px;border-radius:11px;
+  border:1px solid rgba(240,198,122,.55);background:rgba(240,198,122,.10);color:var(--gold);
+  font:inherit;font-weight:600;font-size:13px;cursor:pointer}
+#rotate #btn-orient-skip.hidden{display:none}
 
 @media (max-height:440px){
   .sb-mark{width:36px;height:36px;border-radius:11px;margin-bottom:8px}

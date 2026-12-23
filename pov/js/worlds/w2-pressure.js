@@ -1,8 +1,8 @@
-import * as THREE from '../vendor/three.module.js?v=482e90c2';
-import { loadWhiteDoor, whiteDoor, swingLeaf, darkRecess } from './white-door.js?v=482e90c2';
-import { M, box, textPlane } from '../kit.js?v=482e90c2';
-import { glowSprite, clamp, lerp } from '../util.js?v=482e90c2';
-import { interact, tween, runTweens, light } from '../levels.js?v=482e90c2';
+import * as THREE from '../vendor/three.module.js?v=f453de10';
+import { loadWhiteDoor, whiteDoor, swingLeaf, darkRecess } from './white-door.js?v=f453de10';
+import { M, box, textPlane } from '../kit.js?v=f453de10';
+import { glowSprite, clamp, lerp } from '../util.js?v=f453de10';
+import { interact, tween, runTweens, light } from '../levels.js?v=f453de10';
 
 /* =========================================================
    WORLD 2 — الحيطة اللي بتقرب  (the wall that comes close)
@@ -210,7 +210,9 @@ export function worldPressure(game) {
   // the engine needs a spawn and a hard outer bound: without them blocked()
   // reads bounds.x1 off nothing and the room throws on its first frame
   lvl.bounds = { x1: -R - 0.6, x2: R + 0.6, z1: -R - 0.6, z2: R + 0.6 };
-  lvl.spawn = { x: 0, z: R - 0.8, yaw: 0, pitch: 0 };
+  // he spawns facing the doors, turned a little toward the board: the picture he
+  // fills is the only warm thing in the room and it should not be clipped by the edge
+  lvl.spawn = { x: 0, z: R - 0.8, yaw: 0.42, pitch: 0 };
 
   const sides = ['n', 'e', 'w'];
   // three doors, so the draw is over three: rolling 0-3 could hand back undefined,
@@ -218,15 +220,19 @@ export function worldPressure(game) {
   const answerSide = sides[Math.floor(Math.random() * sides.length)];
 
   // ---- palette
-  const wallTex = plankTexture('#b98a4e', 'rgba(70,44,18,0.45)', '#c49459');
-  const wallMat = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.82, metalness: 0.02, color: 0xd3b489 });
-  // the answer wall was changed once before: its wood is a shade lighter, and
-  // that is the only thing on it that differs
-  const answerMat = new THREE.MeshStandardMaterial({ map: wallTex.clone(), roughness: 0.8, metalness: 0.02, color: 0xe8cfa6 });
+  // the room wears the channel's palette, not a wood cabin: near-black navy walls, a
+  // dark floor, one cold blue light, and gold on the two things that must be read -
+  // the board and the clock. the orange panelling, the brick and the warm daylight are
+  // gone: side by side with the arena they read as a different product.
+  const wallTex = plankTexture('#101828', 'rgba(2,6,14,0.55)', '#18233a');
+  const wallMat = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.88, metalness: 0.06, color: 0x2b3752 });
+  // the answer wall used to be a shade lighter than the others, which is a tell: the
+  // wall that hides the right door must look exactly like the walls that do not
+  const answerMat = new THREE.MeshStandardMaterial({ map: wallTex.clone(), roughness: 0.88, metalness: 0.06, color: 0x2b3752 });
   answerMat.map.needsUpdate = true;
-  const floorMat = new THREE.MeshStandardMaterial({ map: parquetTexture(), roughness: 0.78, metalness: 0.02, color: 0xc19a6b });
-  const trimMat = M.metal(0xa9803f, 0.45, 0.7, 0.9);
-  const woodDark = new THREE.MeshStandardMaterial({ color: 0x6b4a2e, roughness: 0.8, metalness: 0.02 });
+  const floorMat = new THREE.MeshStandardMaterial({ map: parquetTexture(), roughness: 0.9, metalness: 0.04, color: 0x1d2537 });
+  const trimMat = M.metal(0xc9a15a, 0.45, 0.7, 0.9);
+  const woodDark = new THREE.MeshStandardMaterial({ color: 0x241d18, roughness: 0.82, metalness: 0.04 });
   const clothTex = linenTexture();
   const clothMat = new THREE.MeshStandardMaterial({ map: clothTex, bumpMap: clothTex, bumpScale: 0.02, color: 0xe4d4b0, roughness: 0.96, metalness: 0.0 });
 
@@ -242,7 +248,7 @@ export function worldPressure(game) {
   for (const [w, d, px, pz] of [
     [R * 2, R - hs + holeZ + R, 0, -(R + (holeZ + R)) / 2 + 0.0],
   ]) { /* placeholder, replaced below */ }
-  const ceilMat = new THREE.MeshStandardMaterial({ color: 0xbfa87f, roughness: 0.92 });
+  const ceilMat = new THREE.MeshStandardMaterial({ color: 0x0d1420, roughness: 0.94 });
   const addCeil = (w, d, x, z) => {
     const m = box(w, 0.08, d, ceilMat);
     m.position.set(x, H, z);
@@ -255,7 +261,7 @@ export function worldPressure(game) {
   addCeil(R * 2, R + (holeZ - hs), 0, (R - (R + (holeZ - hs)) / 2));
   addCeil(R - (holeX + hs), R * 2, -(R - (R - (holeX + hs)) / 2), 0);
   addCeil(R + (holeX - hs), R * 2, (R - (R + (holeX - hs)) / 2), 0);
-  const sky = new THREE.Mesh(new THREE.PlaneGeometry((holeX + hs) * 2, (holeZ + hs) * 2), M.emissive(0xfff3d6, 1.0));
+  const sky = new THREE.Mesh(new THREE.PlaneGeometry((holeX + hs) * 2, (holeZ + hs) * 2), M.emissive(0x8fb6ff, 0.85));
   sky.rotation.x = Math.PI / 2;
   sky.position.set(holeX, H + 0.06, holeZ);
   g.add(sky);
@@ -287,16 +293,9 @@ export function worldPressure(game) {
     const recess = darkRecess(1.30, 2.26, 1.5);
     recess.position.set(0, 1.13, 0.10 - 0.75);
     grp.add(recess);
-    const white = { leaf: null };
-    loadWhiteDoor().then(root => {
-      if (!root) return;
-      const wd = whiteDoor(root, { width: 1.22 });
-      wd.group.position.set(0, 0, 0.10);
-      grp.add(wd.group);
-      leaf.visible = false; frame.visible = false; handle.visible = false;
-      white.leaf = wd.leaf;
-    });
-    return { grp, leaf, strip, white };
+    // the white weathered door was the old skin: four identical dark wood leaves with
+    // brass furniture, built here, nothing swapped in after the fact
+    return { grp, leaf, strip, white: null };
   };
 
   sides.forEach((side, i) => {
@@ -322,6 +321,12 @@ export function worldPressure(game) {
     g.add(d.grp);
     doorMeshes.push({ side, isAnswer, ...d });
 
+    // a thin gold line along the top of every wall: in a near-black room the walls have
+    // to be readable as they come in, and the line does it without a bright face
+    const edge = box(side === 'n' || side === 's' ? R * 2 : 0.12, 0.045, side === 'n' || side === 's' ? 0.12 : R * 2, M.emissive(0xf0c67a, 1.5));
+    edge.position.set(0, H / 2 - 0.03, 0);
+    wall.add(edge);
+
     // only the front wall is fixed; the two side walls slide in with the back one
     walls.push({ side, mesh: wall, door: d, isAnswer, fixed: side === 'n' });
   });
@@ -329,11 +334,42 @@ export function worldPressure(game) {
   // the wall behind him, which did not exist before and is the one that closes
   {
     const mb = wallMat.clone();
-    mb.map = wallTex.clone();
-    mb.map.repeat.set(1.6, 1.2);
+    // this wall gets its own, more visible plank lines: it is the one that closes on
+    // him, and a smooth field tells him nothing about it moving until it touches him
+    mb.map = plankTexture('#101828', 'rgba(130,170,235,0.30)', '#22314f');
+    mb.map.repeat.set(3.2, 2.4);
     mb.map.needsUpdate = true;
     const back = box(R * 2, H, 0.12, mb);
     back.position.set(0, H / 2, R);
+    // the same gold line as the other three: this is the wall that closes on him, and
+    // in a dark room an unlit wall coming at his back is invisible until it touches him
+    const backEdge = box(R * 2, 0.045, 0.12, M.emissive(0xf0c67a, 1.5));
+    backEdge.position.set(0, H / 2 - 0.03, 0);
+    back.add(backEdge);
+    // edges he can actually see move: the junction with the floor, the two corners, and
+    // a mid-height seam. a lit wall with no edges is a blue field - it tells him nothing
+    // about the room taking his space until it is touching him
+    const edgeMat = M.emissive(0xf0c67a, 0.9);
+    const baseLine = box(R * 2, 0.035, 0.03, edgeMat);
+    baseLine.position.set(0, 0.018 - H / 2, -0.062);
+    back.add(baseLine);
+    for (const sx of [-1, 1]) {
+      const corner = box(0.035, H, 0.03, edgeMat);
+      corner.position.set(sx * (R - 0.02), 0, -0.062);
+      back.add(corner);
+    }
+    const seam = box(R * 2, 0.02, 0.03, M.emissive(0xf0c67a, 0.45));
+    seam.position.set(0, 1.02 - H / 2, -0.062);
+    back.add(seam);
+    // its own faint light, a child of the wall so it travels with it: the surface coming
+    // at his back is lit because it is moving, not because the room is bright
+    const backLamp = new THREE.PointLight(0x7fa6ff, 2.2, 3.4, 1.8);
+    backLamp.position.set(0, 0.3, -0.5);
+    back.add(backLamp);
+    // and a floor of its own light, so it never reads as a black frame even before the
+    // lamp reaches it: a surface that is faintly lit reads as moving when it moves
+    mb.emissive = new THREE.Color(0x0b1428);
+    mb.emissiveIntensity = 0.9;
     g.add(back);
     walls.push({ side: 's', mesh: back, door: null, isAnswer: false, fixed: false });
   }
@@ -376,7 +412,9 @@ export function worldPressure(game) {
   // 24 pieces scattered across the floor, re-scattered every run, each carrying its
   // own crop of the logo so he can see which slot it belongs in
   const pieceGeo = new THREE.BoxGeometry(0.19, 0.014, 0.19);
-  const pieceSide = new THREE.MeshStandardMaterial({ color: 0xbfa77c, roughness: 0.9 });
+  // on a near-black floor a dull chip disappears: the pieces carry their own faint gold
+  // edge and a lit face, so they are findable at a glance in a room that is closing in
+  const pieceSide = new THREE.MeshStandardMaterial({ color: 0xd8c49a, roughness: 0.55, metalness: 0.25, emissive: 0x6b4f22, emissiveIntensity: 0.55 });
   const pieces = [];
   {
     const scatter = [];
@@ -396,7 +434,7 @@ export function worldPressure(game) {
       p.position.set(px, 0.008 + i * 0.0006, pz);
       p.rotation.y = Math.random() * Math.PI * 2;
       const face = new THREE.Mesh(new THREE.PlaneGeometry(0.175, 0.175),
-        new THREE.MeshStandardMaterial({ map: logoTile(i), roughness: 0.8 }));
+        new THREE.MeshStandardMaterial({ map: logoTile(i), roughness: 0.7, emissive: 0xffffff, emissiveMap: logoTile(i), emissiveIntensity: 0.35 }));
       face.rotation.x = -Math.PI / 2;
       face.position.y = 0.0085;
       p.add(face);
@@ -406,60 +444,11 @@ export function worldPressure(game) {
     }
   }
 
-  // ---- the panel on the wall facing the player, covered with cloth
-  // the covered panel is always on the wall the player faces when he walks in,
-  // so the first thing he sees is a covered picture, not a door
-  // the front wall is full: three doors take all four metres of it. the covered
-  // panel and the clock go on the east wall, which comes in on his right and faces
-  // into the room, so it is in sight for the whole five minutes and never behind him
-  const panelSide = 'e';
-  const panelX = R - 0.09;
-  const panelZ = 0.35;
-  let revealed = 0;
+  // ---- one picture in the room, on the west wall, which he spawns turned toward
+  // (there used to be a second, cloth-covered copy on the east wall: two pictures to
+  // fill is one too many, and a blank gold rectangle beside the real board reads as a
+  // placeholder)
   const pic = pictureTexture(answerSide, 1, 1, COLS, ROWS, 0);
-  const panelMat = new THREE.MeshStandardMaterial({ map: pic.tex, roughness: 0.7, metalness: 0.05 });
-  const panel = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.0), panelMat);
-  panel.position.set(panelX, 1.62, panelZ);
-  panel.rotation.y = -Math.PI / 2;
-  panel.rotation.y = panelSide === 'n' ? 0 : Math.PI;
-  g.add(panel);
-  const panelFrame = box(1.62, 1.12, 0.05, trimMat);
-  panelFrame.position.set(panelX + 0.03, 1.62, panelZ);
-  panelFrame.rotation.y = -Math.PI / 2;
-  g.add(panelFrame);
-  // the cloth hangs, it is not stretched: a plane with segments, bowed out in the
-  // middle and sagging along its bottom edge
-  const clothGeo = new THREE.PlaneGeometry(1.56, 1.06, 16, 12);
-  {
-    const pos = clothGeo.attributes.position;
-    for (let i = 0; i < pos.count; i++) {
-      const vx = pos.getX(i), vy = pos.getY(i);
-      const u = vx / 0.78, v = vy / 0.53;
-      const bow = (1 - u * u) * 0.045;
-      const sag = Math.max(0, -v) * 0.05;
-      pos.setZ(i, bow + sag);
-      pos.setY(i, vy - sag * 0.5);
-    }
-    clothGeo.computeVertexNormals();
-  }
-  // the panel sits on the east wall, which the skylight does not reach: without a
-  // light of its own the covered picture read as a dark slab from the spawn
-  {
-    const pl = new THREE.PointLight(0xffe9c4, 3.2, 4.5, 2.0);
-    pl.position.set(panelX - 0.75, 1.95, panelZ);
-    g.add(pl);
-    clothMat.emissive = new THREE.Color(0x24201a);
-    clothMat.emissiveIntensity = 1.0;
-  }
-
-  const cloth = new THREE.Mesh(clothGeo, clothMat);
-  cloth.position.set(panelX, 1.62, panelZ + 0.012);
-  cloth.rotation.y = panel.rotation.y;
-  g.add(cloth);
-
-  // ---- the working board: the picture is built here, in plain sight, on the
-  // west wall. the covered panel is the same picture and stays covered until the
-  // last piece lands, so the reward is a reveal and not a second copy
   const boardMat = new THREE.MeshStandardMaterial({ map: pic.tex, roughness: 0.72, metalness: 0.04 });
   const board = new THREE.Mesh(new THREE.PlaneGeometry(1.50, 0.86), boardMat);
   board.position.set(-R + 0.09, 1.52, -0.25);
@@ -469,19 +458,19 @@ export function worldPressure(game) {
   boardFrame.position.set(-R + 0.06, 1.52, -0.25);
   g.add(boardFrame);
 
-  // ---- the clock: a thin ring on the wall beside the panel, not in his face
+  // ---- the clock: a thin ring on the east wall, not in his face
   const clockMat = new THREE.MeshBasicMaterial({ map: clockFace(TOTAL, TOTAL), transparent: true, toneMapped: false });
   const clock = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.62), clockMat);
-  clock.position.set(panelX - 0.01, 2.46, panelZ);
-  clock.rotation.y = panel.rotation.y;
+  clock.position.set(R - 0.10, 2.46, 0.35);
+  clock.rotation.y = -Math.PI / 2;
   g.add(clock);
   let clockT = 0;
 
   // ---- light: wide and warm, no hard shadow
-  g.add(new THREE.HemisphereLight(0xffeccc, 0x4a3720, 0.55));
+  g.add(new THREE.HemisphereLight(0x9dbcff, 0x0a1020, 0.42));
   // the skylight is the only daylight in the room, so it is the only real source:
   // a warm cone down through the opening, and a pool on the floor under it
-  const spot = new THREE.SpotLight(0xffe7bd, 26, 9, 0.62, 0.65, 1.2);
+  const spot = new THREE.SpotLight(0xbfd6ff, 22, 9, 0.62, 0.65, 1.2);
   spot.position.set(holeX, H + 0.4, holeZ);
   spot.target.position.set(holeX * 0.6, 0, holeZ * 0.6);
   g.add(spot); g.add(spot.target);
@@ -502,7 +491,13 @@ export function worldPressure(game) {
   g.add(pool);
   // one low fill light, warm and weak, so the far corners fall away instead of
   // sitting at the same brightness as everything else
-  g.add(light(0, 0xffd9a8, 2.4, 6, new THREE.Vector3(0, 2.4, 0.6)));
+  // one cold blue wash from the skylight and the board's own gold: the room is dark,
+  // and the only warm thing in it is the thing he has to read
+  g.add(light(0, 0x6f9bff, 3.6, 11, new THREE.Vector3(0, 2.9, 0.2)));
+  // a second cold light low and behind, so the wall coming at his back is readable
+  // before it is close enough to touch
+  g.add(light(1, 0x5d86d8, 1.5, 7, new THREE.Vector3(0, 1.2, R - 0.6)));
+  g.add(light(2, 0xffc978, 1.7, 3.6, new THREE.Vector3(-R + 0.9, 1.9, 0)));
 
   // ---- state
   // null, not false: the pickup guard and the slot both test against null, so a
@@ -519,6 +514,7 @@ export function worldPressure(game) {
   let breathing = 0;      // after zero: the room backs off before the clock runs again
   let done = false;
   let takenPieces = 0;
+  lvl._exiting = false;   // the answer door has been opened: not the same state as a finished picture
 
   const hand = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.014, 0.19), pieceSide);
   hand.visible = false;
@@ -529,9 +525,6 @@ export function worldPressure(game) {
     boardMat.map.dispose();
     boardMat.map = p2.tex;
     boardMat.needsUpdate = true;
-    panelMat.map.dispose();
-    panelMat.map = p2.tex;
-    panelMat.needsUpdate = true;
   };
 
   const refreshClock = () => {
@@ -579,7 +572,6 @@ export function worldPressure(game) {
           done = true;
           lvl._done = true;
           game.audio.chime();
-          tween(lvl, 1.1, k => { cloth.position.y = 1.62 - k * 1.1; cloth.material.opacity = 1 - k; });
           game.toast(T('w2p_done'), 1600);
         }
       } else {
@@ -592,10 +584,14 @@ export function worldPressure(game) {
   // ---- four doors, identical, one per wall. the picture says which
   doorMeshes.forEach((d, i) => {
     interact(lvl, d.leaf, T('act_door'), () => {
-      if (lvl._done) return;
+      // _exiting, not _done: the 24th placement sets _done, and a door that refuses
+      // on _done means the moment the picture is finished every door in the room is
+      // dead - he cannot leave, cannot lose and cannot reset. the guard is here so the
+      // exit cannot fire twice, which is what it should always have been.
+      if (lvl._exiting) return;
       if (placed < PIECES) { game.toast(T('w2p_shut'), 1300); game.audio.buzz(); return; }
       if (d.isAnswer) {
-        lvl._done = true;
+        lvl._exiting = true;
         game.audio.door();
         d.strip.material.emissiveIntensity = 2.2;
         tween(lvl, 1.5, k => {
@@ -622,7 +618,7 @@ export function worldPressure(game) {
     return lvl.debugState();
   };
   lvl.debugState = () => ({
-    answer: answerSide, placed, held, timeLeft: +timeLeft.toFixed(1), shown: +shownLeft.toFixed(1),
+    answer: answerSide, placed, held, exiting: !!lvl._exiting, timeLeft: +timeLeft.toFixed(1), shown: +shownLeft.toFixed(1),
     across: +((R - shrink) * 2).toFixed(2), shrinkRaw: +shrink.toFixed(3), total: TOTAL,
     wallDist: walls.reduce((o, w) => {
       const v = (w.side === 'n' || w.side === 's') ? w.mesh.position.z : w.mesh.position.x;
@@ -697,9 +693,9 @@ export function worldPressure(game) {
       if (w.side === 'e') w.mesh.position.x = R - off;
       if (w.side === 'w') w.mesh.position.x = -R + off;
     }
-    // the panel and the clock ride the east wall, which closes in on his right
-    panel.position.x = R - off - 0.09; panelFrame.position.x = panel.position.x + 0.03;
-    cloth.position.x = panel.position.x - 0.012; clock.position.x = panel.position.x - 0.01;
+    // the clock rides the east wall; the board rides the west one. one picture in the
+    // room, on the wall he spawns turned toward
+    clock.position.x = R - off - 0.09;
     board.position.x = -R + off + 0.09; boardFrame.position.x = -R + off + 0.06;
 
     // the pieces lie on the floor and stay where they fell

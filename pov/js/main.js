@@ -1,12 +1,12 @@
 import * as THREE from 'three';
-import { Engine } from './engine.js?v=482e90c2';
-import { GameAudio } from './audio.js?v=482e90c2';
-import { UI } from './ui.js?v=482e90c2';
-import { CONFIG, T, LANG, setLang } from './config.js?v=482e90c2';
-import { disposeTree } from './util.js?v=482e90c2';
-import * as LV from './levels.js?v=482e90c2';
-import { worldHedge } from './worlds/w1.js?v=482e90c2';
-import { worldPressure } from './worlds/w2-pressure.js?v=482e90c2';
+import { Engine } from './engine.js?v=f453de10';
+import { GameAudio } from './audio.js?v=f453de10';
+import { UI } from './ui.js?v=f453de10';
+import { CONFIG, T, LANG, setLang } from './config.js?v=f453de10';
+import { disposeTree } from './util.js?v=f453de10';
+import * as LV from './levels.js?v=f453de10';
+import { worldHedge } from './worlds/w1.js?v=f453de10';
+import { worldPressure } from './worlds/w2-pressure.js?v=f453de10';
 
 const LEVELS = {
   w1: worldHedge,
@@ -55,6 +55,7 @@ class Game {
     this.engine.onStep = () => this.audio.step();
     this.engine.onFocus = (f) => this.ui.setPrompt(f ? f.label : null);
     this.engine.onPauseRequest = () => this.togglePause();
+    this.orientDismissed = false;
 
     this.bindUI();
     this.ui.boot();
@@ -137,6 +138,8 @@ class Game {
   bindUI() {
     const $ = id => document.getElementById(id);
     $('btn-start').addEventListener('click', () => this.start(false));
+    const orientSkip = $('btn-orient-skip');
+    if (orientSkip) orientSkip.addEventListener('click', () => { this.orientDismissed = true; this.checkOrient(); });
     $('btn-continue').addEventListener('click', () => this.start(true));
     $('btn-resume').addEventListener('click', () => this.togglePause(false));
     $('btn-restart').addEventListener('click', () => { this.reset(); this.togglePause(false); this.start(false); });
@@ -217,11 +220,28 @@ class Game {
   }
 
   checkOrient() {
-    // the hint stays up for as long as the phone is held in portrait and goes the
-    // moment it turns; it never blocks play
+    // the game is landscape: every layout, the stick, the HUD and every frame in this
+    // build were built and checked at 844x390, and there is no portrait layout to fall
+    // back to. So the card is not advice, it is the only way to play - which means it
+    // holds the controls while it is up instead of letting him play a layout nobody
+    // designed.
     const portrait = window.innerHeight > window.innerWidth;
     const touch = matchMedia('(pointer: coarse)').matches;
-    this.ui.showRotate(portrait && touch && this.running);
+    // an escape appears after a few seconds: if the phone cannot be turned, or the
+    // coarse-pointer detection is wrong for his device, a gate with no way out is a
+    // lockout - he would be staring at a card telling him to do something he has
+    // already done, with the controls dead
+    const blocked = portrait && touch && this.running && !this.orientDismissed;
+    if (!portrait) this.orientDismissed = false;
+    this.ui.showRotate(blocked);
+    if (blocked) {
+      clearTimeout(this._orientTimer);
+      this._orientTimer = setTimeout(() => this.ui.showRotateSkip(true), 4000);
+    } else {
+      clearTimeout(this._orientTimer);
+      this.ui.showRotateSkip(false);
+    }
+    if (this.running && !this.engine.paused) this.engine.setInputEnabled(!blocked);
   }
 
   start(resume) {
@@ -310,6 +330,8 @@ class Game {
       this.engine.lookAt(lvl.spawn.yaw, lvl.spawn.pitch || 0);
       this.engine.vel.set(0, 0);
       this.engine.setInputEnabled(true);
+      // the rotate gate has to survive the level entry, which turns input back on
+      this.checkOrient();
       this.audio.ambience(lvl.ambience || 'room');
       this.levelEnteredAt = Date.now();
       this.engine.resize();
