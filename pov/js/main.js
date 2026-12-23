@@ -1,14 +1,14 @@
 import * as THREE from 'three';
-import { Engine } from './engine.js?v=f6be6881';
-import { GameAudio } from './audio.js?v=f6be6881';
-import { UI } from './ui.js?v=f6be6881';
-import { CONFIG, T, LANG, setLang } from './config.js?v=f6be6881';
-import { disposeTree } from './util.js?v=f6be6881';
-import * as LV from './levels.js?v=f6be6881';
-import { levelShapes, levelMirror, levelDark, levelLure, levelPainted } from './ladder.js?v=f6be6881';
-import { worldHedge } from './worlds/w1.js?v=f6be6881';
-import { worldShadow } from './worlds/w7.js?v=f6be6881';
-import { worldMirrors } from './worlds/w2.js?v=f6be6881';
+import { Engine } from './engine.js?v=f9434413';
+import { GameAudio } from './audio.js?v=f9434413';
+import { UI } from './ui.js?v=f9434413';
+import { CONFIG, T, LANG, setLang } from './config.js?v=f9434413';
+import { disposeTree } from './util.js?v=f9434413';
+import * as LV from './levels.js?v=f9434413';
+import { levelShapes, levelMirror, levelDark, levelLure, levelPainted } from './ladder.js?v=f9434413';
+import { worldHedge } from './worlds/w1.js?v=f9434413';
+import { worldShadow } from './worlds/w7.js?v=f9434413';
+import { worldMirrors } from './worlds/w2.js?v=f9434413';
 
 const LEVELS = {
   w1: worldHedge,
@@ -19,6 +19,18 @@ const LEVELS = {
   // the chain reaches them, so they are not in the table and cannot ship.
   arena: LV.arena
 };
+
+// the running order: the levels between the hedge and the last door are
+// shuffled on every fresh entry, so the game is a different shape each time.
+// the last level is pinned, never shuffled into the middle. the mirrors level is
+// deliberately absent: it is Basel's own, kept dormant until he asks for it.
+// Basel's call on 23 Dec: the old rooms are out of the game, not out of the
+// build. His hedge maze is pinned first, his ten worlds will shuffle in the
+// middle as each one lands, and the last door is pinned last. The six old rooms
+// stay in the level table and on disk, unreachable, one line from returning.
+const FIRST = 'w1';
+const CHAIN = [];
+const FINAL = 'arena';
 
 class Game {
   constructor() {
@@ -82,6 +94,29 @@ class Game {
       }
     } catch (e) { }
     return { version: 1, decisions: [], flags: {}, stage: null, variant: null, startedAt: null, finishedAt: null };
+  }
+  // one shuffle per entry, held in the save so the order cannot change under him
+  // while he is inside a level
+  buildOrder() {
+    const a = CHAIN.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    // both ends are pinned: his maze opens the game, the last door closes it
+    return [FIRST].concat(a, [FINAL]);
+  }
+  order() {
+    if (!this.state.order || !this.state.order.length) {
+      this.state.order = this.buildOrder();
+      this.save();
+    }
+    return this.state.order;
+  }
+  nextId(id) {
+    const o = this.order();
+    const i = o.indexOf(id);
+    return i >= 0 && i + 1 < o.length ? o[i + 1] : FINAL;
   }
   save() {
     try { localStorage.setItem(CONFIG.STORAGE_KEY, JSON.stringify(this.state)); } catch (e) { }
@@ -351,19 +386,26 @@ class Game {
   loop() {
     requestAnimationFrame(this.loop);
     const now = performance.now();
-    const dt = Math.min(0.1, (now - (this.last || now)) / 1000);
+    // the frame's own time, kept for the fps adapter; the simulation no longer
+    // uses it directly
+    const dt = Math.min(0.5, (now - (this.last || now)) / 1000);
     this.last = now;
     if (!this.running) return;
 
     if (!this.engine.paused) {
-      // two substeps above 50ms: a dropped frame slows nothing down, it only
-      // costs smoothness, which is what a phone on a low frame rate needs
-      const steps = dt > 0.05 ? 2 : 1;
-      const sub = dt / steps;
-      for (let i = 0; i < steps; i++) {
-        this.engine.update(sub);
-        if (this.current && this.current.update) this.current.update(sub);
-        this.audio.update(sub);
+      // fixed 120 Hz steps drawn from an accumulator. The old loop clamped dt at
+      // 100 ms and ran two substeps, so any frame slower than that threw away real
+      // time: on a busy phone the walk visibly lost ground, which is the catch
+      // Basel felt mid-corridor. Now simulated time follows the wall clock up to
+      // half a second per frame, so a slow frame costs frames, not metres.
+      this.acc = Math.min(0.5, (this.acc || 0) + dt);
+      const FIXED = 1 / 120;
+      let n = 0;
+      while (this.acc >= FIXED && n < 60) {
+        this.engine.update(FIXED);
+        if (this.current && this.current.update) this.current.update(FIXED);
+        this.audio.update(FIXED);
+        this.acc -= FIXED; n++;
       }
     }
     const s = this.engine.stick;

@@ -1,12 +1,12 @@
-import * as THREE from './vendor/three.module.js?v=f6be6881';
+import * as THREE from './vendor/three.module.js?v=f9434413';
 import {
   M, box, makeRoom, ceilingPanel, dustField, textPlane, makeDoor,
   makeConsole, makeCrate, makePipe
-} from './kit.js?v=f6be6881';
-import { glowSprite, clamp, lerp } from './util.js?v=f6be6881';
-import { CONFIG } from './config.js?v=f6be6881';
-import { interact, tween, runTweens, setScreen, light } from './levels.js?v=f6be6881';
-import { modelProp } from './models.js?v=f6be6881';
+} from './kit.js?v=f9434413';
+import { glowSprite, clamp, lerp } from './util.js?v=f9434413';
+import { CONFIG } from './config.js?v=f9434413';
+import { interact, tween, runTweens, setScreen, light } from './levels.js?v=f9434413';
+import { modelProp } from './models.js?v=f9434413';
 
 /* =========================================================
    THE THREE OPENING ROOMS
@@ -386,7 +386,7 @@ export function levelShapes(game) {
         game.audio.door();
         game.choose('l1', 'lock', { label: T('p1_pick') });
         entry.d.door.userData.open(1);
-        setTimeout(() => game.goto('l2', { variant: 'ladder' }), 1200);
+        setTimeout(() => game.goto(game.nextId('l1'), { variant: 'ladder' }), 1200);
       } else {
         wrongDoor(game, 'l1', new THREE.Vector3(entry.d.door.position.x, 1.1, entry.d.door.position.z + 0.4));
       }
@@ -503,7 +503,7 @@ export function levelMirror(game) {
     game.audio.door();
     game.choose('l2', 'mirror', { label: T('act_door') });
     realDoor.door.userData.open(1);
-    setTimeout(() => game.goto('l3', { variant: 'dark' }), 1200);
+    setTimeout(() => game.goto(game.nextId('l2'), { variant: 'dark' }), 1200);
   }, { id: 'realdoor' });
 
   const btnRef = interact(lvl, button, T('act_press'), () => {
@@ -607,7 +607,7 @@ export function levelDark(game) {
         game.audio.door();
         game.choose('l3', d.kind, { label: d.kind });
         d.door.userData.open(1);
-        setTimeout(() => game.goto('l4', { variant: 'dark' }), 1200);
+        setTimeout(() => game.goto(game.nextId('l3'), { variant: 'dark' }), 1200);
       } else {
         wrongDoor(game, 'l3', new THREE.Vector3(d.door.position.x, 1.1, d.door.position.z + 0.4));
       }
@@ -685,7 +685,7 @@ export function levelLure(game) {
         game.audio.door();
         game.choose('l4', 'cold', { label: T('lad4_pick') });
         entry.d.door.userData.open(1);
-        setTimeout(() => game.goto('l5', { variant: 'lure' }), 1200);
+        setTimeout(() => game.goto(game.nextId('l4'), { variant: 'lure' }), 1200);
       } else {
         wrongDoor(game, 'l4', new THREE.Vector3(entry.d.door.position.x, 1.1, entry.d.door.position.z + 0.4));
       }
@@ -784,7 +784,7 @@ export function levelPainted(game) {
         game.audio.door();
         game.choose('l5', 'real', { label: T('lad5_pick') });
         entry.d.door.userData.open(1);
-        setTimeout(() => game.goto('l7', { variant: 'shadow' }), 1200);
+        setTimeout(() => game.goto(game.nextId('l5'), { variant: 'shadow' }), 1200);
       } else {
         wrongDoor(game, 'l5', new THREE.Vector3(entry.d.door.position.x, 1.1, entry.d.door.position.z + 0.4));
       }

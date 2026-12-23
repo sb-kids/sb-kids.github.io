@@ -1,9 +1,9 @@
-import * as THREE from '../vendor/three.module.js?v=f6be6881';
-import { M, box, textPlane } from '../kit.js?v=f6be6881';
-import { glowSprite, clamp, lerp } from '../util.js?v=f6be6881';
-import { interact, tween, runTweens, light } from '../levels.js?v=f6be6881';
-import { loadModel } from '../models.js?v=f6be6881';
-import { MAZE } from './w1-maze-data.js?v=f6be6881';
+import * as THREE from '../vendor/three.module.js?v=f9434413';
+import { M, box, textPlane } from '../kit.js?v=f9434413';
+import { glowSprite, clamp, lerp } from '../util.js?v=f9434413';
+import { interact, tween, runTweens, light } from '../levels.js?v=f9434413';
+import { loadModel, fitInto } from '../models.js?v=f9434413';
+import { MAZE } from './w1-maze-data.js?v=f9434413';
 
 /* =========================================================
    WORLD 1 — سور الشجر  (the hedge maze)
@@ -66,33 +66,85 @@ function hedgeTexture() {
   };
   // soft, overlapping layers instead of hard dots: the first pass read as
   // polka dots on a hedge, which is the other half of "the tiling shows"
-  blob(70, ['#384524', '#4e5c33'], 46, 96, 0.32);      // whole bushes
-  blob(260, ['#33401f', '#516034'], 16, 40, 0.34);     // leaf masses
+  blob(70, ['#384524', '#4e5c33'], 30, 64, 0.2);       // whole bushes
+  blob(260, ['#33401f', '#516034'], 12, 30, 0.26);     // leaf masses
   blob(700, ['#5a6b3c', '#2c3819'], 5, 14, 0.3);       // leaf clusters
   blob(1500, ['#63763f', '#3a4824'], 1.2, 3.2, 0.22);  // grit
+  // a hard-edged leaf pass on top: the blob layers alone are soft at every scale,
+  // which is what he read as a flat blurry wall. Small sharp leaves give the eye
+  // something at texel scale, and the bump map below gives it something at light
+  // angle, so the hedge stops being a printed colour.
+  x.globalAlpha = 1;
+  for (let i = 0; i < 5200; i++) {
+    const px = Math.random() * size, py = Math.random() * size;
+    const r = 1.6 + Math.random() * 3.4;
+    const a = Math.random() * Math.PI;
+    x.fillStyle = ['#6d8046', '#54663a', '#2a3518', '#7d9150', '#3d4c26'][i % 5];
+    x.globalAlpha = 0.5 + Math.random() * 0.4;
+    for (const dx of [-size, 0, size]) for (const dy of [-size, 0, size]) {
+      if (px + dx < -6 || px + dx > size + 6 || py + dy < -6 || py + dy > size + 6) continue;
+      x.save();
+      x.translate(px + dx, py + dy);
+      x.rotate(a);
+      x.beginPath();
+      x.ellipse(0, 0, r, r * 0.42, 0, 0, Math.PI * 2);
+      x.fill();
+      x.restore();
+    }
+  }
+  x.globalAlpha = 1;
   const t = new THREE.CanvasTexture(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.repeat.set(1, 1);
+  t.anisotropy = 8;
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+// a grey copy of a colour canvas, used as a bump map so the surface catches the
+// key light instead of reading as a flat print
+function bumpFrom(canvas) {
+  const b = document.createElement('canvas');
+  b.width = canvas.width; b.height = canvas.height;
+  const bx = b.getContext('2d');
+  bx.drawImage(canvas, 0, 0);
+  const img = bx.getImageData(0, 0, b.width, b.height);
+  const d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const v = (d[i] * 0.3 + d[i + 1] * 0.6 + d[i + 2] * 0.1);
+    d[i] = d[i + 1] = d[i + 2] = v;
+  }
+  bx.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(b);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.anisotropy = 4;
   return t;
 }
 
-// a dawn sky with cloud, painted once into an equirect canvas: the gradient runs
-// past the horizon instead of stopping at a line, and the cloud sits in bands so
-// the top of the frame is never a flat wash
+// the sky, painted once into an equirect canvas: deep navy at the zenith down to
+// a warm horizon, with soft low-contrast cloud that never forms a hard edge
 function skyTexture() {
   const W = 1024, H = 512;
   const c = document.createElement('canvas');
   c.width = W; c.height = H;
   const x = c.getContext('2d');
   const g = x.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0.00, '#7d9ec4');
-  g.addColorStop(0.28, '#a8bcd2');
-  g.addColorStop(0.48, '#dcc9ad');
-  g.addColorStop(0.56, '#f0d3ab');
-  g.addColorStop(0.62, '#e8c9a4');
-  g.addColorStop(0.75, '#c9a887');
-  g.addColorStop(1.00, '#8f7f6e');
+  // zenith is the channel's own navy, then a single warm run down to the
+  // horizon. a photograph on a 150 m sphere always threw its dark region across
+  // the play view, and blurring it only made the seam a soft seam
+  // ACES lifts and desaturates, so the canvas values sit deeper than the screen
+  // values: this reads as navy overhead and a warm sand horizon once rendered
+  // the corridor only ever sees the band just above the horizon, so the navy has
+  // to reach down to 0.35 or the whole sky reads as one grey wash
+  g.addColorStop(0.00, '#0a1226');
+  g.addColorStop(0.22, '#101d3a');
+  g.addColorStop(0.35, '#1e2c4c');
+  g.addColorStop(0.42, '#4a4136');
+  g.addColorStop(0.47, '#8a6438');
+  g.addColorStop(0.50, '#b8843f');
+  g.addColorStop(0.58, '#a87a3c');
+  g.addColorStop(0.72, '#7d5c36');
+  g.addColorStop(1.00, '#4a3a28');
   x.fillStyle = g; x.fillRect(0, 0, W, H);
 
   // cloud: soft overlapping blobs, denser overhead, thinning toward the horizon
@@ -100,7 +152,7 @@ function skyTexture() {
     const cy = Math.pow(Math.random(), 1.5) * H * 0.52;
     const cx = Math.random() * W;
     const r = 26 + Math.random() * 90;
-    const a = 0.05 + Math.random() * 0.13 * (1 - cy / (H * 0.55));
+    const a = 0.03 + Math.random() * 0.08 * (1 - cy / (H * 0.55));
     const rg = x.createRadialGradient(cx, cy, 0, cx, cy, r);
     rg.addColorStop(0, 'rgba(255,247,235,' + a.toFixed(3) + ')');
     rg.addColorStop(1, 'rgba(255,247,235,0)');
@@ -114,6 +166,10 @@ function skyTexture() {
   x.fillStyle = warm; x.fillRect(0, 0, W, H);
 
   const t = new THREE.CanvasTexture(c);
+  // without this the canvas values are read as linear and the whole sky renders
+  // a washed pale grey, which is what the gradient looked like before
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.needsUpdate = true;
   t.mapping = THREE.EquirectangularReflectionMapping;
   return t;
 }
@@ -143,18 +199,23 @@ export function worldHedge(game) {
   const g = lvl.group;
 
   // ---- palette: olive hedge, warm sand, pale gold, stone grey
+  const hedgeMap = hedgeTexture();
   const hedgeMat = new THREE.MeshStandardMaterial({
-    map: hedgeTexture(),
-    roughness: 0.98, metalness: 0.0, color: 0x93a074
+    map: hedgeMap,
+    bumpMap: bumpFrom(hedgeMap.image),
+    bumpScale: 0.55,
+    roughness: 0.96, metalness: 0.0, color: 0xa3b07e
   });
   // dirt, not grass: clods and grit, warm and matte
-  const dirtTex = noiseTexture('#6a5540', ['#5b4834', '#7b644a', '#4c3c2c', '#84705a'], 256, 70, 3200, 1.2, 4.5);
+  // dirt: clods, grit and pebbles at 512, with a bump map, so the floor is not a
+  // brown smear under his feet
+  const dirtTex = noiseTexture('#6a5540', ['#5b4834', '#7b644a', '#4c3c2c', '#84705a', '#8e7a5e'], 512, 90, 9000, 1.0, 5.0);
   const gravelMat = new THREE.MeshStandardMaterial({
-    map: dirtTex, color: 0x8b7660, roughness: 1.0, metalness: 0.0
+    map: dirtTex, bumpMap: bumpFrom(dirtTex.image), bumpScale: 0.5, color: 0x9a8468, roughness: 1.0, metalness: 0.0
   });
+  const floorTex = noiseTexture('#6a5540', ['#5b4834', '#7b644a', '#4c3c2c', '#84705a', '#8e7a5e'], 512, 26, 8000, 0.7, 3.4);
   const mazeFloorMat = new THREE.MeshStandardMaterial({
-    map: noiseTexture('#6a5540', ['#5b4834', '#7b644a', '#4c3c2c', '#84705a'], 256, 18, 2600, 0.8, 3.0),
-    color: 0x8d7862, roughness: 1.0, metalness: 0.0
+    map: floorTex, bumpMap: bumpFrom(floorTex.image), bumpScale: 0.45, color: 0x9c876d, roughness: 1.0, metalness: 0.0
   });
   const canopyMat = new THREE.MeshStandardMaterial({ color: 0x3f5230, roughness: 0.96, metalness: 0.0, flatShading: true });
   const stoneMat = new THREE.MeshStandardMaterial({ color: 0xa89c8a, roughness: 0.85, metalness: 0.0 });
@@ -163,19 +224,14 @@ export function worldHedge(game) {
   const woodMat = new THREE.MeshStandardMaterial({ color: 0x6d543a, roughness: 0.8, metalness: 0.0 });
 
   // ---- sky, light
-  const skyMat = new THREE.MeshBasicMaterial({ map: skyTexture(), side: THREE.BackSide, depthWrite: false, fog: false });
+  // toneMapped off: ACES lifts and desaturates a painted gradient until it is a
+  // pale wash, which is exactly how the sky read before
+  const skyMat = new THREE.MeshBasicMaterial({ map: skyTexture(), side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: false });
   const sky = new THREE.Mesh(new THREE.SphereGeometry(150, 48, 28), skyMat);
   sky.frustumCulled = false;
   g.add(sky);
-  // Basel's autumn sky replaces the painted gradient when it loads: a photographed
-  // forest has trunks at several distances, so the treeline has depth instead of
-  // being one flat band
-  new THREE.TextureLoader().load('assets/textures/sky-nebula-2k.jpg', (tex) => {
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.wrapS = THREE.RepeatWrapping;
-    skyMat.map = tex;
-    skyMat.needsUpdate = true;
-  });
+  // the sky is painted, not photographed: a gradient cannot seam, cannot repeat
+  // and does not carry a dark band into another level's view
   g.add(new THREE.HemisphereLight(0xf2d9b8, 0x4a4436, 0.8));
   g.add(light(0, 0xffd9a8, 12, 70, new THREE.Vector3(-26, 18, 30)));
   g.add(light(0, 0x9fb0c8, 8, 50, new THREE.Vector3(24, 12, -20)));
@@ -344,6 +400,10 @@ export function worldHedge(game) {
     w: MAZE.w, h: MAZE.h, cell: MAZE.cell,
     x0: MAZE.x0, z0: MAZE.z0,
     blocked(x, z) {
+      // a point test, deliberately. Dilating the mask by a shoulder's width closed
+      // the corridor at 367 route cells even at a tenth of a metre, because his
+      // route hugs the hedge in places. Holding the camera off the leaves is the
+      // camera's job, not the mask's.
       const i = Math.floor((x - this.x0) / this.cell);
       const j = Math.floor((z - this.z0) / this.cell);
       if (i < 0 || j < 0 || i >= this.w || j >= this.h) return true;
@@ -351,6 +411,14 @@ export function worldHedge(game) {
     }
   };
   lvl.colliders.push({ grid });
+  // the raw mask, no shoulder width: line of sight uses this, because a door sits
+  // in a wall and the dilated test would call every doorway solid
+  const solid = (x, z) => {
+    const i = Math.floor((x - MAZE.x0) / MAZE.cell);
+    const j = Math.floor((z - MAZE.z0) / MAZE.cell);
+    if (i < 0 || j < 0 || i >= MAZE.w || j >= MAZE.h) return true;
+    return rows[j].charAt(i) !== '1';
+  };
 
   // ---- his maze, as the model he sent
   loadModel('assets/models/maze-basel/maze.glb').then((root) => {
@@ -366,7 +434,7 @@ export function worldHedge(game) {
     // without this lift the camera stands inside the slab, which is exactly the
     // wall of green every spawn frame has been showing.
     root.position.set(0, -(MAZE.floor / s) * sy, 0);
-    const TILE = 2.1;    // metres of wall per hedge-texture tile
+    const TILE = 1.35;   // metres of wall per hedge-texture tile
     root.traverse((o) => {
       if (o.isMesh) {
         const geo = o.geometry;
@@ -439,12 +507,41 @@ export function worldHedge(game) {
   const at = (f) => path[Math.min(path.length - 1, Math.max(0, Math.round((path.length - 1) * f)))];
   const digits = ['3', '8', '4', '9'];
   const collected = new Set();
-  const plate = (text, w = 0.46, h = 0.3) => {
+  // the board, in full screen: the plank is a prop, the puzzle is this. Big text,
+  // high contrast, tap anywhere to close
+  function showBoard() {
+    if (document.getElementById('w1-board')) return;
+    const el = document.createElement('div');
+    el.id = 'w1-board';
+    el.style.cssText = 'position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;' +
+      'align-items:center;justify-content:center;gap:20px;padding:26px;text-align:center;' +
+      'background:rgba(4,8,16,.94);font-family:Cairo,system-ui,sans-serif;color:#f8efdc;' +
+      'touch-action:none;cursor:pointer';
+    const title = document.createElement('div');
+    title.style.cssText = 'font-size:clamp(26px,7vw,40px);font-weight:800;line-height:1.45;white-space:pre-line';
+    title.textContent = T('w1_board');
+    const hint = document.createElement('div');
+    hint.style.cssText = 'font-size:clamp(15px,4vw,21px);font-weight:600;line-height:1.7;' +
+      'white-space:pre-line;color:#e2d2b4;max-width:22em';
+    hint.textContent = T('w1_board_hint');
+    const close = document.createElement('div');
+    close.style.cssText = 'font-size:13px;color:#93a6bf;margin-top:6px';
+    close.textContent = T('w1_board_close');
+    el.append(title, hint, close);
+    const shut = (ev) => { if (ev) ev.stopPropagation(); el.remove(); };
+    el.addEventListener('pointerdown', shut, { passive: true });
+    el.addEventListener('click', shut);
+    document.body.appendChild(el);
+    game.audio.chime();
+  }
+  // the numbers have to be readable from the corridor on a phone, so the plate is
+  // twice the size it was and the digit is near-black on brass
+  const plate = (text, w = 0.78, h = 0.5) => {
     const p = new THREE.Group();
-    const back = box(w + 0.08, h + 0.08, 0.04, brassMat);
+    const back = box(w + 0.1, h + 0.1, 0.05, brassMat);
     p.add(back);
-    const face = textPlane(text, { w: 256, h: 168, bg: '#b08a4a', color: '#1d1508', size: 96, pw: w, ph: h });
-    face.position.z = 0.03;
+    const face = textPlane(text, { w: 256, h: 168, bg: '#c9a15c', color: '#140e04', size: 128, pw: w, ph: h });
+    face.position.z = 0.035;
     p.add(face);
     return p;
   };
@@ -521,11 +618,11 @@ export function worldHedge(game) {
     const post = box(0.14, 2.1, 0.14, woodMat);
     post.position.set(0, 1.05, 0);
     sign.add(post);
-    const plank = box(1.3, 0.62, 0.09, woodMat);
-    plank.position.set(0, 1.62, 0.03);
+    const plank = box(1.72, 0.86, 0.1, woodMat);
+    plank.position.set(0, 1.66, 0.03);
     sign.add(plank);
-    const face = textPlane(T('w1_board'), { w: 768, h: 342, bg: '#c9a878', color: '#33240f', size: 74, pw: 1.26, ph: 0.58, grid: false });
-    face.position.set(0, 1.62, 0.085);
+    const face = textPlane(T('w1_board'), { w: 768, h: 384, bg: '#d9b487', color: '#1d1204', size: 104, pw: 1.66, ph: 0.82, grid: false });
+    face.position.set(0, 1.66, 0.09);
     sign.add(face);
     for (const dy of [-0.17, 0.17]) {
       const bolt = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 6), brassMat);
@@ -533,12 +630,26 @@ export function worldHedge(game) {
       sign.add(bolt);
     }
     g.add(sign);
-    lvl.colliders.push({ x1: sx - 0.14, x2: sx + 0.14, z1: sz - 0.14, z2: sz + 0.14 });
+    // no collider on the post: it stands 1 m off the walking line and a post that
+    // size catching a shoulder is what he felt as being held up in the corridor
+    // the board opens the puzzle in full screen: on the plank itself the words are
+    // too small to read on a phone, which is why tapping it did nothing for him
+    interact(lvl, face, T('w1_read'), () => {
+      showBoard();
+    }, { id: 'board' });
   }
 
   // ---- the chamber at the end: the screen, then three doors
   const [cx, cz] = MAZE.target;
-  const apron = new THREE.Mesh(new THREE.PlaneGeometry(9, 6), polishedMat);
+  // paving, not a bare slab: the chamber floor was a flat grey plane brighter
+  // than everything around it, with no texture and no contact, and it is the
+  // first surface he sees when the corridor opens out
+  const paveTex = noiseTexture('#6b665e', ['#5c5750', '#7a746a', '#514c45', '#847d72'], 512, 34, 7000, 0.8, 4.2);
+  const paveMat = new THREE.MeshStandardMaterial({
+    map: paveTex, bumpMap: bumpFrom(paveTex.image), bumpScale: 0.6,
+    color: 0x7c766c, roughness: 0.82, metalness: 0.02
+  });
+  const apron = new THREE.Mesh(new THREE.PlaneGeometry(9, 6), paveMat);
   apron.rotation.x = -Math.PI / 2;
   apron.position.set(cx, 0.02, cz);
   g.add(apron);
@@ -577,72 +688,160 @@ export function worldHedge(game) {
     else if (screenStage === 1) { screenStage = 2; setScreen(T('w1_screen2')); game.audio.chime(); }
   }, { id: 'screen' });
 
-  // the three doors, in three mediums so the mark is a choice and not a copy
-  const variants = ['painted', 'open', 'true'];
-  const shuffled = variants.slice().sort(() => Math.random() - 0.5);
-  const doorX = [cx - 1.9, cx, cx + 1.9];
+  // ---- the three doors
+  // Numbers, not marks: the board tells him to add up what is on the trees, so the
+  // door that carries the total is his. The other two carry near misses. Each
+  // door is set in a real casing that stands proud of the hedge with the leaf
+  // inside it, because sunk flush into the green they read as holes.
+  const total = digits.reduce((a, b) => a + Number(b), 0);          // 3+8+4+9 = 24
+  const numbers = [total, total - 3, total + 2];
+  const order = numbers.slice().sort(() => Math.random() - 0.5);
+  const mediums = ['painted', 'carved', 'cast'].sort(() => Math.random() - 0.5);
+  // the chamber's far side is open in the middle, so doors placed at a fixed z
+  // were hanging in the opening on two bays and buried in the hedge on the third.
+  // They get a wall to live in, and the wall closes the corridor past it.
+  // where the chamber actually ends, read off the baked mask: the wall face is at
+  // cz - 1.25 for the middle three bays, and the hedge closes in on the left, so
+  // the doors sit inside the open span and the wall panel fills the bays
+  const wallProbe = (x) => { let z = cz; while (z > cz - 8 && !grid.blocked(x, z)) z -= 0.05; return z; };
+  const wallZ = Math.max(wallProbe(cx - 1.6), wallProbe(cx), wallProbe(cx + 1.6));
+  const doorWall = box(5.2, 3.2, 0.5, stoneMat);
+  doorWall.position.set(cx, 1.6, wallZ - 0.24);
+  g.add(doorWall);
+  lvl.colliders.push({ x1: cx - 2.6, x2: cx + 2.6, z1: wallZ - 0.5, z2: wallZ });
+  const doorX = [cx - 1.6, cx, cx + 1.6];
   const doors = [];
+  const doorHolders = [];
+  const doorRefs = [];
   doorX.forEach((x, i) => {
-    const z = cz - 1.4;
-    const frame = box(1.66, 2.72, 0.3, M.metal(0x8f8776, 0.7, 0.35, 0.5));
-    frame.position.set(x, 1.36, z - 0.1);
-    g.add(frame);
-    const leaf = box(1.36, 2.44, 0.12, woodMat);
-    leaf.position.set(x, 1.22, z);
-    g.add(leaf);
-    const strip = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.05), M.emissive(0xffd9a0, 0.0));
-    strip.rotation.x = -Math.PI / 2;
-    strip.position.set(x, 0.015, z + 0.25);
-    g.add(strip);
-    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.24, 10), brassMat);
-    handle.rotation.z = Math.PI / 2;
-    handle.position.set(x + 0.48, 1.05, z + 0.1);
-    g.add(handle);
-
-    const variant = shuffled[i];
-    // three mediums: painted flat, carved into the leaf, cast in metal and proud
-    let mark;
-    if (variant === 'painted') {
-      const m = new THREE.MeshBasicMaterial({ map: eyeTexture('painted'), transparent: true });
-      mark = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.17), m);
-      mark.position.set(x, 1.62, z + 0.062);
-    } else if (variant === 'open') {
-      const m = new THREE.MeshStandardMaterial({ map: eyeTexture('open'), transparent: true, color: 0x6a5a42, roughness: 1.0 });
-      mark = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.16), m);
-      mark.position.set(x, 1.62, z + 0.045);
-    } else {
-      const m = M.metal(0xd8c08a, 0.3, 0.9, 1.2);
-      mark = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.15), m);
-      mark.position.set(x, 1.62, z + 0.09);
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.012, 6, 18), brassMat);
-      ring.position.set(x, 1.62, z + 0.09);
-      g.add(ring);
+    const z = wallZ + 0.02;
+    const num = order[i];
+    const right = num === total;
+    const casing = M.metal(0x8f8776, 0.7, 0.35, 0.5);
+    // jambs and a lintel, 0.42 m proud of the hedge, so the doorway has depth
+    for (const side of [-1, 1]) {
+      const jamb = box(0.2, 2.94, 0.44, casing);
+      jamb.position.set(x + side * 0.92, 1.47, z - 0.02);
+      g.add(jamb);
     }
-    g.add(mark);
-    doors.push({ x, variant, leaf, strip });
-    interact(lvl, leaf, T('w1_open'), () => {
+    const lintel = box(2.06, 0.24, 0.46, casing);
+    lintel.position.set(x, 2.82, z - 0.02);
+    g.add(lintel);
+    const sill = box(2.06, 0.1, 0.5, casing);
+    sill.position.set(x, 0.05, z - 0.02);
+    g.add(sill);
+    // his own door on a holder, so it can swing back when it is the right one.
+    // the primitive leaf stays as the touch target, hidden inside the model.
+    const holder = new THREE.Group();
+    holder.position.set(x, 0.02, z);
+    g.add(holder);
+    doorHolders.push({ holder, x, z });
+    // the touch target is a hidden box in the level's own space, not inside the
+    // holder: a hitbox measured off a child before the holder's transform was
+    // applied landed metres away from the door
+    const leaf = box(1.7, 2.76, 0.42, woodMat);
+    leaf.position.set(x, 1.38, z);
+    leaf.visible = false;
+    g.add(leaf);
+    const strip = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.06), M.emissive(0xffd9a0, 0.0));
+    strip.rotation.x = -Math.PI / 2;
+    strip.position.set(x, 0.02, z + 0.2);
+    g.add(strip);
+    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.3, 10), brassMat);
+    handle.rotation.z = Math.PI / 2;
+    handle.position.set(x + 0.6, 1.16, z - 0.05);
+    g.add(handle);
+    // the number, in three mediums: painted flat, carved in, cast in brass proud
+    const med = mediums[i];
+    let plateMesh;
+    if (med === 'painted') {
+      plateMesh = textPlane(String(num), { w: 256, h: 168, bg: '#efe3c8', color: '#140e06', size: 134, pw: 0.86, ph: 0.56, grid: false });
+    } else if (med === 'carved') {
+      plateMesh = textPlane(String(num), { w: 256, h: 168, bg: '#241809', color: '#e2ba78', size: 134, pw: 0.84, ph: 0.55, grid: false });
+    } else {
+      plateMesh = textPlane(String(num), { w: 256, h: 168, bg: '#c69a3e', color: '#160f03', size: 134, pw: 0.88, ph: 0.58, grid: false });
+    }
+    plateMesh.position.set(0, 1.78, 0.36);
+    holder.add(plateMesh);
+    doors.push({ x, z, num, right, med, leaf, strip });
+
+    const facing = () => {
+      const p = game.engine.pos;
+      const dx = x - p.x, dz = z - p.z;
+      const d = Math.hypot(dx, dz) || 1;
+      if (d > 2.9) return false;
+      const fx = -Math.sin(game.engine.yaw), fz = -Math.cos(game.engine.yaw);
+      return (dx * fx + dz * fz) / d > 0.55;
+    };
+    const doorRef = interact(lvl, leaf, T('w1_open'), () => {
       if (lvl._done) return;
-      if (variant === 'true') {
+      // no opening from behind or through the hedge: he has to be standing in
+      // front of this door and looking at it
+      if (!facing()) { game.toast(T('w1_face'), 1400); return; }
+      if (right) {
         lvl._done = true;
         game.audio.door();
-        strip.material.emissiveIntensity = 2.2;
-        tween(lvl, 1.4, k => { leaf.position.z = z - k * 1.4; });
+        strip.material.emissiveIntensity = 2.4;
+        tween(lvl, 1.4, k => { holder.position.z = z - k * 1.5; });
         game.choose('w1', 'eye', { label: T('w1_eye') });
-        setTimeout(() => game.goto('l1', { variant: 'hedge' }), 1600);
+        setTimeout(() => game.goto(game.nextId('w1'), { variant: 'hedge' }), 1600);
       } else {
+        // wrong: it says so and it stays shut. no teleport, so he can try again
         game.audio.buzz();
-        game.flash('#c9a887', 120);
-        tween(lvl, 0.6, k => { leaf.position.z = z - Math.sin(k * Math.PI) * 0.35; });
-        setTimeout(() => {
-          game.engine.pos.set(lvl._start[0], game.engine.pos.y, lvl._start[1]);
-          game.engine.vel.set(0, 0);
-        }, 700);
+        game.flash('#c2402a', 260);
+        game.toast(T('w1_wrong'), 1600);
+        tween(lvl, 0.5, k => { holder.position.x = x + Math.sin(k * Math.PI * 6) * 0.035; }, () => { holder.position.x = x; });
       }
     }, { id: 'd' + i });
+    doorRefs.push({ ref: doorRef, x, z });
+  });
+
+  // the prompt only exists when there is a door in front of him and nothing
+  // solid in between: he was getting "افتح الباب" while facing a hedge
+  const gate = (ref, x, z) => {
+    const p = game.engine.pos;
+    const dx = x - p.x, dz = z - p.z;
+    const dist = Math.hypot(dx, dz) || 1;
+    if (dist > 2.9) { ref.enabled = false; return; }
+    const fx = -Math.sin(game.engine.yaw), fz = -Math.cos(game.engine.yaw);
+    if ((dx * fx + dz * fz) / dist < 0.55) { ref.enabled = false; return; }
+    for (let k = 1; k <= 6; k++) {
+      const u = k / 8;
+      if (solid(p.x + dx * u, p.z + dz * u)) { ref.enabled = false; return; }
+    }
+    ref.enabled = true;
+  };
+
+  // his keypad door, the same model he sent, on all three: the style he asked for
+  // is the door he supplied, and the leaf that moves is his model on its holder
+  loadModel('assets/models/doors/keypad-door.glb').then((root) => {
+    if (!root) return;
+    // clone every copy BEFORE fitting any of them: a clone taken after the first
+    // door has been scaled inherits that transform and is fitted again on top of
+    // it, which is why only the first bay ever showed the model
+    const models = doorHolders.map((_, i) => (i === 0 ? root : root.clone(true)));
+    models.forEach((m, i) => {
+      // his model is a pair of leaves 2.77 wide x 2.0 tall with the keypad and
+      // handle on +x. turn it to face the corridor, then squeeze x and stretch
+      // y separately: one uniform fit left it 1.4 m tall and squat, the other
+      // 3.5 m wide and spilling past the jambs
+      m.rotation.y = -Math.PI / 2;
+      m.updateMatrixWorld(true);
+      const bb = new THREE.Box3().setFromObject(m);
+      const sz = new THREE.Vector3(); bb.getSize(sz);
+      m.scale.set(1.58 / Math.max(sz.x, 1e-4), 2.5 / Math.max(sz.y, 1e-4), 0.4 / Math.max(sz.z, 1e-4));
+      m.updateMatrixWorld(true);
+      const b2 = new THREE.Box3().setFromObject(m);
+      const c = new THREE.Vector3(); b2.getCenter(c);
+      m.position.x -= c.x; m.position.z -= c.z; m.position.y -= b2.min.y;
+      doorHolders[i].holder.add(m);
+    });
   });
 
   lvl.debugState = () => ({
-    answer: 'd' + doors.findIndex(d => d.variant === 'true'),
+    answer: 'd' + doors.findIndex(d => d.right),
+    total: doors.find(d => d.right) && doors.find(d => d.right).num,
+    doorNumbers: doors.map(d => d.num),
     collected: Array.from(collected),
     box: lvl._box, meshes: lvl._meshes,
     screenStage,
@@ -655,6 +854,7 @@ export function worldHedge(game) {
   };
   lvl.update = (dt) => {
     runTweens(lvl, dt);
+    for (const d of doorRefs) gate(d.ref, d.x, d.z);
     // the sky follows the camera. Fixed at the origin, the far side of the
     // sphere sat 150 m out plus however far the player had walked, past the
     // camera's 160 m far plane, and the clipped gap showed the clear colour as a

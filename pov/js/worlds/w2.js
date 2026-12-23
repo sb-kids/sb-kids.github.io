@@ -1,8 +1,8 @@
-import * as THREE from '../vendor/three.module.js?v=f6be6881';
-import { M, box, textPlane } from '../kit.js?v=f6be6881';
-import { glowSprite, clamp, lerp } from '../util.js?v=f6be6881';
-import { interact, tween, runTweens, light } from '../levels.js?v=f6be6881';
-import { Mirror } from '../reflector.js?v=f6be6881';
+import * as THREE from '../vendor/three.module.js?v=f9434413';
+import { M, box, textPlane } from '../kit.js?v=f9434413';
+import { glowSprite, clamp, lerp } from '../util.js?v=f9434413';
+import { interact, tween, runTweens, light } from '../levels.js?v=f9434413';
+import { Mirror } from '../reflector.js?v=f9434413';
 
 /* =========================================================
    WORLD 2 — عالم المرايا  (the room of mirrors)
@@ -110,6 +110,9 @@ export function worldMirrors(game) {
     const frame = box(w + 0.24, h + 0.24, 0.12, frameMat);
     grp.add(frame);
     const glass = new Mirror(w, h, { textureSize: 512 });
+    // the reflection only exists in the glass: the figure sits on its own layer,
+    // which the mirror's camera sees and the player's camera does not
+    glass.camera.layers.enable(2);
     glass.mesh.position.z = 0.08;
     grp.add(glass.mesh);
     grp.position.set(x, h / 2 + 0.15, z);
@@ -192,6 +195,7 @@ export function worldMirrors(game) {
 
   // ---- the reflection: half a second behind him, and it walks its own way
   const ghost = reflectionFigure();
+  ghost.traverse(o => o.layers.set(2));
   g.add(ghost);
   const trail = [];
   let stillFor = 0;

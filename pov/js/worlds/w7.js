@@ -1,8 +1,8 @@
-import * as THREE from '../vendor/three.module.js?v=f6be6881';
-import { loadModel, fitInto } from '../models.js?v=f6be6881';
-import { M, box, textPlane } from '../kit.js?v=f6be6881';
-import { glowSprite, clamp, lerp } from '../util.js?v=f6be6881';
-import { interact, tween, runTweens, light } from '../levels.js?v=f6be6881';
+import * as THREE from '../vendor/three.module.js?v=f9434413';
+import { loadModel, fitInto } from '../models.js?v=f9434413';
+import { M, box, textPlane } from '../kit.js?v=f9434413';
+import { glowSprite, clamp, lerp } from '../util.js?v=f9434413';
+import { interact, tween, runTweens, light } from '../levels.js?v=f9434413';
 
 /* =========================================================
    WORLD 7 — الظل  (the shadow)
@@ -247,7 +247,7 @@ export function worldShadow(game) {
         strip.material.emissiveIntensity = 2.4;
         tween(lvl, 1.5, k => { leaf.position.z = -14.68 - k * 1.5; });
         game.choose('l7', 'shadow', { label: T('w7_pick') });
-        setTimeout(() => game.goto('arena', { variant: 'shadow' }), 1700);
+        setTimeout(() => game.goto(game.nextId('l7'), { variant: 'shadow' }), 1700);
       } else {
         game.audio.buzz();
         game.flash('#8ea4d8', 130);

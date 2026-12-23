@@ -1,10 +1,10 @@
-import * as THREE from './vendor/three.module.js?v=f6be6881';
+import * as THREE from './vendor/three.module.js?v=f9434413';
 import {
   M, box, makeRoom, ceilingPanel, dustField, textPlane, makeDoor, makeVent,
   makeConsole, makeCrate, makePipe, makePedestal, blurCloud, makeGate, makeMonument
-} from './kit.js?v=f6be6881';
-import { glowSprite, screenTexture, clamp, lerp, damp, mulberry32, lightPoolTexture } from './util.js?v=f6be6881';
-import { CONFIG } from './config.js?v=f6be6881';
+} from './kit.js?v=f9434413';
+import { glowSprite, screenTexture, clamp, lerp, damp, mulberry32, lightPoolTexture } from './util.js?v=f9434413';
+import { CONFIG } from './config.js?v=f9434413';
 
 /* ---------- shared helpers ---------- */
 function plane(w, h, mat, x, y, z, ry) {
@@ -18,6 +18,11 @@ export function interact(level, object, label, onInteract, opts = {}) {
   object.userData.__interactRef = ref;
   // a generous invisible target so a small object is still easy to hit with a thumb
   if (opts.hit !== false) {
+    // the parent chain has to be up to date before the box is measured: a sign or
+    // a tree is positioned after its parts are built, so a world-space box taken
+    // here landed at the maze origin and the invisible target sat 25 m from the
+    // plank it was meant to cover
+    object.updateWorldMatrix(true, true);
     const bb = new THREE.Box3().setFromObject(object);
     if (!bb.isEmpty()) {
       const size = new THREE.Vector3(), center = new THREE.Vector3();
