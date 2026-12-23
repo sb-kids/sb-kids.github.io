@@ -1,7 +1,7 @@
 /* Shared construction kit: every room in the game is built from these pieces. */
-import * as THREE from './vendor/three.module.js?v=ac6d0eac';
-import { panelTexture, floorTexture, glowSprite, lightPoolTexture, screenTexture, roundedSlab, canvas, fitText, mulberry32, clamp } from './util.js?v=ac6d0eac';
-import { LANG } from './config.js?v=ac6d0eac';
+import * as THREE from './vendor/three.module.js?v=ffa4bd3c';
+import { panelTexture, floorTexture, glowSprite, lightPoolTexture, screenTexture, roundedSlab, canvas, fitText, mulberry32, clamp } from './util.js?v=ffa4bd3c';
+import { LANG } from './config.js?v=ffa4bd3c';
 
 const geoCache = new Map();
 export function boxGeo(w, h, d) {
