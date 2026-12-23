@@ -390,7 +390,7 @@ window.SB_DATA = {
       published: "ديسمبر 2026",
       vertical: true,
       youtube: "https://youtu.be/5x-xM1G3URg",
-      tiktok: "",
+      tiktok: "https://www.tiktok.com/@sb23132/video/7722205969115008308",
       experience: "",
       experienceNote: "لعبة أنتيثيرا لسه بتتبني."
     },
@@ -408,7 +408,7 @@ window.SB_DATA = {
       published: "ديسمبر 2026",
       vertical: true,
       youtube: "https://youtu.be/Osxc_8CVeOQ",
-      tiktok: "",
+      tiktok: "https://www.tiktok.com/@sb23132/video/7722407939809578260",
       experience: "",
       experienceNote: "التجربة التفاعلية لسه بتتبني."
     },
@@ -425,7 +425,7 @@ window.SB_DATA = {
       published: "ديسمبر 2026",
       vertical: true,
       youtube: "https://youtu.be/TMJmbqbaF5Y",
-      tiktok: "",
+      tiktok: "https://www.tiktok.com/@sb23132/video/7722408257280642325",
       experience: "",
       experienceNote: "التجربة التفاعلية لسه بتتبني."
     },
@@ -442,7 +442,7 @@ window.SB_DATA = {
       published: "ديسمبر 2026",
       vertical: true,
       youtube: "https://youtu.be/K8DQFDDzUqg",
-      tiktok: "",
+      tiktok: "https://www.tiktok.com/@sb23132/video/7722408651750690100",
       experience: "",
       experienceNote: "التجربة التفاعلية لسه بتتبني."
     },
@@ -459,7 +459,7 @@ window.SB_DATA = {
       published: "ديسمبر 2026",
       vertical: true,
       youtube: "https://youtu.be/5tInUMcUW_A",
-      tiktok: "",
+      tiktok: "https://www.tiktok.com/@sb23132/video/7722404901992631558",
       experience: "",
       experienceNote: "التجربة التفاعلية لسه بتتبني."
     }

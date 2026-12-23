@@ -430,6 +430,16 @@
         }
         note.textContent = F(ep, "experienceNote") || T("episode.expSoonNote");
       }
+      if (ep.tiktok && !qs("#ep-tiktok")) {
+        var tl = document.createElement("a");
+        tl.id = "ep-tiktok";
+        tl.className = "btn btn-ghost ep-tiktok";
+        tl.href = ep.tiktok;
+        tl.target = "_blank";
+        tl.rel = "noopener noreferrer";
+        tl.textContent = T("episode.watchTT");
+        cta.parentNode.insertBefore(tl, cta.nextSibling);
+      }
     }
 
     var shell = qs("#player");
