@@ -1,9 +1,9 @@
-import * as THREE from '../vendor/three.module.js?v=af6dede9';
-import { M, box, textPlane } from '../kit.js?v=af6dede9';
-import { glowSprite, clamp, lerp } from '../util.js?v=af6dede9';
-import { interact, tween, runTweens, light } from '../levels.js?v=af6dede9';
-import { loadModel } from '../models.js?v=af6dede9';
-import { MAZE } from './w1-maze-data.js?v=af6dede9';
+import * as THREE from '../vendor/three.module.js?v=f6be6881';
+import { M, box, textPlane } from '../kit.js?v=f6be6881';
+import { glowSprite, clamp, lerp } from '../util.js?v=f6be6881';
+import { interact, tween, runTweens, light } from '../levels.js?v=f6be6881';
+import { loadModel } from '../models.js?v=f6be6881';
+import { MAZE } from './w1-maze-data.js?v=f6be6881';
 
 /* =========================================================
    WORLD 1 — سور الشجر  (the hedge maze)
@@ -165,6 +165,7 @@ export function worldHedge(game) {
   // ---- sky, light
   const skyMat = new THREE.MeshBasicMaterial({ map: skyTexture(), side: THREE.BackSide, depthWrite: false, fog: false });
   const sky = new THREE.Mesh(new THREE.SphereGeometry(150, 48, 28), skyMat);
+  sky.frustumCulled = false;
   g.add(sky);
   // Basel's autumn sky replaces the painted gradient when it loads: a photographed
   // forest has trunks at several distances, so the treeline has depth instead of
@@ -181,7 +182,9 @@ export function worldHedge(game) {
 
   const halfW = MAZE.foot[0] / 2, halfD = MAZE.foot[1] / 2;
   lvl.bounds = { x1: -halfW - 2, x2: halfW + 2, z1: -halfD - 2, z2: halfD + 2 };
-  lvl.fog = { color: 0x9fb2c6, density: 0.0075 };
+  // fog pulled to the sky's own horizon band: the old pale grey haze turned the
+  // far treeline grey, which is the shard colour Basel saw
+  lvl.fog = { color: 0x5aa2ba, density: 0.004 };
 
   // ---- ground, and a far treeline so the sand never runs to the edge of the world
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), gravelMat);
@@ -196,55 +199,143 @@ export function worldHedge(game) {
   mazeFloor.rotation.x = -Math.PI / 2;
   mazeFloor.position.set(MAZE.x0 + MAZE.foot[0] / 2, 0.012, MAZE.z0 + MAZE.foot[1] / 2);
   g.add(mazeFloor);
-  // trees in three distance bands, each band paler and hazier than the one in
-  // front of it: a single ring of identical crowns read as a flat cut-out
-  const band = (count, r0, r1, h0, h1, tint, opacity) => {
+  // ---- treeline
+  // Three bands, each one merged into a single mesh: as separate crowns the far
+  // band was 56 islands 13 m apart, and against a blue sky every lit facet
+  // turned the pale grey of the fog, so the horizon read as broken shards
+  // instead of a wood. Crowns are now packed until neighbours touch, cooled
+  // toward the sky's own blue, and only yawed: a flattened clump rolled on all
+  // three axes is a flat plate, and a flat plate on the skyline is a shard.
+  const mergeParts = (parts) => {
+    const pos = [], nor = [], col = [];
+    const v = new THREE.Vector3(), nm = new THREE.Matrix3(), c = new THREE.Color();
+    for (const part of parts) {
+      const src = part.geo.index ? part.geo.toNonIndexed() : part.geo;
+      const p = src.attributes.position, n = src.attributes.normal;
+      nm.getNormalMatrix(part.mat);
+      c.setHex(part.color);
+      for (let i = 0; i < p.count; i++) {
+        v.fromBufferAttribute(p, i).applyMatrix4(part.mat); pos.push(v.x, v.y, v.z);
+        v.fromBufferAttribute(n, i).applyNormalMatrix(nm).normalize(); nor.push(v.x, v.y, v.z);
+        col.push(c.r, c.g, c.b);
+      }
+      if (src !== part.geo) src.dispose();
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    geo.computeBoundingSphere();
+    return geo;
+  };
+  // unlit on purpose: with the level's warm key light on it, every facet of the
+  // far band blew out to a pale facet, and a pale facet on the skyline is a
+  // shard. The shade is baked into the vertex colours instead, so the wood keeps
+  // one calm tone and the fog alone lifts it toward the sky.
+  const treeMat = new THREE.MeshBasicMaterial({ vertexColors: true, fog: true });
+  const lumpGeo = new THREE.IcosahedronGeometry(1, 0);
+  const lumpVariants = [];
+  for (let vi = 0; vi < 6; vi++) {
+    const gv = lumpGeo.clone();
+    const vp = gv.attributes.position;
+    for (let i = 0; i < vp.count; i++) {
+      vp.setXYZ(i, vp.getX(i) * (1 + (Math.random() - 0.5) * 0.3),
+        vp.getY(i) * (1 + (Math.random() - 0.5) * 0.3),
+        vp.getZ(i) * (1 + (Math.random() - 0.5) * 0.3));
+    }
+    gv.computeVertexNormals();
+    lumpVariants.push(gv);
+  }
+  const trunkGeo = new THREE.CylinderGeometry(0.3, 0.55, 1, 5);
+  const band = (count, r0, r1, h0, h1, base) => {
+    const parts = [];
+    const baseCol = new THREE.Color(base);
     for (let i = 0; i < count; i++) {
-      const a = (i / count) * Math.PI * 2 + Math.random() * 0.08;
+      // even spacing with a small yaw jitter, so the ring closes instead of
+      // leaving gaps of bare sky between trees
+      const a = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * (Math.PI * 2 / count) * 0.7;
       const r = r0 + Math.random() * (r1 - r0);
       const h = h0 + Math.random() * (h1 - h0);
       const px = Math.cos(a) * r, pz = Math.sin(a) * r;
-      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.28 + h * 0.02, 0.5 + h * 0.03, h * 0.5, 5), woodMat);
-      trunk.position.set(px, h * 0.25, pz);
-      g.add(trunk);
-      const cm = canopyMat.clone();
-      cm.color = new THREE.Color(tint).offsetHSL((Math.random() - 0.5) * 0.02, -0.05, (Math.random() - 0.5) * 0.07);
-      cm.transparent = opacity < 1;
-      cm.opacity = opacity;
-      const crowns = 4 + (i % 3);
-      for (let k = 0; k < crowns; k++) {
-        const cr = h * (0.15 + Math.random() * 0.12);
-        // angular, jittered clumps instead of smooth spheres: a sphere on the
-        // skyline reads as a green mound, a broken outline reads as foliage
-        const geo = new THREE.IcosahedronGeometry(cr, 0);
-        const vp = geo.attributes.position;
-        for (let vi = 0; vi < vp.count; vi++) {
-          const jx = 1 + (Math.random() - 0.5) * 0.45;
-          const jy = 1 + (Math.random() - 0.5) * 0.45;
-          const jz = 1 + (Math.random() - 0.5) * 0.45;
-          vp.setXYZ(vi, vp.getX(vi) * jx, vp.getY(vi) * jy, vp.getZ(vi) * jz);
-        }
-        geo.computeVertexNormals();
-        const crown = new THREE.Mesh(geo, cm);
-        crown.position.set(px + (Math.random() - 0.5) * h * 0.36, h * (0.5 + Math.random() * 0.24), pz + (Math.random() - 0.5) * h * 0.36);
-        crown.scale.set(1.2, 0.72 + Math.random() * 0.2, 1.2);
-        crown.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
-        g.add(crown);
+      parts.push({
+        geo: trunkGeo, color: 0x2b2a24,
+        mat: new THREE.Matrix4().compose(new THREE.Vector3(px, h * 0.3, pz), new THREE.Quaternion(),
+          new THREE.Vector3(1 + h * 0.02, h * 0.62, 1 + h * 0.02))
+      });
+      const lumps = 4 + (i % 3);
+      for (let k = 0; k < lumps; k++) {
+        const cr = h * (0.24 + Math.random() * 0.09);
+        const ang = (k / lumps) * Math.PI * 2 + Math.random();
+        const rr = h * (0.1 + Math.random() * 0.18);
+        const hy = h * (0.52 + Math.random() * 0.2);
+        parts.push({
+          geo: lumpVariants[k % lumpVariants.length],
+          color: baseCol.clone().multiplyScalar(0.84 + (hy / h) * 0.3 + (Math.random() - 0.5) * 0.14).getHex(),
+          mat: new THREE.Matrix4().compose(
+            new THREE.Vector3(px + Math.cos(ang) * rr, hy, pz + Math.sin(ang) * rr),
+            new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.random() * 6.283),
+            new THREE.Vector3(cr, cr * (0.82 + Math.random() * 0.22), cr))
+        });
       }
     }
+    const mesh = new THREE.Mesh(mergeParts(parts), treeMat);
+    mesh.frustumCulled = false;
+    g.add(mesh);
   };
   // the near band stays low so its crowns sit at the hedge line rather than
-  // alone against the sky; height and haze both grow with distance
-  band(44, 42, 58, 4, 7, 0x2f3a1c, 1.0);
-  band(48, 62, 90, 7, 12, 0x39451f, 1.0);
-  band(56, 94, 145, 11, 20, 0x4b5632, 0.97);
-  for (let i = 0; i < 40; i++) {                // low scrub between the trunks
-    const a = Math.random() * Math.PI * 2;
-    const r = 46 + Math.random() * 34;
-    const b = new THREE.Mesh(new THREE.SphereGeometry(0.9 + Math.random() * 1.5, 5, 4), canopyMat);
-    b.position.set(Math.cos(a) * r, 0.7 + Math.random() * 0.5, Math.sin(a) * r);
-    b.scale.set(1.4, 0.7, 1.4);
-    g.add(b);
+  // alone against the sky; height grows with distance and the fog does the haze
+  band(96, 42, 58, 4.5, 7.5, 0x2e3d36);
+  band(120, 62, 90, 7, 11, 0x384b42);
+  band(200, 94, 134, 7, 10, 0x425750);
+  // a smooth ridge behind the trees. On its own the far band was a sawtooth of
+  // single facets on the skyline, which is what reads as broken geometry; with a
+  // soft hillside behind it the same crowns become texture instead of shards.
+  {
+    const R = 138, segs = 240, rows = 5;
+    const cBot = new THREE.Color(0x28373b), cTop = new THREE.Color(0x35484d);
+    const hAt = (a) => 10 + 4 * Math.sin(3 * a + 0.7) + 2.5 * Math.sin(7 * a + 2.1) + 1.5 * Math.sin(13 * a + 4.2);
+    const pt = (i, j) => {
+      const a = (i / segs) * Math.PI * 2, top = hAt(a);
+      return [Math.cos(a) * R, -1 + (top + 1) * (j / rows), Math.sin(a) * R, j / rows];
+    };
+    const pos = [], col = [], c = new THREE.Color();
+    const tri = (A, B, C) => {
+      for (const v of [A, B, C]) {
+        pos.push(v[0], v[1], v[2]);
+        c.copy(cBot).lerp(cTop, v[3]);
+        col.push(c.r, c.g, c.b);
+      }
+    };
+    for (let i = 0; i < segs; i++) {
+      for (let j = 0; j < rows; j++) {
+        tri(pt(i, j), pt(i + 1, j), pt(i, j + 1));
+        tri(pt(i + 1, j), pt(i + 1, j + 1), pt(i, j + 1));
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    geo.computeBoundingSphere();
+    const ridge = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, fog: true, side: THREE.DoubleSide }));
+    ridge.frustumCulled = false;
+    g.add(ridge);
+  }
+  {
+    const scrub = [];                            // low scrub between the trunks
+    for (let i = 0; i < 40; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const r = 46 + Math.random() * 34;
+      const s = 0.9 + Math.random() * 1.5;
+      scrub.push({
+        geo: lumpVariants[i % lumpVariants.length], color: 0x2b3a33,
+        mat: new THREE.Matrix4().compose(new THREE.Vector3(Math.cos(a) * r, 0.5 + Math.random() * 0.4, Math.sin(a) * r),
+          new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.random() * 6.283),
+          new THREE.Vector3(s * 1.4, s * 0.7, s * 1.4))
+      });
+    }
+    const mesh = new THREE.Mesh(mergeParts(scrub), treeMat);
+    mesh.frustumCulled = false;
+    g.add(mesh);
   }
 
   // ---- the walkable mask, baked from his top-down plan
@@ -562,6 +653,13 @@ export function worldHedge(game) {
     game.setLevelTitle(T('w1_name'), 1);
     setScreen(T('w1_screen0'));
   };
-  lvl.update = (dt) => runTweens(lvl, dt);
+  lvl.update = (dt) => {
+    runTweens(lvl, dt);
+    // the sky follows the camera. Fixed at the origin, the far side of the
+    // sphere sat 150 m out plus however far the player had walked, past the
+    // camera's 160 m far plane, and the clipped gap showed the clear colour as a
+    // black shape hanging in the sky. That shape is the mark Basel kept seeing.
+    sky.position.copy(game.engine.camera.position);
+  };
   return lvl;
 }
