@@ -1,12 +1,12 @@
 import * as THREE from 'three';
-import { Engine } from './engine.js?v=fc6e11a7';
-import { GameAudio } from './audio.js?v=fc6e11a7';
-import { UI } from './ui.js?v=fc6e11a7';
-import { CONFIG, T, LANG, setLang } from './config.js?v=fc6e11a7';
-import { disposeTree } from './util.js?v=fc6e11a7';
-import * as LV from './levels.js?v=fc6e11a7';
-import { worldHedge } from './worlds/w1.js?v=fc6e11a7';
-import { worldPressure } from './worlds/w2-pressure.js?v=fc6e11a7';
+import { Engine } from './engine.js?v=482e90c2';
+import { GameAudio } from './audio.js?v=482e90c2';
+import { UI } from './ui.js?v=482e90c2';
+import { CONFIG, T, LANG, setLang } from './config.js?v=482e90c2';
+import { disposeTree } from './util.js?v=482e90c2';
+import * as LV from './levels.js?v=482e90c2';
+import { worldHedge } from './worlds/w1.js?v=482e90c2';
+import { worldPressure } from './worlds/w2-pressure.js?v=482e90c2';
 
 const LEVELS = {
   w1: worldHedge,
@@ -240,7 +240,10 @@ class Game {
     }
     if (!this.state.startedAt) { this.state.startedAt = Date.now(); this.save(); }
     if (resume && this.state.stage) this.goto(this.state.stage, { variant: this.state.variant });
-    else this.goto('w1', {});
+    // open on the first room of the order that was dealt, not on a hard-coded
+    // world: the chip number comes from that order, so opening on w1 while the
+    // shuffle put w2p first showed him chip 2 and skipped a room entirely
+    else this.goto(this.order()[0], {});
   }
 
   redoLevel() {

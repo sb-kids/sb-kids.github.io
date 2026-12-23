@@ -1,10 +1,10 @@
-import * as THREE from '../vendor/three.module.js?v=fc6e11a7';
-import { M, box, textPlane } from '../kit.js?v=fc6e11a7';
-import { glowSprite, clamp, lerp } from '../util.js?v=fc6e11a7';
-import { interact, tween, runTweens, light } from '../levels.js?v=fc6e11a7';
-import { loadModel, fitInto } from '../models.js?v=fc6e11a7';
-import { MAZE } from './w1-maze-data.js?v=fc6e11a7';
-import { loadWhiteDoor, whiteDoor, swingLeaf, darkRecess } from './white-door.js?v=fc6e11a7';
+import * as THREE from '../vendor/three.module.js?v=482e90c2';
+import { M, box, textPlane } from '../kit.js?v=482e90c2';
+import { glowSprite, clamp, lerp } from '../util.js?v=482e90c2';
+import { interact, tween, runTweens, light } from '../levels.js?v=482e90c2';
+import { loadModel, fitInto } from '../models.js?v=482e90c2';
+import { MAZE } from './w1-maze-data.js?v=482e90c2';
+import { loadWhiteDoor, whiteDoor, swingLeaf, darkRecess } from './white-door.js?v=482e90c2';
 
 /* =========================================================
    WORLD 1 — سور الشجر  (the hedge maze)

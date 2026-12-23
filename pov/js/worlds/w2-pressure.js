@@ -1,8 +1,8 @@
-import * as THREE from '../vendor/three.module.js?v=fc6e11a7';
-import { loadWhiteDoor, whiteDoor, swingLeaf, darkRecess } from './white-door.js?v=fc6e11a7';
-import { M, box, textPlane } from '../kit.js?v=fc6e11a7';
-import { glowSprite, clamp, lerp } from '../util.js?v=fc6e11a7';
-import { interact, tween, runTweens, light } from '../levels.js?v=fc6e11a7';
+import * as THREE from '../vendor/three.module.js?v=482e90c2';
+import { loadWhiteDoor, whiteDoor, swingLeaf, darkRecess } from './white-door.js?v=482e90c2';
+import { M, box, textPlane } from '../kit.js?v=482e90c2';
+import { glowSprite, clamp, lerp } from '../util.js?v=482e90c2';
+import { interact, tween, runTweens, light } from '../levels.js?v=482e90c2';
 
 /* =========================================================
    WORLD 2 — الحيطة اللي بتقرب  (the wall that comes close)
@@ -213,7 +213,9 @@ export function worldPressure(game) {
   lvl.spawn = { x: 0, z: R - 0.8, yaw: 0, pitch: 0 };
 
   const sides = ['n', 'e', 'w'];
-  const answerSide = sides[Math.floor(Math.random() * 4)];
+  // three doors, so the draw is over three: rolling 0-3 could hand back undefined,
+  // and a room whose answer side is undefined has no right door at all
+  const answerSide = sides[Math.floor(Math.random() * sides.length)];
 
   // ---- palette
   const wallTex = plankTexture('#b98a4e', 'rgba(70,44,18,0.45)', '#c49459');
@@ -503,7 +505,9 @@ export function worldPressure(game) {
   g.add(light(0, 0xffd9a8, 2.4, 6, new THREE.Vector3(0, 2.4, 0.6)));
 
   // ---- state
-  let held = false;
+  // null, not false: the pickup guard and the slot both test against null, so a
+  // false initial value read as 'already holding' and no piece could ever be taken
+  let held = null;
   let placed = 0;
   let timeLeft = TOTAL;
   // what the clock shows: the time until the walls reach him where he stands,
@@ -712,7 +716,8 @@ export function worldPressure(game) {
     wallCols[3].x1 = lo - 0.4; wallCols[3].x2 = hi + 0.4; wallCols[3].z1 = hi; wallCols[3].z2 = hi + 0.4;
 
     // the piece in his hand sits low in the frame, so it reads as carried
-    if (held) {
+    // (tested against null: piece 0 is a real piece and 0 is falsy)
+    if (held !== null) {
       const cam = game.engine.camera;
       const v = new THREE.Vector3(0.16, -0.17, -0.42).applyMatrix4(cam.matrixWorld);
       hand.position.copy(v);
