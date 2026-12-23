@@ -1,9 +1,9 @@
-import * as THREE from '../vendor/three.module.js?v=f9434413';
-import { M, box, textPlane } from '../kit.js?v=f9434413';
-import { glowSprite, clamp, lerp } from '../util.js?v=f9434413';
-import { interact, tween, runTweens, light } from '../levels.js?v=f9434413';
-import { loadModel, fitInto } from '../models.js?v=f9434413';
-import { MAZE } from './w1-maze-data.js?v=f9434413';
+import * as THREE from '../vendor/three.module.js?v=061b02c5';
+import { M, box, textPlane } from '../kit.js?v=061b02c5';
+import { glowSprite, clamp, lerp } from '../util.js?v=061b02c5';
+import { interact, tween, runTweens, light } from '../levels.js?v=061b02c5';
+import { loadModel, fitInto } from '../models.js?v=061b02c5';
+import { MAZE } from './w1-maze-data.js?v=061b02c5';
 
 /* =========================================================
    WORLD 1 — سور الشجر  (the hedge maze)
@@ -203,15 +203,41 @@ export function worldHedge(game) {
   const hedgeMat = new THREE.MeshStandardMaterial({
     map: hedgeMap,
     bumpMap: bumpFrom(hedgeMap.image),
-    bumpScale: 0.55,
-    roughness: 0.96, metalness: 0.0, color: 0xa3b07e
+    bumpScale: 0.95,
+    roughness: 0.94, metalness: 0.0, color: 0x9fae78
   });
   // dirt, not grass: clods and grit, warm and matte
   // dirt: clods, grit and pebbles at 512, with a bump map, so the floor is not a
   // brown smear under his feet
   const dirtTex = noiseTexture('#6a5540', ['#5b4834', '#7b644a', '#4c3c2c', '#84705a', '#8e7a5e'], 512, 90, 9000, 1.0, 5.0);
+  {
+    // the dirt alone reads as one brown tone at distance: pebbles with a dark
+    // underside and a lit top give it structure the eye can hold, and a few long
+    // ruts break up the middle distance
+    const dc = dirtTex.image.getContext('2d');
+    for (let i = 0; i < 520; i++) {
+      const px = Math.random() * 512, py = Math.random() * 512;
+      const r = 1.6 + Math.random() * 3.4;
+      dc.fillStyle = 'rgba(40,28,16,0.35)';
+      dc.beginPath(); dc.ellipse(px, py + r * 0.5, r, r * 0.55, 0, 0, Math.PI * 2); dc.fill();
+      dc.fillStyle = ['#a89273', '#8f7a5c', '#b6a184', '#6f5c45'][i % 4];
+      dc.beginPath(); dc.ellipse(px, py, r, r * 0.7, Math.random(), 0, Math.PI * 2); dc.fill();
+      dc.fillStyle = 'rgba(255,244,222,0.35)';
+      dc.beginPath(); dc.ellipse(px - r * 0.25, py - r * 0.3, r * 0.45, r * 0.28, 0, 0, Math.PI * 2); dc.fill();
+    }
+    for (let i = 0; i < 7; i++) {
+      dc.strokeStyle = 'rgba(52,38,22,0.22)';
+      dc.lineWidth = 3 + Math.random() * 5;
+      const y0 = Math.random() * 512;
+      dc.beginPath();
+      dc.moveTo(0, y0);
+      dc.bezierCurveTo(170, y0 + (Math.random() - 0.5) * 90, 340, y0 + (Math.random() - 0.5) * 90, 512, y0 + (Math.random() - 0.5) * 60);
+      dc.stroke();
+    }
+    dirtTex.needsUpdate = true;
+  }
   const gravelMat = new THREE.MeshStandardMaterial({
-    map: dirtTex, bumpMap: bumpFrom(dirtTex.image), bumpScale: 0.5, color: 0x9a8468, roughness: 1.0, metalness: 0.0
+    map: dirtTex, bumpMap: bumpFrom(dirtTex.image), bumpScale: 0.85, color: 0x9a8468, roughness: 1.0, metalness: 0.0
   });
   const floorTex = noiseTexture('#6a5540', ['#5b4834', '#7b644a', '#4c3c2c', '#84705a', '#8e7a5e'], 512, 26, 8000, 0.7, 3.4);
   const mazeFloorMat = new THREE.MeshStandardMaterial({
@@ -235,6 +261,13 @@ export function worldHedge(game) {
   g.add(new THREE.HemisphereLight(0xf2d9b8, 0x4a4436, 0.8));
   g.add(light(0, 0xffd9a8, 12, 70, new THREE.Vector3(-26, 18, 30)));
   g.add(light(0, 0x9fb0c8, 8, 50, new THREE.Vector3(24, 12, -20)));
+  // the sun itself, with a direction rather than a glow: hedge faces turned to it
+  // pick up warm light, the ones turned away fall into shade, and the maze stops
+  // reading as one flat green wall
+  const sun = new THREE.DirectionalLight(0xffe3b4, 1.25);
+  sun.position.set(-34, 26, 22);
+  sun.target.position.set(0, 0, 0);
+  g.add(sun); g.add(sun.target);
 
   const halfW = MAZE.foot[0] / 2, halfD = MAZE.foot[1] / 2;
   lvl.bounds = { x1: -halfW - 2, x2: halfW + 2, z1: -halfD - 2, z2: halfD + 2 };

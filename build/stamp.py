@@ -35,6 +35,15 @@ ASSET_RE = re.compile(r'((?:href|src)=")((?:assets|data|pov)/[^"?#]+)(?:\?v=[^"#
 JS_ASSET_RE = re.compile(r'("|\')((?:assets|data)/[^"\'?#]+\.(?:js|css|svg))(\?v=[^"\'#]*)?(\1)')
 MARK_START = "<!-- sb-build:start -->"
 MARK_END = "<!-- sb-build:end -->"
+# a file carrying this marker is never rewritten: a page that pins an asset URL
+# (a precache list, an integrity hash, anything outside the page) must opt out, or
+# the rewrite would change a URL that something else is holding a copy of, and it
+# would fail silently for whoever has the old one cached.
+NO_STAMP = "sb-no-stamp"
+
+
+def opted_out(text):
+    return NO_STAMP in text
 
 CHECKER = """%(start)s
 <meta name="sb-build" content="%(ver)s">
@@ -90,6 +99,8 @@ def git_commit():
 
 def stamp_html(path, ver):
     s = open(path, encoding="utf-8").read()
+    if opted_out(s):
+        return False
     s = ASSET_RE.sub(lambda m: m.group(1) + m.group(2) + "?v=" + ver + m.group(3), s)
     block = CHECKER % {"start": MARK_START, "ver": ver, "end": MARK_END}
     if MARK_START in s:
@@ -97,10 +108,13 @@ def stamp_html(path, ver):
     else:
         s = s.replace("</head>", block + "\n</head>", 1)
     open(path, "w", encoding="utf-8").write(s)
+    return True
 
 
 def stamp_js(path, ver):
     s = open(path, encoding="utf-8").read()
+    if opted_out(s):
+        return False
     new = JS_ASSET_RE.sub(lambda m: m.group(1) + m.group(2) + "?v=" + ver + m.group(4), s)
     if new != s:
         open(path, "w", encoding="utf-8").write(new)
@@ -131,11 +145,17 @@ def main():
         force = sys.argv[sys.argv.index("--set") + 1]
     paths = deployable()
     ver = force or version_of(paths)
+    skipped = []
     for rel in paths:
+        done = None
         if rel.endswith(STAMPED_EXT):
-            stamp_html(os.path.join(ROOT, rel), ver)
+            done = stamp_html(os.path.join(ROOT, rel), ver)
         elif rel in ("data/episodes.js",):
-            stamp_js(os.path.join(ROOT, rel), ver)
+            done = stamp_js(os.path.join(ROOT, rel), ver)
+        if done is False:
+            skipped.append(rel)
+    if skipped:
+        print("no-stamp, left alone: " + ", ".join(skipped))
     meta = {"version": ver, "built": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
             "commit": git_commit()}
     open(os.path.join(ROOT, "build.json"), "w").write(json.dumps(meta, indent=1) + "\n")

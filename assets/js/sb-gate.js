@@ -140,6 +140,7 @@
   }
 
   function addRibbon(entry) {
+    if (entry && entry.ribbon === false) return;   // the page carries its own chip
     if (document.querySelector(".sb-wip-ribbon")) return;
     var r = document.createElement("div");
     r.className = "sb-wip-ribbon";

@@ -1,0 +1,614 @@
+import * as THREE from '../vendor/three.module.js?v=061b02c5';
+import { M, box, textPlane } from '../kit.js?v=061b02c5';
+import { glowSprite, clamp, lerp } from '../util.js?v=061b02c5';
+import { interact, tween, runTweens, light } from '../levels.js?v=061b02c5';
+
+/* =========================================================
+   WORLD 2 — الحيطة اللي بتقرب  (the wall that comes close)
+   a 4 x 4 room of honey wood that closes in at one centimetre a second, a five
+   minute clock, and a 24 piece jigsaw whose finished picture is the room seen
+   from above with one wall missing. that missing wall is the door. the pressure
+   and the answer are the same thing: the room takes the space you need to work.
+
+   palette: honey, cream, burnt brown, gold. no red, no bloom, no shake.
+   ========================================================= */
+
+function plankTexture(tone, line, light) {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 512;
+  const x = c.getContext('2d');
+  // four boards across the tile, each its own tone: one flat orange is what made
+  // the room read as a blockout
+  const tones = ['#b98a4e', '#a97c42', '#c2904f', '#a3743c'];
+  const seam = '#6b451f';
+  const bw = 128;
+  for (let i = 0; i < 4; i++) {
+    const t = tones[i % tones.length];
+    x.fillStyle = t;
+    x.fillRect(i * bw, 0, bw, 512);
+    // grain: long curves that run the length of the board
+    for (let g = 0; g < 26; g++) {
+      x.strokeStyle = 'rgba(92,58,24,' + (0.05 + Math.random() * 0.10).toFixed(3) + ')';
+      x.lineWidth = 1 + Math.random() * 1.6;
+      const gx = i * bw + 6 + Math.random() * (bw - 12);
+      x.beginPath();
+      x.moveTo(gx, 0);
+      for (let y = 0; y <= 512; y += 64) x.lineTo(gx + Math.sin((y + g * 40) / 90) * 3, y);
+      x.stroke();
+    }
+    // a knot or two, so no two boards are the same
+    if (i % 2 === 0) {
+      const kx = i * bw + 30 + Math.random() * 60, ky = 80 + Math.random() * 340;
+      for (let r = 3; r < 16; r += 3) {
+        x.strokeStyle = 'rgba(84,52,20,0.16)';
+        x.lineWidth = 1.4;
+        x.beginPath(); x.ellipse(kx, ky, r, r * 0.6, 0.4, 0, Math.PI * 2); x.stroke();
+      }
+    }
+    // the seam between boards: dark, thin, and straight
+    x.fillStyle = seam;
+    x.fillRect(i * bw - 1, 0, 3, 512);
+    // the end joint across each board, staggered board to board
+    const jy = (i * 137 + 40) % 512;
+    x.fillStyle = 'rgba(80,50,20,0.55)';
+    x.fillRect(i * bw + 2, jy, bw - 4, 3);
+    // a lit edge along the top of each board, so the wall has relief
+    x.fillStyle = 'rgba(255,236,200,0.10)';
+    x.fillRect(i * bw + 3, 0, 4, 512);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+
+function parquetTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 512;
+  const x = c.getContext('2d');
+  x.fillStyle = '#7a5330'; x.fillRect(0, 0, 512, 512);
+  const w = 96, h = 48;
+  const shades = ['#9a6a38', '#8a5c2e', '#a8773f', '#7f5228'];
+  for (let row = 0; row < 512 / h; row++) {
+    for (let col = -1; col < 512 / w + 1; col++) {
+      const px = col * w + (row % 2 ? w / 2 : 0);
+      const py = row * h;
+      const vertical = (row + col) % 2 === 0;
+      x.fillStyle = shades[(row * 3 + col + 9) % shades.length];
+      x.fillRect(px, py, w - 3, h - 3);
+      // grain runs along the length of each block, alternating direction, which
+      // is what makes it read as parquet instead of a brick wall
+      for (let g = 0; g < 7; g++) {
+        x.strokeStyle = 'rgba(70,42,16,' + (0.06 + Math.random() * 0.08).toFixed(3) + ')';
+        x.lineWidth = 1;
+        if (vertical) {
+          const gy = py + 4 + Math.random() * (h - 8);
+          x.beginPath(); x.moveTo(px + 2, gy); x.lineTo(px + w - 5, gy + Math.random() * 2); x.stroke();
+        } else {
+          const gx = px + 4 + Math.random() * (w - 8);
+          x.beginPath(); x.moveTo(gx, py + 2); x.lineTo(gx + Math.random() * 2, py + h - 5); x.stroke();
+        }
+      }
+      x.strokeStyle = 'rgba(48,28,10,0.55)'; x.lineWidth = 2;
+      x.strokeRect(px + 1, py + 1, w - 3, h - 3);
+    }
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(2, 2);
+  return t;
+}
+
+// unbleached linen for the covered panel: a weave you can see, warm rather than
+// white, so it does not become the brightest thing in a warm room
+function linenTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const x = c.getContext('2d');
+  x.fillStyle = '#d9c9a8'; x.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 256; i += 3) {
+    x.fillStyle = 'rgba(255,246,226,0.30)'; x.fillRect(i, 0, 1, 256);
+    x.fillStyle = 'rgba(150,124,86,0.22)'; x.fillRect(0, i, 256, 1);
+  }
+  for (let k = 0; k < 900; k++) {
+    x.fillStyle = 'rgba(120,96,62,' + (Math.random() * 0.10).toFixed(3) + ')';
+    x.fillRect(Math.random() * 256, Math.random() * 256, 1.5, 1.5);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(3, 2);
+  return t;
+}
+
+// the picture: the room from above, one wall missing, the skylight off centre.
+// the wall that is missing in the picture is the wall with the door in the room.
+function pictureTexture(answerSide, cellW, cellH, cols, rows, revealed) {
+  const W = 768, Hh = 512;
+  const c = document.createElement('canvas');
+  c.width = W; c.height = Hh;
+  const x = c.getContext('2d');
+  // the margin is the paper the picture is printed on
+  x.fillStyle = '#e6d4ae'; x.fillRect(0, 0, W, Hh);
+
+  // the floor, seen from above, with boards running one way so the picture has a
+  // grain the player can match to the parquet under his feet
+  const m = 48;
+  x.fillStyle = '#8a5a2a'; x.fillRect(m, m, W - m * 2, Hh - m * 2);
+  x.strokeStyle = 'rgba(74,46,20,0.30)'; x.lineWidth = 2;
+  for (let i = m; i < W - m; i += 26) { x.beginPath(); x.moveTo(i, m); x.lineTo(i, Hh - m); x.stroke(); }
+  for (let j = m; j < Hh - m; j += 64) { x.beginPath(); x.moveTo(m, j); x.lineTo(W - m, j); x.stroke(); }
+
+  // three walls in dark wood, and the fourth simply not there
+  const t = 34;
+  x.fillStyle = '#3f2812';
+  if (answerSide !== 'n') x.fillRect(m - t, m - t, W - (m - t) * 2, t);
+  if (answerSide !== 's') x.fillRect(m - t, Hh - m, W - (m - t) * 2, t);
+  if (answerSide !== 'w') x.fillRect(m - t, m - t, t, Hh - (m - t) * 2);
+  if (answerSide !== 'e') x.fillRect(W - m, m - t, t, Hh - (m - t) * 2);
+  // the long passage where the missing wall was: a bright opening with a glow
+  // that spills into the room, so the missing side is the brightest thing here
+  const px = answerSide === 'w' ? 0 : answerSide === 'e' ? W - m : W / 2 - 62;
+  const py = answerSide === 'n' ? 0 : answerSide === 's' ? Hh - m : Hh / 2 - 62;
+  const pw = answerSide === "w" || answerSide === "e" ? m : 150;
+  const ph = answerSide === 'n' || answerSide === 's' ? m : 124;
+  const gg = x.createRadialGradient(px + pw / 2, py + ph / 2, 6, px + pw / 2, py + ph / 2, 190);
+  gg.addColorStop(0, 'rgba(255,250,226,0.95)');
+  gg.addColorStop(1, 'rgba(255,250,226,0)');
+  x.fillStyle = gg; x.fillRect(0, 0, W, Hh);
+  x.fillStyle = '#fffaea'; x.fillRect(px, py, pw, ph);
+
+  // the table, and the skylight: the skylight sits off centre, which is how the
+  // player works out which wall of the picture he is standing under
+  x.fillStyle = '#4a2f16';
+  x.fillRect(W / 2 - 58, Hh / 2 - 42, 116, 84);
+  x.fillStyle = '#7a5330';
+  x.fillRect(W / 2 - 50, Hh / 2 - 34, 100, 68);
+  const sx = answerSide === 'w' ? W * 0.64 : answerSide === 'e' ? W * 0.36 : W * 0.5;
+  const sy = answerSide === 'n' ? Hh * 0.63 : answerSide === 's' ? Hh * 0.37 : Hh * 0.5;
+  const rg = x.createRadialGradient(sx, sy, 4, sx, sy, 92);
+  rg.addColorStop(0, 'rgba(255,252,232,1)');
+  rg.addColorStop(0.55, 'rgba(255,246,206,0.85)');
+  rg.addColorStop(1, 'rgba(255,246,206,0)');
+  x.fillStyle = rg; x.beginPath(); x.arc(sx, sy, 92, 0, Math.PI * 2); x.fill();
+
+  // pieces not yet placed: a cream cell with a stitched edge, so the picture
+  // visibly fills in rather than appearing all at once
+  const cw = W / cols, ch = Hh / rows;
+  for (let i = 0; i < cols * rows; i++) {
+    if (i < revealed) continue;
+    const cx = (i % cols) * cw, cy = Math.floor(i / cols) * ch;
+    x.fillStyle = '#c9ac7d';
+    x.fillRect(cx + 1, cy + 1, cw - 2, ch - 2);
+    x.strokeStyle = 'rgba(122,86,44,0.55)'; x.lineWidth = 2;
+    x.strokeRect(cx + 2, cy + 2, cw - 4, ch - 4);
+    x.strokeStyle = 'rgba(122,86,44,0.18)'; x.lineWidth = 1;
+    x.beginPath(); x.moveTo(cx + 6, cy + 6); x.lineTo(cx + cw - 6, cy + ch - 6); x.stroke();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return { tex, canvas: c };
+}
+
+function clockFace(secondsLeft, total) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const x = c.getContext('2d');
+  x.clearRect(0, 0, 256, 256);
+  x.strokeStyle = 'rgba(90,62,30,0.55)'; x.lineWidth = 14;
+  x.beginPath(); x.arc(128, 128, 100, 0, Math.PI * 2); x.stroke();
+  x.strokeStyle = '#c9a15c'; x.lineWidth = 14; x.lineCap = 'round';
+  const frac = clamp(secondsLeft / total, 0, 1);
+  x.beginPath(); x.arc(128, 128, 100, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac); x.stroke();
+  // western numerals, never a red counter: Basel ruled that the arabic-indic
+  // zero reads as a dot at phone size, and this clock counts down to zero
+  const s = Math.max(0, Math.ceil(secondsLeft));
+  const label = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  x.fillStyle = '#4a2f16';
+  x.font = '700 58px Cairo, system-ui, sans-serif';
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillText(label, 128, 128);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+export function worldPressure(game) {
+  const T = game.T;
+  const lvl = { id: 'w2p', tweens: [], interactables: [], colliders: [], group: new THREE.Group(), ambience: 'calm' };
+  const g = lvl.group;
+
+  const R = 2.0;             // half the room: 4 x 4 metres
+  const H = 3.25;
+  const MIN = 1.35;          // the walls stop here, whatever the clock says
+  const SHRINK_RATE = 0.01;  // one centimetre a second, as the document sets it
+  const TOTAL = 180;         // three minutes
+  const COLS = 6, ROWS = 4, PIECES = COLS * ROWS;
+
+  // the engine needs a spawn and a hard outer bound: without them blocked()
+  // reads bounds.x1 off nothing and the room throws on its first frame
+  lvl.bounds = { x1: -R - 0.6, x2: R + 0.6, z1: -R - 0.6, z2: R + 0.6 };
+  lvl.spawn = { x: 0, z: R - 0.7, yaw: 0, pitch: 0 };
+
+  const sides = ['n', 's', 'e', 'w'];
+  const answerSide = sides[Math.floor(Math.random() * 4)];
+
+  // ---- palette
+  const wallTex = plankTexture('#b98a4e', 'rgba(70,44,18,0.45)', '#c49459');
+  const wallMat = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.82, metalness: 0.02, color: 0xd3b489 });
+  // the answer wall was changed once before: its wood is a shade lighter, and
+  // that is the only thing on it that differs
+  const answerMat = new THREE.MeshStandardMaterial({ map: wallTex.clone(), roughness: 0.8, metalness: 0.02, color: 0xe8cfa6 });
+  answerMat.map.needsUpdate = true;
+  const floorMat = new THREE.MeshStandardMaterial({ map: parquetTexture(), roughness: 0.78, metalness: 0.02, color: 0xc19a6b });
+  const trimMat = M.metal(0xa9803f, 0.45, 0.7, 0.9);
+  const woodDark = new THREE.MeshStandardMaterial({ color: 0x6b4a2e, roughness: 0.8, metalness: 0.02 });
+  const clothTex = linenTexture();
+  const clothMat = new THREE.MeshStandardMaterial({ map: clothTex, bumpMap: clothTex, bumpScale: 0.02, color: 0xe4d4b0, roughness: 0.96, metalness: 0.0 });
+
+  // ---- floor and ceiling
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(R * 2, R * 2), floorMat);
+  floor.rotation.x = -Math.PI / 2;
+  g.add(floor);
+  // ceiling in four strips around a skylight hole, so daylight comes from one
+  // small opening the way the document describes it
+  const holeX = answerSide === 'w' ? 0.55 : answerSide === 'e' ? -0.55 : 0;
+  const holeZ = answerSide === 'n' ? 0.55 : answerSide === 's' ? -0.55 : 0;
+  const hs = 0.5;
+  for (const [w, d, px, pz] of [
+    [R * 2, R - hs + holeZ + R, 0, -(R + (holeZ + R)) / 2 + 0.0],
+  ]) { /* placeholder, replaced below */ }
+  const ceilMat = new THREE.MeshStandardMaterial({ color: 0xbfa87f, roughness: 0.92 });
+  const addCeil = (w, d, x, z) => {
+    const m = box(w, 0.08, d, ceilMat);
+    m.position.set(x, H, z);
+    g.add(m);
+  };
+  addCeil(R * 2, R + holeZ - hs, 0, -(R - (R + holeZ - hs) / 2) - (R - (holeZ + hs)) / 2 - (holeZ + hs) / 2 + (R + holeZ - hs) / 2);
+  // the strips are easier to place from the hole outwards
+  g.remove(g.children[g.children.length - 1]);
+  addCeil(R * 2, R - (holeZ + hs), 0, -(R - (R - (holeZ + hs)) / 2));
+  addCeil(R * 2, R + (holeZ - hs), 0, (R - (R + (holeZ - hs)) / 2));
+  addCeil(R - (holeX + hs), R * 2, -(R - (R - (holeX + hs)) / 2), 0);
+  addCeil(R + (holeX - hs), R * 2, (R - (R + (holeX - hs)) / 2), 0);
+  const sky = new THREE.Mesh(new THREE.PlaneGeometry((holeX + hs) * 2, (holeZ + hs) * 2), M.emissive(0xfff3d6, 1.0));
+  sky.rotation.x = Math.PI / 2;
+  sky.position.set(holeX, H + 0.06, holeZ);
+  g.add(sky);
+
+  // ---- walls: four, each with a door in it, each sliding inwards
+  const walls = [];
+  const doorMeshes = [];
+  const doorAt = (side) => {
+    const grp = new THREE.Group();
+    const leaf = box(1.0, 2.15, 0.09, woodDark);
+    leaf.position.set(0, 1.07, 0.02);
+    grp.add(leaf);
+    const frame = box(1.22, 2.32, 0.06, trimMat);
+    frame.position.set(0, 1.16, -0.03);
+    grp.add(frame);
+    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.22, 10), trimMat);
+    handle.rotation.z = Math.PI / 2;
+    handle.position.set(0.34, 1.06, 0.09);
+    grp.add(handle);
+    const strip = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.045), M.emissive(0xffdfa8, 0.0));
+    strip.rotation.x = -Math.PI / 2;
+    strip.position.set(0, 0.03, 0.16);
+    grp.add(strip);
+    return { grp, leaf, strip };
+  };
+
+  sides.forEach((side, i) => {
+    const isAnswer = side === answerSide;
+    const mat = isAnswer ? answerMat : wallMat;
+    const m = mat.clone();
+    m.map = wallTex.clone();
+    m.map.repeat.set(1.6, 1.2);
+    m.map.needsUpdate = true;
+    const wall = box(side === 'n' || side === 's' ? R * 2 : 0.12, H, side === 'n' || side === 's' ? 0.12 : R * 2, m);
+    if (side === 'n') wall.position.set(0, H / 2, -R);
+    if (side === 's') wall.position.set(0, H / 2, R);
+    if (side === 'e') wall.position.set(R, H / 2, 0);
+    if (side === 'w') wall.position.set(-R, H / 2, 0);
+    g.add(wall);
+
+    const d = doorAt(side);
+    // the door sits off centre on every wall, so the wall facing the player has
+    // room for the panel in the middle of it
+    if (side === 'n') d.grp.position.set(-1.05, 0, -R + 0.07);
+    if (side === 's') { d.grp.position.set(1.05, 0, R - 0.07); d.grp.rotation.y = Math.PI; }
+    if (side === 'e') { d.grp.position.set(R - 0.07, 0, 1.40); d.grp.rotation.y = -Math.PI / 2; }
+    if (side === 'w') { d.grp.position.set(-R + 0.07, 0, 1.40); d.grp.rotation.y = Math.PI / 2; }
+    g.add(d.grp);
+    doorMeshes.push({ side, isAnswer, ...d });
+
+    walls.push({ side, mesh: wall, door: d, isAnswer });
+  });
+
+  // ---- the low table in the middle, with the pieces on it
+  const table = new THREE.Group();
+  const top = box(1.2, 0.07, 0.84, woodDark);
+  top.position.y = 0.52;
+  table.add(top);
+  for (const [sx, sz] of [[-0.52, -0.34], [0.52, -0.34], [-0.52, 0.34], [0.52, 0.34]]) {
+    const leg = box(0.07, 0.5, 0.07, woodDark);
+    leg.position.set(sx, 0.25, sz);
+    table.add(leg);
+  }
+  g.add(table);
+  lvl.colliders.push({ x1: -0.62, x2: 0.62, z1: -0.44, z2: 0.44 });
+  // the four wall colliders are made once and moved, never replaced: the engine
+  // holds the level's own array by reference, so swapping the array leaves it
+  // reading the old one
+  const wallCols = [
+    { x1: 0, x2: 0, z1: 0, z2: 0 }, { x1: 0, x2: 0, z1: 0, z2: 0 },
+    { x1: 0, x2: 0, z1: 0, z2: 0 }, { x1: 0, x2: 0, z1: 0, z2: 0 }
+  ];
+  wallCols.forEach(c => lvl.colliders.push(c));
+
+  // 24 pieces, scattered on the table top. they are the puzzle's body: each one
+  // the player carries to the panel is a trip across a room that is getting
+  // smaller, which is the whole pressure of the level
+  const pieceGeo = new THREE.BoxGeometry(0.13, 0.016, 0.13);
+  const pieceMat = new THREE.MeshStandardMaterial({ color: 0xd9c49c, roughness: 0.85 });
+  const pieces = [];
+  for (let i = 0; i < PIECES; i++) {
+    const p = new THREE.Mesh(pieceGeo, pieceMat);
+    const col = i % COLS, row = Math.floor(i / COLS);
+    p.position.set(-0.46 + col * 0.18 + (Math.random() - 0.5) * 0.02, 0.565 + i * 0.0004,
+      -0.28 + row * 0.18 + (Math.random() - 0.5) * 0.02);
+    p.rotation.y = (Math.random() - 0.5) * 0.5;
+    g.add(p);
+    pieces.push(p);
+  }
+
+  // ---- the panel on the wall facing the player, covered with cloth
+  // the covered panel is always on the wall the player faces when he walks in,
+  // so the first thing he sees is a covered picture, not a door
+  const panelSide = 'n';
+  const panelX = 0.62;
+  const panelZ = -R + 0.09;
+  let revealed = 0;
+  const pic = pictureTexture(answerSide, 1, 1, COLS, ROWS, 0);
+  const panelMat = new THREE.MeshStandardMaterial({ map: pic.tex, roughness: 0.7, metalness: 0.05 });
+  const panel = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.0), panelMat);
+  panel.position.set(panelX, 1.62, panelZ);
+  panel.rotation.y = panelSide === 'n' ? 0 : Math.PI;
+  g.add(panel);
+  const panelFrame = box(1.62, 1.12, 0.05, trimMat);
+  panelFrame.position.set(panelX, 1.62, panelZ + (panelSide === 'n' ? -0.03 : 0.03));
+  g.add(panelFrame);
+  // the cloth hangs, it is not stretched: a plane with segments, bowed out in the
+  // middle and sagging along its bottom edge
+  const clothGeo = new THREE.PlaneGeometry(1.56, 1.06, 16, 12);
+  {
+    const pos = clothGeo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const vx = pos.getX(i), vy = pos.getY(i);
+      const u = vx / 0.78, v = vy / 0.53;
+      const bow = (1 - u * u) * 0.045;
+      const sag = Math.max(0, -v) * 0.05;
+      pos.setZ(i, bow + sag);
+      pos.setY(i, vy - sag * 0.5);
+    }
+    clothGeo.computeVertexNormals();
+  }
+  const cloth = new THREE.Mesh(clothGeo, clothMat);
+  cloth.position.set(panelX, 1.62, panelZ + 0.012);
+  cloth.rotation.y = panel.rotation.y;
+  g.add(cloth);
+
+  // ---- the working board: the picture is built here, in plain sight, on the
+  // west wall. the covered panel is the same picture and stays covered until the
+  // last piece lands, so the reward is a reveal and not a second copy
+  const boardMat = new THREE.MeshStandardMaterial({ map: pic.tex, roughness: 0.72, metalness: 0.04 });
+  const board = new THREE.Mesh(new THREE.PlaneGeometry(1.50, 0.86), boardMat);
+  board.position.set(-R + 0.09, 1.52, -0.25);
+  board.rotation.y = Math.PI / 2;
+  g.add(board);
+  const boardFrame = box(0.05, 0.98, 1.62, trimMat);
+  boardFrame.position.set(-R + 0.06, 1.52, -0.25);
+  g.add(boardFrame);
+
+  // ---- the clock: a thin ring on the wall beside the panel, not in his face
+  const clockMat = new THREE.MeshBasicMaterial({ map: clockFace(TOTAL, TOTAL), transparent: true, toneMapped: false });
+  const clock = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.62), clockMat);
+  clock.position.set(panelX, 2.46, panelZ + 0.01);
+  clock.rotation.y = panel.rotation.y;
+  g.add(clock);
+  let clockT = 0;
+
+  // ---- light: wide and warm, no hard shadow
+  g.add(new THREE.HemisphereLight(0xffeccc, 0x4a3720, 0.55));
+  // the skylight is the only daylight in the room, so it is the only real source:
+  // a warm cone down through the opening, and a pool on the floor under it
+  const spot = new THREE.SpotLight(0xffe7bd, 26, 9, 0.62, 0.65, 1.2);
+  spot.position.set(holeX, H + 0.4, holeZ);
+  spot.target.position.set(holeX * 0.6, 0, holeZ * 0.6);
+  g.add(spot); g.add(spot.target);
+  const poolC = document.createElement('canvas');
+  poolC.width = poolC.height = 256;
+  const pc = poolC.getContext('2d');
+  const pg = pc.createRadialGradient(128, 128, 8, 128, 128, 126);
+  pg.addColorStop(0, 'rgba(255,236,196,0.55)');
+  pg.addColorStop(0.55, 'rgba(255,228,178,0.20)');
+  pg.addColorStop(1, 'rgba(255,228,178,0)');
+  pc.fillStyle = pg; pc.fillRect(0, 0, 256, 256);
+  const poolTex = new THREE.CanvasTexture(poolC);
+  poolTex.colorSpace = THREE.SRGBColorSpace;
+  const pool = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6),
+    new THREE.MeshBasicMaterial({ map: poolTex, transparent: true, depthWrite: false, toneMapped: false }));
+  pool.rotation.x = -Math.PI / 2;
+  pool.position.set(holeX * 0.7, 0.015, holeZ * 0.7);
+  g.add(pool);
+  // one low fill light, warm and weak, so the far corners fall away instead of
+  // sitting at the same brightness as everything else
+  g.add(light(0, 0xffd9a8, 2.4, 6, new THREE.Vector3(0, 2.4, 0.6)));
+
+  // ---- state
+  let held = false;
+  let placed = 0;
+  let timeLeft = TOTAL;
+  let shrink = 0;
+  let breathing = 0;      // after zero: the room backs off before the clock runs again
+  let done = false;
+  let takenPieces = 0;
+
+  const hand = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.014, 0.1), pieceMat);
+  hand.visible = false;
+  g.add(hand);
+
+  const redrawPicture = () => {
+    const p2 = pictureTexture(answerSide, 1, 1, COLS, ROWS, placed);
+    boardMat.map.dispose();
+    boardMat.map = p2.tex;
+    boardMat.needsUpdate = true;
+    panelMat.map.dispose();
+    panelMat.map = p2.tex;
+    panelMat.needsUpdate = true;
+  };
+
+  const refreshClock = () => {
+    clockMat.map.dispose();
+    clockMat.map = clockFace(timeLeft, TOTAL);
+    clockMat.needsUpdate = true;
+  };
+
+  // generous invisible targets over the table and the board: the tabletop is
+  // 7 cm thick, so a downward look slipped past it and taking a piece was
+  // unreliable, which on a phone reads as a dead button
+  const ghostMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
+  const tableHit = box(1.30, 1.10, 0.92, ghostMat);
+  tableHit.position.set(0, 0.56, 0);
+  g.add(tableHit);
+  const boardHit = box(0.18, 1.05, 1.60, ghostMat);
+  boardHit.position.set(-R + 0.18, 1.52, -0.25);
+  g.add(boardHit);
+
+  // ---- the table: take one piece
+  interact(lvl, tableHit, T('w2p_take'), () => {
+    if (done || held || takenPieces >= PIECES) return;
+    held = true;
+    hand.visible = true;
+    if (pieces[takenPieces]) pieces[takenPieces].visible = false;
+    takenPieces++;
+    game.audio.click();
+    game.toast(T('w2p_held'), 1100);
+  }, { id: 'table', hit: false });
+
+  // ---- the panel: place it
+  interact(lvl, boardHit, T('w2p_place'), () => {
+    if (done || !held) return;
+    held = false;
+    hand.visible = false;
+    placed++;
+    redrawPicture();
+    game.audio.click();
+    if (placed >= PIECES) {
+      done = true;
+      game.audio.chime();
+      // the cloth drops: the panel was the same picture all along
+      tween(lvl, 1.1, k => { cloth.position.y = 1.62 - k * 1.1; cloth.material.opacity = 1 - k; });
+      game.toast(T('w2p_done'), 1600);
+    }
+  }, { id: 'panel', hit: false });
+
+  // ---- four doors, identical, one per wall. the picture says which
+  doorMeshes.forEach((d, i) => {
+    interact(lvl, d.leaf, T('act_door'), () => {
+      if (lvl._done) return;
+      if (placed < PIECES) { game.toast(T('w2p_shut'), 1300); game.audio.buzz(); return; }
+      if (d.isAnswer) {
+        lvl._done = true;
+        game.audio.door();
+        d.strip.material.emissiveIntensity = 2.2;
+        tween(lvl, 1.5, k => { d.leaf.position.z = 0.02 - k * 1.2; });
+        game.choose('w2p', 'wall', { label: T('w2p_name') });
+        setTimeout(() => game.goto(game.nextId('w2p'), { variant: 'pressure' }), 1700);
+      } else {
+        // the wrong door is shut, and says so once. it costs time, never the run
+        game.audio.buzz();
+        game.toast(T('w2p_shut'), 1300);
+        timeLeft = Math.max(20, timeLeft - 20);
+        refreshClock();
+      }
+    }, { id: 'd' + i });
+  });
+
+  // a test hook, not a game feature: the harness has to be able to put the clock
+  // near zero without standing in the room for five minutes
+  lvl.debugSet = (o = {}) => {
+    if (o.timeLeft !== undefined) { timeLeft = o.timeLeft; refreshClock(); }
+    if (o.shrink !== undefined) shrink = o.shrink;
+    return lvl.debugState();
+  };
+  lvl.debugState = () => ({
+    answer: answerSide, placed, held, timeLeft: +timeLeft.toFixed(1),
+    shrink: +shrink.toFixed(2), done, doors: doorMeshes.map(d => d.side)
+  });
+
+  lvl.onEnter = () => {
+    game.fadeFromBlack(1400);
+    game.setLevelTitle(T('w2p_name'), 2);
+  };
+
+  lvl.update = (dt) => {
+    runTweens(lvl, dt);
+
+    // the room closes in while the clock runs, and stops at the floor it leaves
+    if (!lvl._done) {
+      if (breathing > 0) {
+        breathing -= dt;
+        if (breathing <= 0) { timeLeft = 120; refreshClock(); }
+      } else if (timeLeft > 0) {
+        timeLeft -= dt;
+        if (shrink < R - MIN) shrink = Math.min(R - MIN, shrink + SHRINK_RATE * dt);
+        clockT += dt;
+        if (clockT > 0.25) { clockT = 0; refreshClock(); }
+        if (timeLeft <= 0) {
+          // zero is survivable: the walls stop, the room backs off thirty
+          // centimetres, and the clock resets to two minutes with the puzzle
+          // exactly as he left it
+          timeLeft = 0;
+          refreshClock();
+          const from = shrink;
+          tween(lvl, 1.2, k => { shrink = Math.max(0, from - 0.3 * k); });
+          breathing = 1.4;
+          game.audio.chime();
+          game.toast(T('w2p_time'), 1800);
+        }
+      }
+    }
+
+    // move the four walls, their doors, the panel and the clock with them
+    const off = shrink;
+    for (const w of walls) {
+      if (w.side === 'n') { w.mesh.position.z = -R + off; w.door.grp.position.z = -R + off + 0.07; }
+      if (w.side === 's') { w.mesh.position.z = R - off; w.door.grp.position.z = R - off - 0.07; }
+      if (w.side === 'e') { w.mesh.position.x = R - off; w.door.grp.position.x = R - off - 0.07; }
+      if (w.side === 'w') { w.mesh.position.x = -R + off; w.door.grp.position.x = -R + off + 0.07; }
+    }
+    panel.position.z = -R + off + 0.09; panelFrame.position.z = panel.position.z - 0.03;
+    cloth.position.z = panel.position.z + 0.012; clock.position.z = panel.position.z + 0.01;
+    board.position.x = -R + off + 0.09; boardFrame.position.x = -R + off + 0.06;
+    boardHit.position.x = -R + off + 0.18;
+
+    // the walls are what the player collides with, and they move with the room
+    const lo = -R + off, hi = R - off;
+    wallCols[0].x1 = lo - 0.4; wallCols[0].x2 = lo; wallCols[0].z1 = lo - 0.4; wallCols[0].z2 = hi + 0.4;
+    wallCols[1].x1 = hi; wallCols[1].x2 = hi + 0.4; wallCols[1].z1 = lo - 0.4; wallCols[1].z2 = hi + 0.4;
+    wallCols[2].x1 = lo - 0.4; wallCols[2].x2 = hi + 0.4; wallCols[2].z1 = lo - 0.4; wallCols[2].z2 = lo;
+    wallCols[3].x1 = lo - 0.4; wallCols[3].x2 = hi + 0.4; wallCols[3].z1 = hi; wallCols[3].z2 = hi + 0.4;
+
+    // the piece in his hand sits low in the frame, so it reads as carried
+    if (held) {
+      const cam = game.engine.camera;
+      const v = new THREE.Vector3(0.16, -0.17, -0.42).applyMatrix4(cam.matrixWorld);
+      hand.position.copy(v);
+      hand.quaternion.copy(cam.quaternion);
+    }
+  };
+
+  return lvl;
+}

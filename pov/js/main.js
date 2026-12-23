@@ -1,18 +1,20 @@
 import * as THREE from 'three';
-import { Engine } from './engine.js?v=f9434413';
-import { GameAudio } from './audio.js?v=f9434413';
-import { UI } from './ui.js?v=f9434413';
-import { CONFIG, T, LANG, setLang } from './config.js?v=f9434413';
-import { disposeTree } from './util.js?v=f9434413';
-import * as LV from './levels.js?v=f9434413';
-import { levelShapes, levelMirror, levelDark, levelLure, levelPainted } from './ladder.js?v=f9434413';
-import { worldHedge } from './worlds/w1.js?v=f9434413';
-import { worldShadow } from './worlds/w7.js?v=f9434413';
-import { worldMirrors } from './worlds/w2.js?v=f9434413';
+import { Engine } from './engine.js?v=061b02c5';
+import { GameAudio } from './audio.js?v=061b02c5';
+import { UI } from './ui.js?v=061b02c5';
+import { CONFIG, T, LANG, setLang } from './config.js?v=061b02c5';
+import { disposeTree } from './util.js?v=061b02c5';
+import * as LV from './levels.js?v=061b02c5';
+import { levelShapes, levelMirror, levelDark, levelLure, levelPainted } from './ladder.js?v=061b02c5';
+import { worldHedge } from './worlds/w1.js?v=061b02c5';
+import { worldShadow } from './worlds/w7.js?v=061b02c5';
+import { worldMirrors } from './worlds/w2.js?v=061b02c5';
+import { worldPressure } from './worlds/w2-pressure.js?v=061b02c5';
 
 const LEVELS = {
   w1: worldHedge,
   w2: worldMirrors,
+  w2p: worldPressure,
   l1: levelShapes, l2: levelMirror, l3: levelDark, l4: levelLure, l5: levelPainted,
   l7: worldShadow,
   // the old screens/alarm/puzzle branch, l3old and l6 are orphaned: nothing in
@@ -28,8 +30,10 @@ const LEVELS = {
 // build. His hedge maze is pinned first, his ten worlds will shuffle in the
 // middle as each one lands, and the last door is pinned last. The six old rooms
 // stay in the level table and on disk, unreachable, one line from returning.
-const FIRST = 'w1';
-const CHAIN = [];
+// Basel's correction, same day: nothing is pinned at the front. Every world he
+// wrote shuffles on a fresh entry, the hedge maze included, and the only fixed
+// entry in the whole chain is the ending.
+const CHAIN = ['w1', 'w2p'];
 const FINAL = 'arena';
 
 class Game {
@@ -103,8 +107,8 @@ class Game {
       const j = Math.floor(Math.random() * (i + 1));
       [a[i], a[j]] = [a[j], a[i]];
     }
-    // both ends are pinned: his maze opens the game, the last door closes it
-    return [FIRST].concat(a, [FINAL]);
+    // one pin, at the end: the last door is the ending and never moves
+    return a.concat([FINAL]);
   }
   order() {
     if (!this.state.order || !this.state.order.length) {

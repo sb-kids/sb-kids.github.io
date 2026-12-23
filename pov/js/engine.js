@@ -1,7 +1,7 @@
-import * as THREE from './vendor/three.module.js?v=f9434413';
-import { RoomEnvironment } from './addons/RoomEnvironment.js?v=f9434413';
-import { CONFIG } from './config.js?v=f9434413';
-import { clamp, damp } from './util.js?v=f9434413';
+import * as THREE from './vendor/three.module.js?v=061b02c5';
+import { RoomEnvironment } from './addons/RoomEnvironment.js?v=061b02c5';
+import { CONFIG } from './config.js?v=061b02c5';
+import { clamp, damp } from './util.js?v=061b02c5';
 
 const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 
@@ -264,7 +264,9 @@ export class Engine {
     if (!this.blocked(this.pos.x, nz)) this.pos.z = nz; else this.vel.y = 0;
 
     const moving = Math.hypot(this.vel.x, this.vel.y);
-    const bobTarget = clamp(moving / CONFIG.SPEED, 0, 1);
+    // law 2 of the build: the camera never bobs with the walk. the walk is the
+    // motion; the head does not add its own.
+    const bobTarget = 0;
     this.bobAmp = damp(this.bobAmp, bobTarget, 8, dt);
     const prev = this.bobPhase;
     this.bobPhase += dt * (6.2 + moving * 1.4) * (moving > 0.12 ? 1 : 0);
