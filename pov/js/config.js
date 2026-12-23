@@ -95,6 +95,7 @@ const ar = {
   w1_screen1: 'ورقة ٤–١٠\nعين ١١–١٨\nخط ١٩–٢٥',
   w1_screen2: 'اللي اتعمل بإيد صاحبه،\nبيفضل باصص لنفسه.',
   w2p_name: 'الحيطة اللي بتقرب',
+  final_name: 'القرار الأخير',
   w2p_line: 'المساحة اللي بتاخدها\nبتاخدها من وقتك.',
   w2p_take: 'خد قطعة',
   w2p_lost: 'الحيطات وصلتلك. من الأول.',
@@ -347,6 +348,7 @@ Object.assign(ar, {
 Object.assign(en, {
   w1_name: 'THE HEDGE',
   w2p_name: 'THE WALL THAT COMES CLOSE',
+  final_name: 'THE LAST DECISION',
   w2p_line: 'The space it takes\nis taken from your time.',
   w2p_take: 'Take a piece',
   w2p_place: 'Place the piece',

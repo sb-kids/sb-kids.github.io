@@ -1,10 +1,10 @@
-import * as THREE from './vendor/three.module.js?v=e61e9e03';
+import * as THREE from './vendor/three.module.js?v=fc6e11a7';
 import {
   M, box, makeRoom, ceilingPanel, dustField, textPlane, makeDoor, makeVent,
   makeConsole, makeCrate, makePipe, makePedestal, blurCloud, makeGate, makeMonument
-} from './kit.js?v=e61e9e03';
-import { glowSprite, screenTexture, clamp, lerp, damp, mulberry32, lightPoolTexture } from './util.js?v=e61e9e03';
-import { CONFIG } from './config.js?v=e61e9e03';
+} from './kit.js?v=fc6e11a7';
+import { glowSprite, screenTexture, clamp, lerp, damp, mulberry32, lightPoolTexture } from './util.js?v=fc6e11a7';
+import { CONFIG } from './config.js?v=fc6e11a7';
 
 /* ---------- shared helpers ---------- */
 function plane(w, h, mat, x, y, z, ry) {
@@ -1182,7 +1182,7 @@ export function arena(game) {
   lvl.debugState = () => ({ phase, pulseT: +pulseT.toFixed(2) });
   lvl.onEnter = () => {
     game.fadeFromBlack(1400);
-    game.setLevelTitle('', 4);
+    game.setLevelTitle(T('final_name'), 0);
     game.engine.setInputEnabled(false);
     game.engine.eyeTarget = CONFIG.EYE_HEIGHT;
     game.engine.pos.set(0, CONFIG.EYE_HEIGHT, 10.5);

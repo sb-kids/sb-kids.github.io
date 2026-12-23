@@ -1,25 +1,23 @@
 import * as THREE from 'three';
-import { Engine } from './engine.js?v=e61e9e03';
-import { GameAudio } from './audio.js?v=e61e9e03';
-import { UI } from './ui.js?v=e61e9e03';
-import { CONFIG, T, LANG, setLang } from './config.js?v=e61e9e03';
-import { disposeTree } from './util.js?v=e61e9e03';
-import * as LV from './levels.js?v=e61e9e03';
-import { levelShapes, levelMirror, levelDark, levelLure, levelPainted } from './ladder.js?v=e61e9e03';
-import { worldHedge } from './worlds/w1.js?v=e61e9e03';
-import { worldShadow } from './worlds/w7.js?v=e61e9e03';
-import { worldMirrors } from './worlds/w2.js?v=e61e9e03';
-import { worldPressure } from './worlds/w2-pressure.js?v=e61e9e03';
+import { Engine } from './engine.js?v=fc6e11a7';
+import { GameAudio } from './audio.js?v=fc6e11a7';
+import { UI } from './ui.js?v=fc6e11a7';
+import { CONFIG, T, LANG, setLang } from './config.js?v=fc6e11a7';
+import { disposeTree } from './util.js?v=fc6e11a7';
+import * as LV from './levels.js?v=fc6e11a7';
+import { worldHedge } from './worlds/w1.js?v=fc6e11a7';
+import { worldPressure } from './worlds/w2-pressure.js?v=fc6e11a7';
 
 const LEVELS = {
   w1: worldHedge,
-  w2: worldMirrors,
   w2p: worldPressure,
-  l1: levelShapes, l2: levelMirror, l3: levelDark, l4: levelLure, l5: levelPainted,
-  l7: worldShadow,
-  // the old screens/alarm/puzzle branch, l3old and l6 are orphaned: nothing in
-  // the chain reaches them, so they are not in the table and cannot ship.
   arena: LV.arena
+  // The old ladder rooms (l1-l5), the mirrors world (w2) and the shadow world (l7)
+  // are out of the game by Basel's call on 23 Dec. They are also out of the table
+  // and out of the bundle: a room that no run can reach does not ship, because a
+  // door in it had no successor and nextId would have dropped the player straight
+  // at the ending. The files stay in the repo, one import and one line each from
+  // returning when he asks for them.
 };
 
 // the running order: the levels between the hedge and the last door are
@@ -120,7 +118,12 @@ class Game {
   nextId(id) {
     const o = this.order();
     const i = o.indexOf(id);
-    return i >= 0 && i + 1 < o.length ? o[i + 1] : FINAL;
+    // a level outside the running order never advances. It used to fall through to
+    // the ending, so any room that became reachable by accident would have opened
+    // its door onto the reveal. Staying put re-deals the room, which is the same
+    // thing a wrong door does.
+    if (i < 0) return id;
+    return i + 1 < o.length ? o[i + 1] : FINAL;
   }
   save() {
     try { localStorage.setItem(CONFIG.STORAGE_KEY, JSON.stringify(this.state)); } catch (e) { }
@@ -318,7 +321,15 @@ class Game {
     }, 460);
   }
 
-  setLevelTitle(name, n) { this.ui.setLevel(n, name); }
+  // the number is the room's place in this run, not a number written into the room:
+  // the chain shuffles and grows, so a hard-coded number is wrong the moment a world
+  // lands or the order changes
+  setLevelTitle(name, n) {
+    const id = this.current && this.current.id;
+    const o = this.order();
+    const i = id ? o.indexOf(id) : -1;
+    this.ui.setLevel(i >= 0 ? i + 1 : n, name || '');
+  }
 
   choose(levelId, choiceId, meta = {}) {
     const ms = Date.now() - this.levelEnteredAt;

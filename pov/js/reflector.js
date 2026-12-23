@@ -1,4 +1,4 @@
-import * as THREE from './vendor/three.module.js?v=e61e9e03';
+import * as THREE from './vendor/three.module.js?v=fc6e11a7';
 
 /* A real planar mirror.
  *
