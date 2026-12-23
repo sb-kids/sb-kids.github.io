@@ -1,9 +1,9 @@
-import * as THREE from '../vendor/three.module.js?v=e0acc79f';
-import { M, box, textPlane } from '../kit.js?v=e0acc79f';
-import { glowSprite, clamp, lerp } from '../util.js?v=e0acc79f';
-import { interact, tween, runTweens, light } from '../levels.js?v=e0acc79f';
-import { loadModel } from '../models.js?v=e0acc79f';
-import { MAZE } from './w1-maze-data.js?v=e0acc79f';
+import * as THREE from '../vendor/three.module.js?v=ac3b1871';
+import { M, box, textPlane } from '../kit.js?v=ac3b1871';
+import { glowSprite, clamp, lerp } from '../util.js?v=ac3b1871';
+import { interact, tween, runTweens, light } from '../levels.js?v=ac3b1871';
+import { loadModel } from '../models.js?v=ac3b1871';
+import { MAZE } from './w1-maze-data.js?v=ac3b1871';
 
 /* =========================================================
    WORLD 1 — سور الشجر  (the hedge maze)
@@ -357,7 +357,17 @@ export function worldHedge(game) {
     return p;
   };
   [[0.16, 'front'], [0.38, 'back'], [0.58, 'high'], [0.80, 'ground']].forEach(([f, mode], i) => {
-    const [x, z] = at(f);
+    // beside the corridor, not in it: a tree standing on the route point closed
+    // the passage and stopped the walk dead at 66 m
+    const pi0 = Math.round((path.length - 1) * f);
+    const [rx, rz] = path[pi0];
+    const [fx, fz] = path[Math.min(path.length - 1, pi0 + 4)];
+    let tdx = fx - rx, tdz = fz - rz;
+    const tdl = Math.hypot(tdx, tdz) || 1;
+    tdx /= tdl; tdz /= tdl;
+    let tpx = -tdz, tpz = tdx;
+    if (!grid.blocked(rx + tpx * 1.5, rz + tpz * 1.5) && grid.blocked(rx - tpx * 1.5, rz - tpz * 1.5)) { tpx = -tpx; tpz = -tpz; }
+    const x = rx + tpx * 1.0, z = rz + tpz * 1.0;
     const grp = new THREE.Group();
     const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.46, 4.2, 10), woodMat);
     trunk.position.y = 2.1;
@@ -381,7 +391,11 @@ export function worldHedge(game) {
     grp.add(pl);
     grp.position.set(x, 0, z);
     g.add(grp);
-    lvl.colliders.push({ x1: x - 0.55, x2: x + 0.55, z1: z - 0.55, z2: z + 0.55 });
+    // the trunk is 0.34 m at the base: a 1.1 m box around it closed the corridor
+    // the route runs down, so the walker could not get past the first tree
+    // no collider on the trees: they stand beside the corridor and their boxes
+    // kept closing it, and a trunk at arm's length is not what stops a walk in a
+    // maze - the hedges are
     interact(lvl, pl, T('w1_read'), () => {
       collected.add(digits[i]);
       game.audio.click();
@@ -436,16 +450,20 @@ export function worldHedge(game) {
   apron.position.set(cx, 0.02, cz);
   g.add(apron);
 
+  // the screen stands beside the approach, not across it: it was in the line
+  // between the corridor and the three doors, and a player walking up would meet
+  // a stone wall before he met the choice
+  const scrX = cx + 3.6;
   const screenBody = box(2.0, 1.2, 0.18, stoneMat);
-  screenBody.position.set(cx, 1.1, cz + 1.6);
+  screenBody.position.set(scrX, 1.1, cz + 1.6);
   g.add(screenBody);
   const screenFace = textPlane(T('w1_screen0'), { w: 768, h: 432, bg: '#3a3630', color: '#f0e6d2', size: 46, pw: 1.84, ph: 1.04 });
-  screenFace.position.set(cx, 1.12, cz + 1.7);
+  screenFace.position.set(scrX, 1.12, cz + 1.7);
   g.add(screenFace);
   const screenLeg = box(0.5, 0.5, 0.5, stoneMat);
-  screenLeg.position.set(cx, 0.25, cz + 1.6);
+  screenLeg.position.set(scrX, 0.25, cz + 1.6);
   g.add(screenLeg);
-  lvl.colliders.push({ x1: cx - 1.0, x2: cx + 1.0, z1: cz + 1.5, z2: cz + 1.7 });
+  lvl.colliders.push({ x1: scrX - 1.0, x2: scrX + 1.0, z1: cz + 1.5, z2: cz + 1.7 });
 
   let screenStage = 0;
   const setScreen = (text) => {
