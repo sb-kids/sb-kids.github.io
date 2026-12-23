@@ -184,7 +184,7 @@
         "<h3>" + esc(F(ep, "title")) + "</h3>" +
         "<p>" + esc(F(ep, "short")) + "</p>" +
         '<div class="row"><span class="chip ' + (soon ? "soon" : "") + '">' + esc(F(ep, "categoryLabel")) + "</span>" +
-        "<span>" + (soon ? esc(T("card.soon")) : esc(F(ep, "duration")) + " · " + esc(T("card.watch"))) + "</span></div>" +
+        "<span>" + (soon ? esc(T("card.soon")) : (F(ep, "duration") ? esc(F(ep, "duration")) + " · " : "") + esc(T("card.watch"))) + "</span></div>" +
       "</div>";
     return a;
   }
@@ -415,7 +415,20 @@
         cta.href = ep.experience;
         cta.style.display = "";
       } else {
-        cta.style.display = "none";
+        /* no experience yet: keep the slot visible and say so plainly */
+        cta.removeAttribute("href");
+        cta.classList.add("is-soon");
+        cta.setAttribute("aria-disabled", "true");
+        cta.textContent = T("episode.expSoon");
+        cta.style.display = "";
+        var note = qs("#ep-experience-note");
+        if (!note) {
+          note = document.createElement("p");
+          note.id = "ep-experience-note";
+          note.className = "ep-exp-note";
+          cta.parentNode.insertBefore(note, cta.nextSibling);
+        }
+        note.textContent = F(ep, "experienceNote") || T("episode.expSoonNote");
       }
     }
 
@@ -431,9 +444,19 @@
         if (overlay) overlay.style.display = "none";
         shell.classList.add("no-video");
         if (ep.poster || ep.cover) shell.style.backgroundImage = 'url("' + (ep.poster || ep.cover) + '")';
-        var note = document.createElement("div");
-        note.className = "video-note";
-        note.textContent = T("episode.noVideo");
+        var note;
+        if (ep.youtube) {
+          note = document.createElement("a");
+          note.className = "video-note video-yt";
+          note.href = ep.youtube;
+          note.target = "_blank";
+          note.rel = "noopener noreferrer";
+          note.textContent = T("episode.watchYT");
+        } else {
+          note = document.createElement("div");
+          note.className = "video-note";
+          note.textContent = T("episode.noVideo");
+        }
         shell.appendChild(note);
       }
       if (overlay) {

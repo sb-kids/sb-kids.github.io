@@ -76,6 +76,9 @@ window.SB_I18N = {
       library: "المكتبة",
       allEpisodes: "كل الحلقات",
       backToEpisodes: "كل الحلقات",
+      watchYT: "شوف الحلقة على يوتيوب",
+      expSoon: "التجربة التفاعلية — قريبًا",
+      expSoonNote: "اللعبة المرتبطة بالحلقة لسه بتتبني، وهتلاقيها هنا أول ما تخلص.",
       noVideo: "الفيديو هيتضاف هنا أول ما يجهز",
       play: "تشغيل الفيلم",
       explore: "عِش التجربة"
@@ -201,6 +204,9 @@ window.SB_I18N = {
       library: "Library",
       allEpisodes: "All episodes",
       backToEpisodes: "All episodes",
+      watchYT: "Watch on YouTube",
+      expSoon: "Interactive experience — coming soon",
+      expSoonNote: "The game for this episode is still being built. It will appear here when it is ready.",
       noVideo: "The video lands here as soon as it is ready",
       play: "Play the film",
       explore: "Play the experience"

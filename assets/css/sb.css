@@ -918,3 +918,10 @@ html body.sb-inline-mascot{padding-bottom:22px}
   .brand-text span{font-size:12px;letter-spacing:0}
   .header-inner > .brand,.header-inner > .sub-btn,.header-inner > .lang-switch,.header-inner > .burger{flex:0 0 auto}
 }
+
+/* episode page: no experience yet, and no local video */
+.btn.is-soon{opacity:.6;pointer-events:none;cursor:default;filter:grayscale(.4)}
+.ep-exp-note{margin:10px 0 0;color:#9fb3c7;font-size:14px;line-height:1.7}
+.video-yt{display:inline-flex;align-items:center;gap:8px;color:var(--gold);text-decoration:none;
+  border:1px solid var(--gold-soft);border-radius:999px;padding:10px 18px;font-weight:700;background:rgba(10,18,34,.75)}
+.video-yt:hover{background:rgba(240,198,122,.12)}
