@@ -118,7 +118,10 @@ def stamp_js(path, ver):
     new = JS_ASSET_RE.sub(lambda m: m.group(1) + m.group(2) + "?v=" + ver + m.group(4), s)
     if new != s:
         open(path, "w", encoding="utf-8").write(new)
-    return new != s
+    # True means "not opted out", whether or not it had anything to rewrite: a file
+    # with no ?v= references is not a skipped file, and reporting it as one would
+    # hide a real opt-out behind a harmless-looking line.
+    return True
 
 
 
