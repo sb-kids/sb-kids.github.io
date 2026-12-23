@@ -1,7 +1,7 @@
-import * as THREE from './vendor/three.module.js?v=d5b2e9c1';
-import { RoomEnvironment } from './addons/RoomEnvironment.js?v=d5b2e9c1';
-import { CONFIG } from './config.js?v=d5b2e9c1';
-import { clamp, damp } from './util.js?v=d5b2e9c1';
+import * as THREE from './vendor/three.module.js?v=ac6d0eac';
+import { RoomEnvironment } from './addons/RoomEnvironment.js?v=ac6d0eac';
+import { CONFIG } from './config.js?v=ac6d0eac';
+import { clamp, damp } from './util.js?v=ac6d0eac';
 
 const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 

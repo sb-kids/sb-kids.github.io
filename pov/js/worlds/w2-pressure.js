@@ -1,7 +1,7 @@
-import * as THREE from '../vendor/three.module.js?v=d5b2e9c1';
-import { M, box, textPlane } from '../kit.js?v=d5b2e9c1';
-import { glowSprite, clamp, lerp } from '../util.js?v=d5b2e9c1';
-import { interact, tween, runTweens, light } from '../levels.js?v=d5b2e9c1';
+import * as THREE from '../vendor/three.module.js?v=ac6d0eac';
+import { M, box, textPlane } from '../kit.js?v=ac6d0eac';
+import { glowSprite, clamp, lerp } from '../util.js?v=ac6d0eac';
+import { interact, tween, runTweens, light } from '../levels.js?v=ac6d0eac';
 
 /* =========================================================
    WORLD 2 — الحيطة اللي بتقرب  (the wall that comes close)
@@ -141,7 +141,7 @@ function pictureTexture(answerSide, cellW, cellH, cols, rows, revealed) {
   for (let j = m; j < Hh - m; j += 64) { x.beginPath(); x.moveTo(m, j); x.lineTo(W - m, j); x.stroke(); }
 
   // three walls in dark wood, and the fourth simply not there
-  const t = 34;
+  const t = 42;
   x.fillStyle = '#3f2812';
   if (answerSide !== 'n') x.fillRect(m - t, m - t, W - (m - t) * 2, t);
   if (answerSide !== 's') x.fillRect(m - t, Hh - m, W - (m - t) * 2, t);
@@ -167,6 +167,10 @@ function pictureTexture(answerSide, cellW, cellH, cols, rows, revealed) {
   x.fillRect(W / 2 - 50, Hh / 2 - 34, 100, 68);
   const sx = answerSide === 'w' ? W * 0.64 : answerSide === 'e' ? W * 0.36 : W * 0.5;
   const sy = answerSide === 'n' ? Hh * 0.63 : answerSide === 's' ? Hh * 0.37 : Hh * 0.5;
+  // a hard ring around the skylight as well as the glow: the ring is the landmark
+  // the player matches against the opening above his own head
+  x.strokeStyle = '#f6e6b8'; x.lineWidth = 5;
+  x.beginPath(); x.arc(sx, sy, 46, 0, Math.PI * 2); x.stroke();
   const rg = x.createRadialGradient(sx, sy, 4, sx, sy, 92);
   rg.addColorStop(0, 'rgba(255,252,232,1)');
   rg.addColorStop(0.55, 'rgba(255,246,206,0.85)');
@@ -223,7 +227,7 @@ export function worldPressure(game) {
   const H = 3.25;
   const MIN = 1.35;          // the walls stop here, whatever the clock says
   const SHRINK_RATE = 0.01;  // one centimetre a second, as the document sets it
-  const TOTAL = 180;         // three minutes
+  const TOTAL = 120;         // two minutes
   const COLS = 6, ROWS = 4, PIECES = COLS * ROWS;
 
   // the engine needs a spawn and a hard outer bound: without them blocked()
@@ -231,7 +235,7 @@ export function worldPressure(game) {
   lvl.bounds = { x1: -R - 0.6, x2: R + 0.6, z1: -R - 0.6, z2: R + 0.6 };
   lvl.spawn = { x: 0, z: R - 0.7, yaw: 0, pitch: 0 };
 
-  const sides = ['n', 's', 'e', 'w'];
+  const sides = ['n', 'e', 'w'];
   const answerSide = sides[Math.floor(Math.random() * 4)];
 
   // ---- palette
@@ -283,10 +287,10 @@ export function worldPressure(game) {
   const doorAt = (side) => {
     const grp = new THREE.Group();
     const leaf = box(1.0, 2.15, 0.09, woodDark);
-    leaf.position.set(0, 1.07, 0.02);
+    leaf.position.set(0, 1.07, 0.07);
     grp.add(leaf);
     const frame = box(1.22, 2.32, 0.06, trimMat);
-    frame.position.set(0, 1.16, -0.03);
+    frame.position.set(0, 1.16, 0.02);
     grp.add(frame);
     const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.22, 10), trimMat);
     handle.rotation.z = Math.PI / 2;
@@ -316,10 +320,10 @@ export function worldPressure(game) {
     const d = doorAt(side);
     // the door sits off centre on every wall, so the wall facing the player has
     // room for the panel in the middle of it
-    if (side === 'n') d.grp.position.set(-1.05, 0, -R + 0.07);
+    if (side === 'n') d.grp.position.set(-0.95, 0, -R + 0.02);
     if (side === 's') { d.grp.position.set(1.05, 0, R - 0.07); d.grp.rotation.y = Math.PI; }
-    if (side === 'e') { d.grp.position.set(R - 0.07, 0, 1.40); d.grp.rotation.y = -Math.PI / 2; }
-    if (side === 'w') { d.grp.position.set(-R + 0.07, 0, 1.40); d.grp.rotation.y = Math.PI / 2; }
+    if (side === 'e') { d.grp.position.set(R - 0.02, 0, 1.10); d.grp.rotation.y = -Math.PI / 2; }
+    if (side === 'w') { d.grp.position.set(-R + 0.02, 0, 1.10); d.grp.rotation.y = Math.PI / 2; }
     g.add(d.grp);
     doorMeshes.push({ side, isAnswer, ...d });
 
@@ -560,7 +564,7 @@ export function worldPressure(game) {
     if (!lvl._done) {
       if (breathing > 0) {
         breathing -= dt;
-        if (breathing <= 0) { timeLeft = 120; refreshClock(); }
+        if (breathing <= 0) { timeLeft = 60; refreshClock(); }
       } else if (timeLeft > 0) {
         timeLeft -= dt;
         if (shrink < R - MIN) shrink = Math.min(R - MIN, shrink + SHRINK_RATE * dt);

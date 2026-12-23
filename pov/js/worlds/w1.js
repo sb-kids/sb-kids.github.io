@@ -1,9 +1,9 @@
-import * as THREE from '../vendor/three.module.js?v=d5b2e9c1';
-import { M, box, textPlane } from '../kit.js?v=d5b2e9c1';
-import { glowSprite, clamp, lerp } from '../util.js?v=d5b2e9c1';
-import { interact, tween, runTweens, light } from '../levels.js?v=d5b2e9c1';
-import { loadModel, fitInto } from '../models.js?v=d5b2e9c1';
-import { MAZE } from './w1-maze-data.js?v=d5b2e9c1';
+import * as THREE from '../vendor/three.module.js?v=ac6d0eac';
+import { M, box, textPlane } from '../kit.js?v=ac6d0eac';
+import { glowSprite, clamp, lerp } from '../util.js?v=ac6d0eac';
+import { interact, tween, runTweens, light } from '../levels.js?v=ac6d0eac';
+import { loadModel, fitInto } from '../models.js?v=ac6d0eac';
+import { MAZE } from './w1-maze-data.js?v=ac6d0eac';
 
 /* =========================================================
    WORLD 1 — سور الشجر  (the hedge maze)
@@ -204,7 +204,7 @@ export function worldHedge(game) {
     map: hedgeMap,
     bumpMap: bumpFrom(hedgeMap.image),
     bumpScale: 0.95,
-    roughness: 0.94, metalness: 0.0, color: 0x9fae78
+    roughness: 0.94, metalness: 0.0, color: 0xc0cc96
   });
   // dirt, not grass: clods and grit, warm and matte
   // dirt: clods, grit and pebbles at 512, with a bump map, so the floor is not a
@@ -259,12 +259,15 @@ export function worldHedge(game) {
   // the sky is painted, not photographed: a gradient cannot seam, cannot repeat
   // and does not carry a dark band into another level's view
   g.add(new THREE.HemisphereLight(0xf2d9b8, 0x4a4436, 0.8));
+  // a raised ambient floor: the shadow side of a hedge is still green, not black,
+  // and on a phone in daylight a black wall is all he sees
+  g.add(new THREE.HemisphereLight(0xdfe8c4, 0x6b6047, 0.55));
   g.add(light(0, 0xffd9a8, 12, 70, new THREE.Vector3(-26, 18, 30)));
   g.add(light(0, 0x9fb0c8, 8, 50, new THREE.Vector3(24, 12, -20)));
   // the sun itself, with a direction rather than a glow: hedge faces turned to it
   // pick up warm light, the ones turned away fall into shade, and the maze stops
   // reading as one flat green wall
-  const sun = new THREE.DirectionalLight(0xffe3b4, 1.25);
+  const sun = new THREE.DirectionalLight(0xffe3b4, 0.85);
   sun.position.set(-34, 26, 22);
   sun.target.position.set(0, 0, 0);
   g.add(sun); g.add(sun.target);
@@ -567,29 +570,171 @@ export function worldHedge(game) {
     document.body.appendChild(el);
     game.audio.chime();
   }
+  // the three column symbols, drawn once each: a dot, an eye, a line. they are
+  // the language of the plates in the episode, and the sum picks one of them
+  const symbolPlate = (kind) => {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 168;
+    const x = c.getContext('2d');
+    x.fillStyle = '#efe3c8'; x.fillRect(0, 0, 256, 168);
+    x.strokeStyle = '#2a1c0a'; x.fillStyle = '#2a1c0a'; x.lineWidth = 9; x.lineCap = 'round';
+    if (kind === 'dot') {
+      x.beginPath(); x.arc(128, 84, 30, 0, Math.PI * 2); x.fill();
+    } else if (kind === 'eye') {
+      x.beginPath(); x.moveTo(42, 84); x.quadraticCurveTo(128, 18, 214, 84);
+      x.quadraticCurveTo(128, 150, 42, 84); x.stroke();
+      x.beginPath(); x.arc(128, 84, 24, 0, Math.PI * 2); x.fill();
+    } else {
+      x.beginPath(); x.moveTo(56, 84); x.lineTo(200, 84); x.stroke();
+      x.beginPath(); x.moveTo(56, 60); x.lineTo(56, 108); x.stroke();
+      x.beginPath(); x.moveTo(200, 60); x.lineTo(200, 108); x.stroke();
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.59),
+      new THREE.MeshStandardMaterial({ map: t, roughness: 0.8, metalness: 0.05 }));
+    return m;
+  };
+
+  // the three doors all carry an eye, as the spec has it, and they differ the way
+  // the spec says they differ: one carved with the pupil wide open and no
+  // reflection in the polished floor; one carved with its pupil whole, whose
+  // reflection in the floor looks at the door itself; one painted in a hurry, and
+  // reflected. the rule on the first stone tablet is that a thing made by its own
+  // owner's hand keeps looking at itself, so the middle door is the one.
+  const eyeCanvas = (kind) => {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 168;
+    const x = c.getContext('2d');
+    const carve = kind !== 'painted';
+    x.fillStyle = carve ? '#c9bda2' : '#e6d8ba'; x.fillRect(0, 0, 256, 168);
+    const ink = carve ? '#2a1c0a' : '#3a2a14';
+    const almond = () => {
+      x.beginPath(); x.moveTo(40, 84); x.quadraticCurveTo(128, 20, 216, 84);
+      x.quadraticCurveTo(128, 148, 40, 84);
+    };
+    if (carve) {
+      // chiselled: a dark cut with a light lip on the top edge
+      x.lineWidth = 11; x.strokeStyle = ink; x.lineCap = 'round'; almond(); x.stroke();
+      x.lineWidth = 3; x.strokeStyle = '#efe6d2';
+      x.beginPath(); x.moveTo(56, 78); x.quadraticCurveTo(128, 34, 200, 78); x.stroke();
+    } else {
+      // painted fast: uneven pressure, two passes, a drip under the outer corner
+      x.strokeStyle = ink; x.lineCap = 'round';
+      x.lineWidth = 8; x.globalAlpha = 0.9; almond(); x.stroke();
+      x.lineWidth = 5; x.globalAlpha = 0.55;
+      x.beginPath(); x.moveTo(44, 88); x.quadraticCurveTo(128, 26, 212, 88); x.stroke();
+      x.globalAlpha = 0.75; x.lineWidth = 4;
+      x.beginPath(); x.moveTo(206, 92); x.lineTo(210, 128); x.stroke();
+      x.globalAlpha = 1;
+    }
+    // iris
+    x.lineWidth = 7; x.strokeStyle = ink;
+    x.beginPath(); x.arc(128, 84, 33, 0, Math.PI * 2); x.stroke();
+    // pupil: wide open on the first door, whole and turned aside on the second,
+    // small and off-centre on the painted one
+    const pupil = kind === 'open' ? { r: 27, dx: 0, dy: 0 }
+      : kind === 'self' ? { r: 15, dx: -15, dy: 6 }
+        : { r: 11, dx: 13, dy: -4 };
+    x.beginPath(); x.arc(128 + pupil.dx, 84 + pupil.dy, pupil.r, 0, Math.PI * 2); x.fill();
+    return c;
+  };
+  const eyePlate = (kind) => {
+    const t = new THREE.CanvasTexture(eyeCanvas(kind));
+    t.colorSpace = THREE.SRGBColorSpace;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.59),
+      new THREE.MeshStandardMaterial({ map: t, roughness: 0.82, metalness: 0.04 }));
+    return m;
+  };
+  // the reflection on the polished floor: the same eye, faded, with its pupil
+  // pointing where the spec says. 'none' means that door does not reflect at all
+  const eyeReflection = (kind) => {
+    const t = new THREE.CanvasTexture(eyeCanvas(kind));
+    t.colorSpace = THREE.SRGBColorSpace;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.98),
+      new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: 0.34, depthWrite: false }));
+    m.rotation.x = -Math.PI / 2;
+    m.rotation.z = Math.PI;   // mirrored, as a reflection is
+    return m;
+  };
+
   // the numbers have to be readable from the corridor on a phone, so the plate is
   // twice the size it was and the digit is near-black on brass
-  const plate = (text, w = 0.78, h = 0.5) => {
+  // a leaf stamp, drawn once, for the three plates that carry one in the corner
+  const leafStamp = (() => {
+    const c = document.createElement('canvas');
+    c.width = c.height = 64;
+    const x = c.getContext('2d');
+    x.clearRect(0, 0, 64, 64);
+    x.fillStyle = '#1d3a18';
+    x.beginPath();
+    x.moveTo(32, 6); x.quadraticCurveTo(56, 26, 32, 58); x.quadraticCurveTo(8, 26, 32, 6);
+    x.fill();
+    x.strokeStyle = '#c9a15c'; x.lineWidth = 3;
+    x.beginPath(); x.moveTo(32, 12); x.lineTo(32, 52); x.stroke();
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  })();
+  // stamped: brass, a leaf in the corner, letters square to the plate.
+  // carved: darker, no leaf, letters cut by a nail and sitting crooked. that is
+  // the one he is meant to leave, and the difference has to be visible from the
+  // corridor, not read off a caption.
+  const plate = (text, w = 0.78, h = 0.5, carved = false) => {
     const p = new THREE.Group();
-    const back = box(w + 0.1, h + 0.1, 0.05, brassMat);
+    const back = box(w + 0.1, h + 0.1, 0.05, carved ? woodMat : brassMat);
     p.add(back);
-    const face = textPlane(text, { w: 256, h: 168, bg: '#c9a15c', color: '#140e04', size: 128, pw: w, ph: h });
+    const face = textPlane(text, {
+      w: 256, h: 168, bg: carved ? '#6d5636' : '#c9a15c', color: carved ? '#efe3c8' : '#140e04',
+      size: 128, pw: w, ph: h, grid: false
+    });
     face.position.z = 0.035;
     p.add(face);
+    if (carved) {
+      p.rotation.z = 0.07;          // the whole plate hangs crooked
+    } else {
+      const stamp = new THREE.Mesh(new THREE.PlaneGeometry(0.11, 0.11),
+        new THREE.MeshBasicMaterial({ map: leafStamp, transparent: true, toneMapped: false }));
+      stamp.position.set(w * 0.36, h * 0.3, 0.042);
+      p.add(stamp);
+    }
     return p;
   };
+  // the big trees stand in open ground, each with a walkable ring around the
+  // trunk. A plate on the back of a tree is only a puzzle if he can walk round
+  // the back, and a trunk inside a hedge cell cannot be walked round at all -
+  // which is exactly what he said when he saw it.
+  const clearings = [];
+  for (let x = MAZE.x0 + 1.2; x < MAZE.x0 + MAZE.foot[0] - 1.2; x += 0.5) {
+    for (let z = MAZE.z0 + 1.2; z < MAZE.z0 + MAZE.foot[1] - 1.2; z += 0.5) {
+      let ok = true;
+      for (let dx = -1.3; dx <= 1.31 && ok; dx += 0.65) {
+        for (let dz = -1.3; dz <= 1.31 && ok; dz += 0.65) if (grid.blocked(x + dx, z + dz)) ok = false;
+      }
+      // keep them out of the chamber: a tree in front of the three doors hid the
+      // choice he came all this way to make
+      if (ok && Math.hypot(x - MAZE.target[0], z - MAZE.target[1]) > 7) clearings.push([x, z]);
+    }
+  }
+  const nearestClearing = (px, pz, minR) => {
+    let best = null, bestD = 1e9;
+    for (const c of clearings) {
+      const d = Math.hypot(c[0] - px, c[1] - pz);
+      if (d < bestD) { bestD = d; best = c; }
+    }
+    return best || [px, pz];
+  };
+
   [[0.16, 'front'], [0.38, 'back'], [0.58, 'high'], [0.80, 'ground']].forEach(([f, mode], i) => {
-    // beside the corridor, not in it: a tree standing on the route point closed
-    // the passage and stopped the walk dead at 66 m
     const pi0 = Math.round((path.length - 1) * f);
     const [rx, rz] = path[pi0];
     const [fx, fz] = path[Math.min(path.length - 1, pi0 + 4)];
     let tdx = fx - rx, tdz = fz - rz;
     const tdl = Math.hypot(tdx, tdz) || 1;
     tdx /= tdl; tdz /= tdl;
-    let tpx = -tdz, tpz = tdx;
-    if (!grid.blocked(rx + tpx * 1.5, rz + tpz * 1.5) && grid.blocked(rx - tpx * 1.5, rz - tpz * 1.5)) { tpx = -tpx; tpz = -tpz; }
-    const x = rx + tpx * 1.0, z = rz + tpz * 1.0;
+    // the clearing nearest this stretch of his route, so reaching the back of
+    // the trunk is a real detour and not a step
+    const [x, z] = nearestClearing(rx, rz);
     const grp = new THREE.Group();
     const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.46, 4.2, 10), woodMat);
     trunk.position.y = 2.1;
@@ -605,11 +750,35 @@ export function worldHedge(game) {
       canopy.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
       grp.add(canopy);
     }
-    const pl = plate(digits[i]);
-    if (mode === 'front') { pl.position.set(0, 1.5, 0.5); }
-    else if (mode === 'back') { pl.position.set(0, 1.5, -0.5); pl.rotation.y = Math.PI; }
-    else if (mode === 'high') { pl.position.set(0.1, 3.4, 0.42); pl.rotation.x = -0.5; }
-    else { pl.position.set(0.5, 0.06, 0.35); pl.rotation.x = -Math.PI / 2; }
+    const pl = plate(digits[i], 0.78, 0.5, i === 1);   // the 8 is the carved one
+    // one plate per tree, each in its own hiding place, and each one collectible
+    // on its own: the front face reads from the corridor, the back one needs a
+    // walk round the trunk, the third is up a branch, the fourth is on the ground
+    if (mode === 'front') {
+      pl.position.set(0, 1.55, 0.52);
+    } else if (mode === 'back') {
+      pl.position.set(0, 1.55, -0.52); pl.rotation.y = Math.PI;
+    } else if (mode === 'high') {
+      // a branch out of the trunk, the plate on it at 3.5 m with clear sky above
+      const branch = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.11, 1.1, 7), woodMat);
+      branch.rotation.z = Math.PI / 2 - 0.25;
+      branch.position.set(0.55, 3.35, 0.1);
+      grp.add(branch);
+      pl.position.set(0.95, 3.5, 0.1);
+      pl.rotation.x = -0.75;
+    } else {
+      // on the ground beside the trunk, under wet leaves
+      pl.position.set(0.62, 0.07, 0.34);
+      pl.rotation.x = -Math.PI / 2;
+      for (let k = 0; k < 26; k++) {
+        const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.16 + Math.random() * 0.1, 6, 4),
+          new THREE.MeshStandardMaterial({ color: [0x5b4a2a, 0x6d5a30, 0x4a3d22][k % 3], roughness: 0.95 }));
+        leaf.position.set(0.62 + (Math.random() - 0.5) * 0.9, 0.05 + Math.random() * 0.06, 0.34 + (Math.random() - 0.5) * 0.9);
+        leaf.scale.set(1, 0.28, 0.8);
+        leaf.rotation.y = Math.random() * 3;
+        grp.add(leaf);
+      }
+    }
     grp.add(pl);
     grp.position.set(x, 0, z);
     g.add(grp);
@@ -726,10 +895,20 @@ export function worldHedge(game) {
   // door that carries the total is his. The other two carry near misses. Each
   // door is set in a real casing that stands proud of the hedge with the leaf
   // inside it, because sunk flush into the green they read as holes.
-  const total = digits.reduce((a, b) => a + Number(b), 0);          // 3+8+4+9 = 24
-  const numbers = [total, total - 3, total + 2];
-  const order = numbers.slice().sort(() => Math.random() - 0.5);
-  const mediums = ['painted', 'carved', 'cast'].sort(() => Math.random() - 0.5);
+  // Three of the four plates are stamped with a leaf; the fourth is carved and
+  // crooked, and that is the one he is meant to leave. The three stamped ones
+  // (3, 4, 9) add to 16, and 16 falls in the second column, 11-18, whose symbol
+  // is the eye. So the sum is a route to a symbol, not a number to match on a
+  // door: the door carrying the eye is the one that opens.
+  // what he picked up, minus the carved one he was meant to leave: the hint he
+  // ends up with is the sum of his own reading, not a fixed number
+  const collectedSum = () => Array.from(collected)
+    .filter(d => d !== '8').reduce((a, b) => a + Number(b), 0);
+  const sum = 16;   // 3 + 4 + 9, the true answer the doors are built on
+  const column = sum <= 10 ? 0 : sum <= 18 ? 1 : 2;
+  const symbols = ['dot', 'eye', 'line'];
+  const answerSymbol = symbols[column];
+  const order = symbols.slice().sort(() => Math.random() - 0.5);
   // the chamber's far side is open in the middle, so doors placed at a fixed z
   // were hanging in the opening on two bays and buried in the hedge on the third.
   // They get a wall to live in, and the wall closes the corridor past it.
@@ -747,27 +926,53 @@ export function worldHedge(game) {
   const doorHolders = [];
   const doorRefs = [];
   doorX.forEach((x, i) => {
-    const z = wallZ + 0.02;
-    const num = order[i];
-    const right = num === total;
+    const z = wallZ + 0.24;
+    const mark = 'eye';
+    const eyeKind = ['open', 'self', 'painted'][i];
+    // the middle door is the one the spec answers: carved, pupil whole, its
+    // reflection looking at the door itself
+    const right = i === 1;
     const casing = M.metal(0x8f8776, 0.7, 0.35, 0.5);
     // jambs and a lintel, 0.42 m proud of the hedge, so the doorway has depth
     for (const side of [-1, 1]) {
       const jamb = box(0.2, 2.94, 0.44, casing);
-      jamb.position.set(x + side * 0.92, 1.47, z - 0.02);
+      jamb.position.set(x + side * 0.92, 1.47, z - 0.12);
       g.add(jamb);
     }
     const lintel = box(2.06, 0.24, 0.46, casing);
-    lintel.position.set(x, 2.82, z - 0.02);
+    lintel.position.set(x, 2.82, z - 0.12);
     g.add(lintel);
     const sill = box(2.06, 0.1, 0.5, casing);
-    sill.position.set(x, 0.05, z - 0.02);
+    sill.position.set(x, 0.05, z - 0.12);
     g.add(sill);
     // his own door on a holder, so it can swing back when it is the right one.
     // the primitive leaf stays as the touch target, hidden inside the model.
     const holder = new THREE.Group();
     holder.position.set(x, 0.02, z);
     g.add(holder);
+    // the leaf itself, built: stiles and rails around two sunken panels, a brass
+    // lever, and a thin line of light under it that only lights on the right door
+    const leafMat = new THREE.MeshStandardMaterial({ color: 0xb98a4e, roughness: 0.72, metalness: 0.02 });
+    const leafDark = new THREE.MeshStandardMaterial({ color: 0x8a6435, roughness: 0.8, metalness: 0.02 });
+    const leafBody = box(1.62, 2.5, 0.09, leafMat);
+    leafBody.position.set(0, 1.25, 0);
+    holder.add(leafBody);
+    for (const [py, ph] of [[0.72, 0.86], [1.86, 0.92]]) {
+      const panel = box(1.24, ph, 0.03, leafDark);
+      panel.position.set(0, py, 0.055);
+      holder.add(panel);
+      const inner = box(1.14, ph - 0.1, 0.02, leafMat);
+      inner.position.set(0, py, 0.072);
+      holder.add(inner);
+    }
+    const lever = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.26, 10), brassMat);
+    lever.rotation.z = Math.PI / 2;
+    lever.position.set(0.56, 1.08, 0.12);
+    holder.add(lever);
+    const rose = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.03, 12), brassMat);
+    rose.rotation.x = Math.PI / 2;
+    rose.position.set(0.56, 1.08, 0.08);
+    holder.add(rose);
     doorHolders.push({ holder, x, z });
     // the touch target is a hidden box in the level's own space, not inside the
     // holder: a hitbox measured off a child before the holder's transform was
@@ -784,19 +989,23 @@ export function worldHedge(game) {
     handle.rotation.z = Math.PI / 2;
     handle.position.set(x + 0.6, 1.16, z - 0.05);
     g.add(handle);
-    // the number, in three mediums: painted flat, carved in, cast in brass proud
-    const med = mediums[i];
-    let plateMesh;
-    if (med === 'painted') {
-      plateMesh = textPlane(String(num), { w: 256, h: 168, bg: '#efe3c8', color: '#140e06', size: 134, pw: 0.86, ph: 0.56, grid: false });
-    } else if (med === 'carved') {
-      plateMesh = textPlane(String(num), { w: 256, h: 168, bg: '#241809', color: '#e2ba78', size: 134, pw: 0.84, ph: 0.55, grid: false });
-    } else {
-      plateMesh = textPlane(String(num), { w: 256, h: 168, bg: '#c69a3e', color: '#160f03', size: 134, pw: 0.88, ph: 0.58, grid: false });
-    }
-    plateMesh.position.set(0, 1.78, 0.36);
+    // one mark per door, in one medium, the same build on all three: the only
+    // thing that separates them is which symbol they carry
+    const plateMesh = eyePlate(eyeKind);
+    plateMesh.position.set(0, 1.86, 0.40);
     holder.add(plateMesh);
-    doors.push({ x, z, num, right, med, leaf, strip });
+    // the polished floor in front of the doors carries the reflection of two of
+    // them; the first door's eye is not reflected at all
+    if (eyeKind !== 'open') {
+      const refl = eyeReflection(eyeKind);
+      refl.position.set(x, 0.022, z + 1.15);
+      g.add(refl);
+    }
+    const reflPatch = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.5), polishedMat);
+    reflPatch.rotation.x = -Math.PI / 2;
+    reflPatch.position.set(x, 0.018, z + 1.15);
+    g.add(reflPatch);
+    doors.push({ x, z, mark, eyeKind, right, leaf, strip });
 
     const facing = () => {
       const p = game.engine.pos;
@@ -845,36 +1054,15 @@ export function worldHedge(game) {
     ref.enabled = true;
   };
 
-  // his keypad door, the same model he sent, on all three: the style he asked for
-  // is the door he supplied, and the leaf that moves is his model on its holder
-  loadModel('assets/models/doors/keypad-door.glb').then((root) => {
-    if (!root) return;
-    // clone every copy BEFORE fitting any of them: a clone taken after the first
-    // door has been scaled inherits that transform and is fitted again on top of
-    // it, which is why only the first bay ever showed the model
-    const models = doorHolders.map((_, i) => (i === 0 ? root : root.clone(true)));
-    models.forEach((m, i) => {
-      // his model is a pair of leaves 2.77 wide x 2.0 tall with the keypad and
-      // handle on +x. turn it to face the corridor, then squeeze x and stretch
-      // y separately: one uniform fit left it 1.4 m tall and squat, the other
-      // 3.5 m wide and spilling past the jambs
-      m.rotation.y = -Math.PI / 2;
-      m.updateMatrixWorld(true);
-      const bb = new THREE.Box3().setFromObject(m);
-      const sz = new THREE.Vector3(); bb.getSize(sz);
-      m.scale.set(1.58 / Math.max(sz.x, 1e-4), 2.5 / Math.max(sz.y, 1e-4), 0.4 / Math.max(sz.z, 1e-4));
-      m.updateMatrixWorld(true);
-      const b2 = new THREE.Box3().setFromObject(m);
-      const c = new THREE.Vector3(); b2.getCenter(c);
-      m.position.x -= c.x; m.position.z -= c.z; m.position.y -= b2.min.y;
-      doorHolders[i].holder.add(m);
-    });
-  });
+  // the leaf is built above; no imported door is used until a clean export lands
 
   lvl.debugState = () => ({
     answer: 'd' + doors.findIndex(d => d.right),
-    total: doors.find(d => d.right) && doors.find(d => d.right).num,
-    doorNumbers: doors.map(d => d.num),
+    sum,
+    answerSymbol,
+    doorMarks: doors.map(d => d.mark),
+    eyes: doors.map(d => d.eyeKind),
+    stamped: digits.filter((d, i) => i !== 1),
     collected: Array.from(collected),
     box: lvl._box, meshes: lvl._meshes,
     screenStage,
