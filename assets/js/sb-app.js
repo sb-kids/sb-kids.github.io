@@ -470,6 +470,16 @@
       }
       video.addEventListener("play", function () { if (overlay) overlay.classList.add("hide"); });
       video.addEventListener("ended", function () { if (overlay) overlay.classList.remove("hide"); });
+      /* a local player and a channel copy can both exist: offer the channel too */
+      if (ep.youtube && ep.video && shell && !qs(".video-yt")) {
+        var yl = document.createElement("a");
+        yl.className = "video-yt video-yt-inline";
+        yl.href = ep.youtube;
+        yl.target = "_blank";
+        yl.rel = "noopener noreferrer";
+        yl.textContent = T("episode.watchYT");
+        shell.parentNode.insertBefore(yl, shell.nextSibling);
+      }
     }
 
     var facts = qs("#ep-facts");
