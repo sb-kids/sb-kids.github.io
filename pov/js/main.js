@@ -1,17 +1,20 @@
 import * as THREE from 'three';
-import { Engine } from './engine.js?v=20261224b';
-import { GameAudio } from './audio.js?v=20261224b';
-import { UI } from './ui.js?v=20261224b';
-import { CONFIG, T, LANG, setLang } from './config.js?v=20261224b';
-import { disposeTree } from './util.js?v=20261224b';
-import * as LV from './levels.js?v=20261224b';
-import { worldHedge } from './worlds/w1.js?v=20261224b';
-import { worldPressure } from './worlds/w2-pressure.js?v=20261224b';
+import { Engine } from './engine.js?v=20261224c';
+import { GameAudio } from './audio.js?v=20261224c';
+import { UI } from './ui.js?v=20261224c';
+import { CONFIG, T, LANG, setLang } from './config.js?v=20261224c';
+import { disposeTree } from './util.js?v=20261224c';
+import * as LV from './levels.js?v=20261224c';
+import { worldHedge } from './worlds/w1.js?v=20261224c';
+import { worldPressure } from './worlds/w2-pressure.js?v=20261224c';
 
 const LEVELS = {
   w1: worldHedge,
   w2p: worldPressure,
-  arena: LV.arena
+  l6: LV.level6
+  // arena (the subscribe reveal) is out of the game by Basel's call on 24 Dec: the
+  // game ends on the last decision. The file stays in levels.js, unreachable, one
+  // line from returning.
   // The old ladder rooms (l1-l5), the mirrors world (w2) and the shadow world (l7)
   // are out of the game by Basel's call on 23 Dec. They are also out of the table
   // and out of the bundle: a room that no run can reach does not ship, because a
@@ -32,7 +35,10 @@ const LEVELS = {
 // wrote shuffles on a fresh entry, the hedge maze included, and the only fixed
 // entry in the whole chain is the ending.
 const CHAIN = ['w1', 'w2p'];
-const FINAL = 'arena';
+// the last decision is the ending and is never shuffled: the game has to end in the
+// same place every run. no TAIL any more, because nothing follows it.
+const TAIL = [];
+const FINAL = 'l6';
 
 class Game {
   constructor() {
@@ -106,8 +112,9 @@ class Game {
       const j = Math.floor(Math.random() * (i + 1));
       [a[i], a[j]] = [a[j], a[i]];
     }
-    // one pin, at the end: the last door is the ending and never moves
-    return a.concat([FINAL]);
+    // two pins, at the end: the last decision and then the reveal. the shuffle only
+    // ever touches the rooms in front of them, so the game always ends the same way.
+    return a.concat(TAIL, [FINAL]);
   }
   order() {
     if (!this.state.order || !this.state.order.length) {

@@ -1,8 +1,8 @@
 /* Shared construction kit: every room in the game is built from these pieces. */
-import * as THREE from './vendor/three.module.js?v=20261224b';
-import { loadWhiteDoor, whiteDoor, swingLeaf, darkRecess } from './worlds/white-door.js?v=20261224b';
-import { panelTexture, floorTexture, glowSprite, lightPoolTexture, screenTexture, roundedSlab, canvas, fitText, mulberry32, clamp } from './util.js?v=20261224b';
-import { LANG } from './config.js?v=20261224b';
+import * as THREE from './vendor/three.module.js?v=20261224c';
+import { loadWhiteDoor, whiteDoor, swingLeaf, darkRecess } from './worlds/white-door.js?v=20261224c';
+import { panelTexture, floorTexture, glowSprite, lightPoolTexture, screenTexture, roundedSlab, canvas, fitText, mulberry32, clamp } from './util.js?v=20261224c';
+import { LANG } from './config.js?v=20261224c';
 
 const geoCache = new Map();
 export function boxGeo(w, h, d) {

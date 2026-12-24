@@ -1,4 +1,4 @@
-import { T, LANG, CONFIG } from './config.js?v=20261224b';
+import { T, LANG, CONFIG } from './config.js?v=20261224c';
 
 const $ = id => document.getElementById(id);
 
@@ -26,7 +26,6 @@ export class UI {
     $('btn-resume').textContent = T('ui_resume');
     $('btn-restart').textContent = T('ui_restart');
     $('btn-again').textContent = T('ui_again');
-    $('btn-channel').textContent = T('ui_open');
     $('btn-skip').textContent = T('ui_skip');
     $('start-hint').textContent = T('ui_start_hint');
     this.el.loadText.textContent = T('ui_loading');
@@ -54,9 +53,10 @@ export class UI {
   setRedoEnabled(v) { this.el.hud.classList.toggle('dim-btns', !v); }
 
   setLevel(n, name) {
-    // number and the world's own name: the name says where he is, not how the
-    // ladder is built, and an empty slot reads as a bug
-    this.el.levelNum.textContent = n;
+    // no number: the chain shuffles and grows, so a room's position is not a fact about
+    // the room, and the moment a world lands the number is wrong. the name says where
+    // he is; nothing counts the rooms at him.
+    this.el.levelNum.textContent = '';
     this.el.levelName.textContent = name || '';
   }
 
@@ -204,7 +204,7 @@ export class UI {
       state.decisions.forEach(d => {
         const chip = document.createElement('div');
         chip.className = 'recap-chip';
-        const names = { w1: T('w1_name'), l1: T('lvl1'), l2: T('lvl2'), screens: T('lvl2'), alarm: T('lvl2'), puzzle: T('lvl2'), l3: T('lvl3'), l4: T('lvl4'), l5: T('lvl5'), l7: T('w7_name') };
+        const names = { w1: T('w1_name'), w2p: T('w2p_name'), l6: T('lvl6'), l1: T('lvl1'), l2: T('lvl2'), screens: T('lvl2'), alarm: T('lvl2'), puzzle: T('lvl2'), l3: T('lvl3'), l4: T('lvl4'), l5: T('lvl5'), l7: T('w7_name') };
         const lvlName = names[d.level] || d.level;
         const b = document.createElement('b'); b.textContent = lvlName;
         const s1 = document.createElement('span'); s1.textContent = d.label || d.choice;

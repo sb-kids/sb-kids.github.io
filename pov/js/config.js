@@ -58,8 +58,6 @@ const ar = {
   ui_continue: 'كمّل',
   ui_choice: 'اختيارك',
   ui_recorded: 'قراراتك',
-  ui_subscribe: 'اشترك',
-  ui_subscribe_sub: 'على تيك توك — @sb23132',
   ui_open: 'افتح الحساب',
   ui_again: 'العب تاني',
   ui_mute: 'كتم',
@@ -95,12 +93,16 @@ const ar = {
   w1_screen1: 'ورقة ٤–١٠\nعين ١١–١٨\nخط ١٩–٢٥',
   w1_screen2: 'اللي اتعمل بإيد صاحبه،\nبيفضل باصص لنفسه.',
   w2p_name: 'الحيطة اللي بتقرب',
-  final_name: 'القرار الأخير',
+  final_name: 'الباب اللي بيفتح القناة',
   w2p_line: 'المساحة اللي بتاخدها\nبتاخدها من وقتك.',
   w2p_take: 'خد قطعة',
   w2p_lost: 'الحيطات وصلتلك. من الأول.',
   w2p_holding: 'معاك قطعة. حطها الأول.',
   w2p_empty: 'مفيش قطعة في إيدك.',
+  w2p_wrong: 'غلط. القطعة دي مش هنا.',
+  l6_wrong: 'غلط. ده بيتشال.',
+  l6_exit: 'اخرج',
+  l6_exit_sub: 'الباب ده بيفتح القناة',
   w2p_place: 'حط القطعة',
   w2p_held: 'معاك قطعة',
   w2p_done: 'الصورة كملت',
@@ -172,8 +174,6 @@ const en = {
   ui_continue: 'Continue',
   ui_choice: 'Your choice',
   ui_recorded: 'Your decisions',
-  ui_subscribe: 'SUBSCRIBE',
-  ui_subscribe_sub: 'on TikTok — @sb23132',
   ui_open: 'Open the account',
   ui_again: 'Play again',
   ui_mute: 'Mute',
@@ -329,11 +329,11 @@ Object.assign(en, {
 
 Object.assign(ar, {
   start_title: 'مين اللي بيختار فعلًا؟',
-  start_lead: 'انت في غرفة مقفولة. قدامك تلات أبواب، والاختيار مش مجاني. كل باب بيفتح مكان مختلف… وفي الآخر كل الطرق بتوصل لنفس الساحة.'
+  start_lead: 'كل أوضة هنا قرار. تدخل، تفهم الأوضة، وتاخد الباب اللي بيفتح اللي بعده. وآخر باب في السلسلة بيخرجك على القناة.'
 });
 Object.assign(en, {
   start_title: 'WHO IS REALLY CHOOSING?',
-  start_lead: 'You wake in a locked room. Three doors, and the choice is not free. Every door opens a different place… and every route ends in the same arena.'
+  start_lead: 'Every room here is a decision. You walk in, read the room, and take the door that opens the next one. The last door in the chain takes you out to the channel.'
 });
 
 Object.assign(ar, {
@@ -348,10 +348,14 @@ Object.assign(ar, {
 Object.assign(en, {
   w1_name: 'THE HEDGE',
   w2p_name: 'THE WALL THAT COMES CLOSE',
-  final_name: 'THE LAST DECISION',
+  final_name: 'THE DOOR THAT OPENS THE CHANNEL',
   w2p_line: 'The space it takes\nis taken from your time.',
   w2p_take: 'Take a piece',
   w2p_place: 'Place the piece',
+  w2p_wrong: 'Wrong cell. Not this piece.',
+  l6_wrong: 'Wrong. That one is going.',
+  l6_exit: 'Step out',
+  l6_exit_sub: 'this door opens the channel',
   w2p_held: 'One piece in hand',
   w2p_done: 'The picture is whole',
   w2p_shut: 'This door is shut.',

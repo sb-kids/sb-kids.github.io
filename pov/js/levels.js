@@ -1,10 +1,10 @@
-import * as THREE from './vendor/three.module.js?v=20261224b';
+import * as THREE from './vendor/three.module.js?v=20261224c';
 import {
   M, box, makeRoom, ceilingPanel, dustField, textPlane, makeDoor, makeVent,
   makeConsole, makeCrate, makePipe, makePedestal, blurCloud, makeGate, makeMonument
-} from './kit.js?v=20261224b';
-import { glowSprite, screenTexture, clamp, lerp, damp, mulberry32, lightPoolTexture } from './util.js?v=20261224b';
-import { CONFIG } from './config.js?v=20261224b';
+} from './kit.js?v=20261224c';
+import { glowSprite, screenTexture, clamp, lerp, damp, mulberry32, lightPoolTexture } from './util.js?v=20261224c';
+import { CONFIG } from './config.js?v=20261224c';
 
 /* ---------- shared helpers ---------- */
 function plane(w, h, mat, x, y, z, ry) {
@@ -1000,8 +1000,13 @@ export function level6(game) {
       emissive: d.clear ? 0x2b4f7a : 0x0a1524, emissiveIntensity: d.clear ? 0.9 : 0.25
     }));
     slab.position.y = 1.9; g.add(slab);
-    const edge = box(1.5, 0.02, 0.02, M.emissive(d.clear ? 0xbfe6ff : 0x2a4560, d.clear ? 2.0 : 0.7));
+    const edge = box(1.5, 0.02, 0.02, M.emissive(d.clear ? 0xbfe6ff : 0x9ec8ff, d.clear ? 2.0 : 1.4));
     edge.position.set(0, 3.08, 0.08); g.add(edge);
+    // a pool of light on the floor under every slab: the tap target is visible before
+    // he is close enough for the prompt, which is what he asked for in the pressure room
+    const pool = glowSprite(d.clear ? 0xbfe6ff : 0x6f9fd8, 1.7, d.clear ? 0.30 : 0.20);
+    pool.position.set(d.x, 0.06, -3.35);
+    lvl.group.add(pool);
     const glow = glowSprite(d.clear ? 0xbfe6ff : 0x3a5c80, d.clear ? 2.6 : 1.2, d.clear ? 0.35 : 0.10);
     glow.position.set(0, 1.9, 0.2); g.add(glow);
     g.position.set(d.x, 0, -3.6);
@@ -1017,16 +1022,54 @@ export function level6(game) {
     return { def: d, obj: g, glow, clouds, live: true, ref: null };
   });
 
-  let chosen = false;
+  // the last door: the only way out of this room, and it opens onto the channel. shut
+  // until he chooses, and the choice is what opens it. this is «الباب اللي بيفتح القناة»,
+  // so it is a door he goes through, not a card that offers him a link.
+  const exitDoor = makeDoor({ w: 1.7, h: 2.5, glow: 0xf0c67a, led: 0x9affc8 });
+  exitDoor.position.set(0, 0, -6.34);
+  exitDoor.userData.open(0);
+  lvl.group.add(exitDoor);
+  const exitGlow = glowSprite(0xf0c67a, 4.2, 0.08);
+  exitGlow.position.set(0, 1.5, -6.12);
+  lvl.group.add(exitGlow);
+  let chosen = false, left = false;
+  const exitRef = interact(lvl, exitDoor, T('l6_exit'), () => {
+    if (!chosen || left) return;
+    left = true;
+    game.audio.door();
+    game.engine.setInputEnabled(false);
+    // the tab is opened here, inside his tap, because a browser only allows a new tab
+    // from a real gesture. his page is not redirected, so he can come back and play.
+    try { game.openChannel(); } catch (e) { }
+    setTimeout(() => game.finalSequence(), 900);
+  }, { id: 'exitdoor' });
+  exitRef.enabled = false;
+
   const pick = (id) => {
     if (chosen) return;
     const item = items.find(i => i.def.id === id);
-    if (!item.live) return;
+    // a slab that is already going is not a choice: it says so, costs him the seconds
+    // he spent, and leaves him in the room with the decision still in front of him
+    if (!item.live) {
+      game.toast(T('l6_wrong'), 1300);
+      game.audio.buzz();
+      return;
+    }
     chosen = true;
     game.choose('l6', id, { label: item.def.label });
     game.audio.whoosh();
-    game.engine.setInputEnabled(false);
-    setTimeout(() => game.goto('arena', { variant: id }), 1600);
+    // the slab he chose answers him, and the door behind it opens: the choice is what
+    // opens the way out, and the way out is the channel
+    tween(lvl, 0.9, k => {
+      item.obj.position.y = 0.10 * k;
+      if (item.glow) item.glow.material.opacity = 0.32 + 0.5 * k;
+    });
+    tween(lvl, 1.5, k => {
+      const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      exitDoor.userData.open(e);
+      exitGlow.material.opacity = 0.08 + 0.5 * e;
+    });
+    setTimeout(() => { exitRef.enabled = true; game.say(T('l6_exit') + ' — ' + T('l6_exit_sub')); }, 1200);
   };
   items.forEach(it => { it.ref = interact(lvl, it.obj, it.def.label, () => pick(it.def.id), { id: it.def.id }); });
 
@@ -1034,9 +1077,10 @@ export function level6(game) {
     const it = items[i];
     if (!it.live) return;
     it.live = false;
-    it.ref.enabled = false;
     game.audio.metal();
-    tween(lvl, 1.0, k => {
+    tween(lvl, 1.15, k => {
+      it.obj.position.y = -0.55 * k * k;
+      it.obj.scale.setScalar(1 - 0.12 * k);
       it.obj.traverse(c => {
         if (c.material) {
           if (!c.material.transparent) { c.material = c.material.clone(); c.material.transparent = true; }

@@ -1,8 +1,8 @@
-import * as THREE from '../vendor/three.module.js?v=20261224b';
-import { loadWhiteDoor, whiteDoor, swingLeaf, darkRecess } from './white-door.js?v=20261224b';
-import { M, box, textPlane } from '../kit.js?v=20261224b';
-import { glowSprite, clamp, lerp } from '../util.js?v=20261224b';
-import { interact, tween, runTweens, light } from '../levels.js?v=20261224b';
+import * as THREE from '../vendor/three.module.js?v=20261224c';
+import { loadWhiteDoor, whiteDoor, swingLeaf, darkRecess } from './white-door.js?v=20261224c';
+import { M, box, textPlane } from '../kit.js?v=20261224c';
+import { glowSprite, clamp, lerp } from '../util.js?v=20261224c';
+import { interact, tween, runTweens, light } from '../levels.js?v=20261224c';
 
 /* =========================================================
    WORLD 2 — الحيطة اللي بتقرب  (the wall that comes close)
@@ -13,6 +13,11 @@ import { interact, tween, runTweens, light } from '../levels.js?v=20261224b';
 
    palette: honey, cream, burnt brown, gold. no red, no bloom, no shake.
    ========================================================= */
+
+// grazing surfaces need anisotropic filtering: a floor seen at a low angle through a
+// texture whose thin grain lines have no anisotropy crawls and sparkles, which is the
+// grain he sees. the room's own textures were built without it, the maze's are not.
+let ANISO = 4;
 
 function plankTexture(tone, line, light) {
   const c = document.createElement('canvas');
@@ -59,6 +64,7 @@ function plankTexture(tone, line, light) {
   }
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = ANISO;
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   return t;
 }
@@ -96,6 +102,7 @@ function parquetTexture() {
   }
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = ANISO;
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.repeat.set(2, 2);
   return t;
@@ -118,6 +125,7 @@ function linenTexture() {
   }
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = ANISO;
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.repeat.set(3, 2);
   return t;
@@ -188,11 +196,16 @@ function clockFace(secondsLeft, total) {
   x.fillText(label, 128, 128);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = ANISO;
   return t;
 }
 
 export function worldPressure(game) {
   const T = game.T;
+  // how much anisotropic filtering this device can do: the room's floor and wall
+  // textures use all of it, because a thin grain line at a low angle is what crawls
+  let dust = null, dustPos = null, dustV = null;
+  ANISO = Math.min(8, (game.engine && game.engine.renderer && game.engine.renderer.capabilities.getMaxAnisotropy()) || 4);
   const lvl = { id: 'w2p', tweens: [], interactables: [], colliders: [], group: new THREE.Group(), ambience: 'calm' };
   const g = lvl.group;
 
@@ -203,10 +216,16 @@ export function worldPressure(game) {
   // the room has to take his space, not tick at him: the first minute barely
   // moves so he can work, and the last one closes fast enough to feel. t is the
   // fraction of the clock spent, and the curve is slow-then-steep.
-  // front-loaded: he has to see the wall move while he is working, not only in the
-  // last minute. 12 cm in the first 30 s and 40 cm by 90 s, against 7 cm and 27 cm before
-  const travelCurve = (t) => 0.55 * t + 0.45 * t * t;
+  // a first push he cannot miss: 8% of the travel in the first four seconds, so the
+  // room has visibly taken a step before he has picked up a piece, then a steady
+  // advance. 12 cm by 4 s, 30 cm by 60 s, 1.2 m by the end of the clock.
+  const travelCurve = (t) => 0.06 * Math.min(1, t / 0.012) + 0.94 * (0.55 * t + 0.45 * t * t);
   const TRAVEL = R - MIN;    // 1.2 m of half-width over the five minutes
+  // the advance is a ladder, not a creep. four millimetres a second on a dark plane at
+  // arm's length is invisible; a step the width of a floorboard, with dust off the top
+  // edge and a knock under it, is not. the ladder carries the same total travel, so the
+  // room still ends where it ended before.
+  const STEP = 0.06;
   const COLS = 6, ROWS = 4, PIECES = COLS * ROWS;
 
   // the engine needs a spawn and a hard outer bound: without them blocked()
@@ -372,6 +391,25 @@ export function worldPressure(game) {
     // lamp reaches it: a surface that is faintly lit reads as moving when it moves
     mb.emissive = new THREE.Color(0x0b1428);
     mb.emissiveIntensity = 0.9;
+    // dust off the wall's top edge: the one thing in this room that is always moving,
+    // so even between the steps the wall is not a still picture. it is a child of the
+    // wall, so it comes at him with the wall.
+    {
+      const N = 84;
+      const dg = new THREE.BufferGeometry();
+      dustPos = new Float32Array(N * 3);
+      dustV = new Float32Array(N);
+      for (let i = 0; i < N; i++) {
+        dustPos[i * 3] = (Math.random() * 2 - 1) * (R - 0.12);
+        dustPos[i * 3 + 1] = (Math.random() * 2 - 1) * (H / 2);
+        dustPos[i * 3 + 2] = 0;
+        dustV[i] = 0.10 + Math.random() * 0.16;
+      }
+      dg.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+      dust = new THREE.Points(dg, new THREE.PointsMaterial({ color: 0xe6d6b4, size: 0.024, transparent: true, opacity: 0.55, depthWrite: false, sizeAttenuation: true }));
+      dust.position.set(0, 0, -0.09);
+      back.add(dust);
+    }
     g.add(back);
     walls.push({ side: 's', mesh: back, door: null, isAnswer: false, fixed: false });
   }
@@ -390,7 +428,9 @@ export function worldPressure(game) {
   // each piece carries its own crop of the logo, cut from one big copy of it, so
   // the piece in his hand can be matched to the slot it belongs in
   let LOGO_BIG = null;
+  const tileCache = [];
   const logoTile = (i) => {
+    if (tileCache[i]) return tileCache[i];
     if (!LOGO_BIG) {
       LOGO_BIG = document.createElement('canvas');
       LOGO_BIG.width = 768; LOGO_BIG.height = 512;
@@ -408,7 +448,8 @@ export function worldPressure(game) {
     g2.drawImage(LOGO_BIG, col * 128, row * 128, 128, 128, 0, 0, 128, 128);
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace;
-    return t;
+    t.anisotropy = ANISO;
+    return (tileCache[i] = t);
   };
 
   // 24 pieces scattered across the floor, re-scattered every run, each carrying its
@@ -422,8 +463,10 @@ export function worldPressure(game) {
     const scatter = [];
     let guard = 0;
     while (scatter.length < PIECES && guard++ < 6000) {
-      const x = (Math.random() * 2 - 1) * (R - 0.55);
-      const z = (Math.random() * 2 - 1) * (R - 0.55);
+      // kept clear of the walls the room closes with: a piece left behind a moving
+      // wall is a piece he can never reach, and the room has to stay solvable
+      const x = (Math.random() * 2 - 1) * (R - 1.15);
+      const z = (Math.random() * 2 - 1) * (R - 1.15);
       if (Math.hypot(x - lvl.spawn.x, z - lvl.spawn.z) < 0.7) continue;
       if (x < -R + 0.9) continue;
       if (scatter.some(q => Math.hypot(q[0] - x, q[1] - z) < 0.30)) continue;
@@ -516,6 +559,7 @@ export function worldPressure(game) {
   let shownLeft = TOTAL;
   let prevShrink = 0;
   let shrink = 0;
+  let stepFrom = 0, stepTo = 0, stepT = 1;   // stepT 1 = sitting still
   let breathing = 0;      // after zero: the room backs off before the clock runs again
   let done = false;
   let takenPieces = 0;
@@ -586,10 +630,39 @@ export function worldPressure(game) {
           game.toast(T('w2p_done'), 1600);
         }
       } else {
-        // not its slot: a lost run, as he set it
-        lose();
+        // a wrong cell is not a lost run: it costs him the seconds he spent, not the
+        // whole attempt. he keeps the piece and tries again, and the clock keeps running.
+        // only the clock ends this room.
+        game.toast(T('w2p_wrong'), 1400);
+        game.audio.buzz();
       }
     }, { id: 's' + i, hit: false });
+  }
+
+  // the target: while he carries a piece and stands within reach of the board, the cell
+  // that piece belongs in lights up with its own fragment. he asked for a clear target:
+  // the room should show him where the piece goes instead of making him guess. it is
+  // there only in reach of the board and never with empty hands, so it is a target and
+  // not a join-the-dots key.
+  const hint = new THREE.Group();
+  hint.visible = false;
+  g.add(hint);
+  // a dark backing first: the board is cream, and a lit fragment added on top of cream
+  // washes out to a white square. the tile reads because the fragment sits in a dark cell.
+  const hintBack = new THREE.Mesh(new THREE.PlaneGeometry(slotW - 0.010, slotH - 0.010),
+    new THREE.MeshBasicMaterial({ color: 0x0a1220, transparent: true, opacity: 0.82, depthWrite: false, toneMapped: false }));
+  hintBack.rotation.y = Math.PI / 2;
+  hintBack.position.x = -0.004;
+  hint.add(hintBack);
+  const hintFace = new THREE.Mesh(new THREE.PlaneGeometry(slotW - 0.014, slotH - 0.014),
+    new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.95, depthWrite: false, toneMapped: false }));
+  hintFace.rotation.y = Math.PI / 2;
+  hint.add(hintFace);
+  const hintLineMat = M.emissive(0xffd98a, 2.0);
+  for (const [w, h, dy, dz] of [[slotW + 0.02, 0.012, slotH / 2, 0], [slotW + 0.02, 0.012, -slotH / 2, 0], [0.012, slotH + 0.02, 0, slotW / 2], [0.012, slotH + 0.02, 0, -slotW / 2]]) {
+    const ln = box(0.012, h, w, hintLineMat);
+    ln.position.set(0, dy, dz);
+    hint.add(ln);
   }
 
   // ---- four doors, identical, one per wall. the picture says which
@@ -629,7 +702,7 @@ export function worldPressure(game) {
     return lvl.debugState();
   };
   lvl.debugState = () => ({
-    answer: answerSide, placed, held, exiting: !!lvl._exiting, timeLeft: +timeLeft.toFixed(1), shown: +shownLeft.toFixed(1),
+    answer: answerSide, placed, held, hint: !!hint.visible, exiting: !!lvl._exiting, timeLeft: +timeLeft.toFixed(1), shown: +shownLeft.toFixed(1),
     across: +((R - shrink) * 2).toFixed(2), shrinkRaw: +shrink.toFixed(3), total: TOTAL,
     wallDist: walls.reduce((o, w) => {
       const v = (w.side === 'n' || w.side === 's') ? w.mesh.position.z : w.mesh.position.x;
@@ -658,6 +731,23 @@ export function worldPressure(game) {
     setTimeout(() => { try { game.goto('w2p', { variant: 'pressure' }); } catch (e) { } }, 1000);
   };
 
+  // one step of the wall: a low knock under it, and dust off the top edge. the sound is
+  // the cue that carries when the wall is behind him and the frame cannot show it.
+  const wallStep = () => {
+    try {
+      game.audio.tone({ freq: 54, dur: 0.6, gain: 0.11, type: 'sine', attack: 0.02 });
+      game.audio.noise({ freq: 190, dur: 0.5, gain: 0.06, filter: 'lowpass', q: 0.7 });
+    } catch (e) { }
+    if (dustPos) {
+      const n = dustPos.length / 3;
+      for (let i = 0; i < n; i += 2) {
+        dustPos[i * 3 + 1] = H / 2 - Math.random() * 0.45;
+        dustPos[i * 3] = (Math.random() * 2 - 1) * (R - 0.12);
+        dustV[i] = 0.34 + Math.random() * 0.38;
+      }
+    }
+  };
+
   lvl.update = (dt) => {
     runTweens(lvl, dt);
     // the logo decodes after the level is built: repaint once it is ready
@@ -671,7 +761,20 @@ export function worldPressure(game) {
       } else if (timeLeft > 0) {
         timeLeft -= dt;
         const spent = Math.min(1, Math.max(0, (TOTAL - timeLeft) / TOTAL));
-        shrink = TRAVEL * travelCurve(spent);
+        // where the wall should be, and the last rung of the ladder it has passed
+        const raw = TRAVEL * travelCurve(spent);
+        const rung = Math.floor(raw / STEP + 1e-6) * STEP;
+        if (stepT >= 1 && rung > shrink + 1e-4) {
+          stepFrom = shrink;
+          stepTo = Math.min(rung, shrink + STEP);
+          stepT = 0;
+          wallStep();
+        }
+        if (stepT < 1) {
+          stepT = Math.min(1, stepT + dt / 0.55);
+          const k = stepT < 0.5 ? 2 * stepT * stepT : 1 - Math.pow(-2 * stepT + 2, 2) / 2;
+          shrink = stepFrom + (stepTo - stepFrom) * k;
+        }
         // the readout is the time until the walls reach him where he stands: walk
         // the same closing curve forward until it covers the gap he has left. the
         // rate is not constant, so an instantaneous rate would flatter him badly
@@ -711,6 +814,35 @@ export function worldPressure(game) {
     // room, on the wall he spawns turned toward
     clock.position.x = R - off - 0.09;
     board.position.x = -R + off + 0.09; boardFrame.position.x = -R + off + 0.06;
+
+    // the dust keeps falling, so the wall is never a still picture
+    if (dustPos) {
+      const n = dustPos.length / 3;
+      for (let i = 0; i < n; i++) {
+        dustPos[i * 3 + 1] -= dustV[i] * dt;
+        if (dustPos[i * 3 + 1] < -H / 2) {
+          dustPos[i * 3 + 1] = H / 2;
+          dustPos[i * 3] = (Math.random() * 2 - 1) * (R - 0.12);
+          dustV[i] = 0.10 + Math.random() * 0.16;
+        }
+      }
+      if (dust.geometry.attributes.position) dust.geometry.attributes.position.needsUpdate = true;
+    }
+
+    // the target cell: with a piece in hand, and only within reach of the board
+    let showHint = false;
+    if (held !== null && !done && !lvl._lost) {
+      const hp = game.engine ? game.engine.pos : null;
+      if (hp && Math.hypot(hp.x - board.position.x, hp.z - board.position.z) < 3.2) showHint = true;
+    }
+    if (showHint) {
+      const hcol = held % COLS, hrow = Math.floor(held / COLS);
+      hint.position.set(board.position.x + 0.018, 1.52 + (0.43 - (hrow + 0.5) * slotH), -0.25 - ((hcol + 0.5) * slotW - 0.75));
+      const htex = logoTile(held);
+      if (hintFace.material.map !== htex) { hintFace.material.map = htex; hintFace.material.needsUpdate = true; }
+      hintBack.material.opacity = 0.70 + 0.22 * (0.5 + 0.5 * Math.sin(clockT * 5.0));
+    }
+    hint.visible = showHint;
 
     // the pieces lie on the floor and stay where they fell
     // the walls are what the player collides with, and they move with the room

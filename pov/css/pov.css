@@ -33,6 +33,7 @@ button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit
 #hud-level{display:flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.14em;color:var(--muted);
   background:rgba(4,9,18,.5);border:1px solid var(--line);border-radius:999px;padding:5px 12px;backdrop-filter:blur(6px)}
 #hud-level .hud-num{color:var(--gold);font-weight:700;font-family:var(--font-en)}
+#hud-level .hud-num:empty{display:none}
 #hud-level .hud-name{color:var(--ink);font-weight:600;letter-spacing:.02em}
 #hud-level .hud-name:empty{display:none}
 #hud-timer{display:flex;align-items:center;gap:10px;background:rgba(4,9,18,.5);border:1px solid var(--line);
