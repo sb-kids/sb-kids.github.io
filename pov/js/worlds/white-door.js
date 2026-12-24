@@ -2,8 +2,8 @@
 // Loaded once and cloned per doorway. The split file carries two nodes:
 // DoorCasing (static) and DoorLeaf (pivot on the hinge axis, threshold sunk so the
 // leaf meets the floor), so a door that opens only needs DoorLeaf.rotation.y.
-import * as THREE from '../vendor/three.module.js?v=0752497e';
-import { loadModel } from '../models.js?v=0752497e';
+import * as THREE from '../vendor/three.module.js?v=20261224b';
+import { loadModel } from '../models.js?v=20261224b';
 
 export const WHITE_DOOR_SRC = 'assets/models/doors/door-split.glb';
 export const WHITE_DOOR_WIDTH = 1.206;   // metres at scale 1

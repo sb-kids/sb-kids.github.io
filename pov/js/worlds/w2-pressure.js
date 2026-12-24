@@ -1,8 +1,8 @@
-import * as THREE from '../vendor/three.module.js?v=0752497e';
-import { loadWhiteDoor, whiteDoor, swingLeaf, darkRecess } from './white-door.js?v=0752497e';
-import { M, box, textPlane } from '../kit.js?v=0752497e';
-import { glowSprite, clamp, lerp } from '../util.js?v=0752497e';
-import { interact, tween, runTweens, light } from '../levels.js?v=0752497e';
+import * as THREE from '../vendor/three.module.js?v=20261224b';
+import { loadWhiteDoor, whiteDoor, swingLeaf, darkRecess } from './white-door.js?v=20261224b';
+import { M, box, textPlane } from '../kit.js?v=20261224b';
+import { glowSprite, clamp, lerp } from '../util.js?v=20261224b';
+import { interact, tween, runTweens, light } from '../levels.js?v=20261224b';
 
 /* =========================================================
    WORLD 2 — الحيطة اللي بتقرب  (the wall that comes close)
@@ -198,12 +198,14 @@ export function worldPressure(game) {
 
   const R = 2.5;             // half the room: 5 x 5 metres at spawn
   const H = 3.25;
-  const MIN = 0.9;           // half the room at the end: 1.8 m across, a squeeze
+  const MIN = 0.55;          // half the room at the end: 1.1 m across, a squeeze
   const TOTAL = 300;         // five minutes, as the document has it
   // the room has to take his space, not tick at him: the first minute barely
   // moves so he can work, and the last one closes fast enough to feel. t is the
   // fraction of the clock spent, and the curve is slow-then-steep.
-  const travelCurve = (t) => 0.30 * t + 0.70 * t * t;
+  // front-loaded: he has to see the wall move while he is working, not only in the
+  // last minute. 12 cm in the first 30 s and 40 cm by 90 s, against 7 cm and 27 cm before
+  const travelCurve = (t) => 0.55 * t + 0.45 * t * t;
   const TRAVEL = R - MIN;    // 1.2 m of half-width over the five minutes
   const COLS = 6, ROWS = 4, PIECES = COLS * ROWS;
 
@@ -225,12 +227,12 @@ export function worldPressure(game) {
   // the board and the clock. the orange panelling, the brick and the warm daylight are
   // gone: side by side with the arena they read as a different product.
   const wallTex = plankTexture('#101828', 'rgba(2,6,14,0.55)', '#18233a');
-  const wallMat = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.88, metalness: 0.06, color: 0x2b3752 });
+  const wallMat = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.88, metalness: 0.06, color: 0x54689a });
   // the answer wall used to be a shade lighter than the others, which is a tell: the
   // wall that hides the right door must look exactly like the walls that do not
-  const answerMat = new THREE.MeshStandardMaterial({ map: wallTex.clone(), roughness: 0.88, metalness: 0.06, color: 0x2b3752 });
+  const answerMat = new THREE.MeshStandardMaterial({ map: wallTex.clone(), roughness: 0.88, metalness: 0.06, color: 0x54689a });
   answerMat.map.needsUpdate = true;
-  const floorMat = new THREE.MeshStandardMaterial({ map: parquetTexture(), roughness: 0.9, metalness: 0.04, color: 0x1d2537 });
+  const floorMat = new THREE.MeshStandardMaterial({ map: parquetTexture(), roughness: 0.9, metalness: 0.04, color: 0x40506f });
   const trimMat = M.metal(0xc9a15a, 0.45, 0.7, 0.9);
   const woodDark = new THREE.MeshStandardMaterial({ color: 0x241d18, roughness: 0.82, metalness: 0.04 });
   const clothTex = linenTexture();
@@ -248,7 +250,7 @@ export function worldPressure(game) {
   for (const [w, d, px, pz] of [
     [R * 2, R - hs + holeZ + R, 0, -(R + (holeZ + R)) / 2 + 0.0],
   ]) { /* placeholder, replaced below */ }
-  const ceilMat = new THREE.MeshStandardMaterial({ color: 0x0d1420, roughness: 0.94 });
+  const ceilMat = new THREE.MeshStandardMaterial({ color: 0x24304a, roughness: 0.94 });
   const addCeil = (w, d, x, z) => {
     const m = box(w, 0.08, d, ceilMat);
     m.position.set(x, H, z);
@@ -467,10 +469,10 @@ export function worldPressure(game) {
   let clockT = 0;
 
   // ---- light: wide and warm, no hard shadow
-  g.add(new THREE.HemisphereLight(0x9dbcff, 0x0a1020, 0.42));
+  g.add(new THREE.HemisphereLight(0xc9dcff, 0x1b2436, 2.15));
   // the skylight is the only daylight in the room, so it is the only real source:
   // a warm cone down through the opening, and a pool on the floor under it
-  const spot = new THREE.SpotLight(0xbfd6ff, 22, 9, 0.62, 0.65, 1.2);
+  const spot = new THREE.SpotLight(0xcfe0ff, 34, 10, 0.66, 0.6, 1.2);
   spot.position.set(holeX, H + 0.4, holeZ);
   spot.target.position.set(holeX * 0.6, 0, holeZ * 0.6);
   g.add(spot); g.add(spot.target);
@@ -493,7 +495,10 @@ export function worldPressure(game) {
   // sitting at the same brightness as everything else
   // one cold blue wash from the skylight and the board's own gold: the room is dark,
   // and the only warm thing in it is the thing he has to read
-  g.add(light(0, 0x6f9bff, 3.6, 11, new THREE.Vector3(0, 2.9, 0.2)));
+  g.add(light(0, 0x8fb2ff, 7.5, 14, new THREE.Vector3(0, 2.9, 0.2)));
+  // a warm lamp in the middle of the room: not enough to break the palette, enough that
+  // it is a room he wants to stand in rather than a cold box
+  g.add(light(3, 0xffdcb8, 3.2, 9, new THREE.Vector3(0.4, 1.9, 0.4)));
   // a second cold light low and behind, so the wall coming at his back is readable
   // before it is close enough to touch
   g.add(light(1, 0x5d86d8, 1.5, 7, new THREE.Vector3(0, 1.2, R - 0.6)));
@@ -557,7 +562,13 @@ export function worldPressure(game) {
   for (let i = 0; i < PIECES; i++) {
     const col = i % COLS, row = Math.floor(i / COLS);
     const hit = box(0.20, 0.19, 0.20, ghostMat);
-    hit.position.set(-R + 0.16, 1.52 + (0.43 - (row + 0.5) * slotH), -0.25 + ((col + 0.5) * slotW - 0.75));
+    // the picture is on a plane turned +90 about Y, so its texture runs from the +z end
+    // of the board to the -z end: column 0 of the picture is at +z. the slots counted
+    // columns from -z, so every slot sat under the mirrored cell - a player who put a
+    // piece exactly where its fragment shows on the picture was placing it in the wrong
+    // slot, and a wrong slot is a lost room. that is the "every placement sends me back"
+    // report: the placement was right and the scoring was mirrored.
+    hit.position.set(-R + 0.16, 1.52 + (0.43 - (row + 0.5) * slotH), -0.25 - ((col + 0.5) * slotW - 0.75));
     g.add(hit);
     interact(lvl, hit, T('w2p_place'), () => {
       if (done || lvl._lost) return;

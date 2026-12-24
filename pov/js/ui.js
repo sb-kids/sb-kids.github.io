@@ -1,4 +1,4 @@
-import { T, LANG, CONFIG } from './config.js?v=0752497e';
+import { T, LANG, CONFIG } from './config.js?v=20261224b';
 
 const $ = id => document.getElementById(id);
 

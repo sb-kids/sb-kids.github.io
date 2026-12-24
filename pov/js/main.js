@@ -1,12 +1,12 @@
 import * as THREE from 'three';
-import { Engine } from './engine.js?v=0752497e';
-import { GameAudio } from './audio.js?v=0752497e';
-import { UI } from './ui.js?v=0752497e';
-import { CONFIG, T, LANG, setLang } from './config.js?v=0752497e';
-import { disposeTree } from './util.js?v=0752497e';
-import * as LV from './levels.js?v=0752497e';
-import { worldHedge } from './worlds/w1.js?v=0752497e';
-import { worldPressure } from './worlds/w2-pressure.js?v=0752497e';
+import { Engine } from './engine.js?v=20261224b';
+import { GameAudio } from './audio.js?v=20261224b';
+import { UI } from './ui.js?v=20261224b';
+import { CONFIG, T, LANG, setLang } from './config.js?v=20261224b';
+import { disposeTree } from './util.js?v=20261224b';
+import * as LV from './levels.js?v=20261224b';
+import { worldHedge } from './worlds/w1.js?v=20261224b';
+import { worldPressure } from './worlds/w2-pressure.js?v=20261224b';
 
 const LEVELS = {
   w1: worldHedge,
