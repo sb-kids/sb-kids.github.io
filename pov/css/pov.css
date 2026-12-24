@@ -199,6 +199,17 @@ button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit
   display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;
   font-size:13.5px;line-height:1.55;letter-spacing:0;color:var(--muted);text-align:center;
   box-shadow:0 10px 30px rgba(0,0,0,.45)}
+/* the dev picker: a door for him, never the way in. smaller than the start button,
+   muted, and only in the DOM when dev mode is on */
+.level-pick{display:flex;flex-direction:column;align-items:center;gap:7px;margin-top:14px}
+.level-pick-label{font-size:11.5px;letter-spacing:.4px;color:rgba(190,205,225,.55)}
+.level-pick-row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.level-pick-row button{
+  min-width:44px;padding:7px 12px;border-radius:11px;font:inherit;font-size:12.5px;font-weight:600;
+  border:1px solid rgba(150,175,210,.28);background:rgba(12,20,34,.55);color:rgba(205,220,240,.85);
+  cursor:pointer}
+.level-pick-row button:active{background:rgba(240,198,122,.14);border-color:rgba(240,198,122,.5)}
+
 #rotate b{color:var(--gold);font-weight:600}
 /* the way out of the gate: if the phone cannot be turned, or the detection is wrong,
    he must not be locked out of his own game by a card telling him to do something he

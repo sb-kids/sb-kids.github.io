@@ -1,12 +1,12 @@
 import * as THREE from 'three';
-import { Engine } from './engine.js?v=f453de10';
-import { GameAudio } from './audio.js?v=f453de10';
-import { UI } from './ui.js?v=f453de10';
-import { CONFIG, T, LANG, setLang } from './config.js?v=f453de10';
-import { disposeTree } from './util.js?v=f453de10';
-import * as LV from './levels.js?v=f453de10';
-import { worldHedge } from './worlds/w1.js?v=f453de10';
-import { worldPressure } from './worlds/w2-pressure.js?v=f453de10';
+import { Engine } from './engine.js?v=0752497e';
+import { GameAudio } from './audio.js?v=0752497e';
+import { UI } from './ui.js?v=0752497e';
+import { CONFIG, T, LANG, setLang } from './config.js?v=0752497e';
+import { disposeTree } from './util.js?v=0752497e';
+import * as LV from './levels.js?v=0752497e';
+import { worldHedge } from './worlds/w1.js?v=0752497e';
+import { worldPressure } from './worlds/w2-pressure.js?v=0752497e';
 
 const LEVELS = {
   w1: worldHedge,
@@ -203,13 +203,69 @@ class Game {
     mot.checked = savedMotion; this.engine.reducedMotion = savedMotion;
 
     if (this.state.decisions.length) document.getElementById('btn-continue').classList.remove('hidden');
-    this.devMode = /(^|[?&])dev=1/.test(location.search);
+    // dev mode: the link he already uses, or five taps on the SB mark. it lives in the
+    // URL and in this session only - never in localStorage, so a player cannot walk into
+    // it on a later visit, and the picker is not in the DOM at all unless it is on
+    this.devMode = /(^|[?&])dev=1/.test(location.search) || sessionStorage.getItem('sb.pov.dev') === '1';
+    if (this.devMode) { try { sessionStorage.setItem('sb.pov.dev', '1'); } catch (e) { } }
+    if (this.devMode) this.buildDevPicker();
+    this.bindDevGesture();
     document.addEventListener('visibilitychange', () => {
       if (this.devMode) return;
       if (document.hidden && this.running && !this.engine.paused) this.togglePause(true);
     });
     window.addEventListener('resize', () => this.checkOrient());
     this.checkOrient();
+  }
+
+  // the rooms by number, built from the order the game actually deals so it cannot drift
+  // from the chain. created only in dev mode: a hidden div is the first thing a curious
+  // player finds
+  buildDevPicker() {
+    const start = document.getElementById('start');
+    if (!start || document.getElementById('level-pick')) return;
+    const order = this.order();
+    const names = { w1: T('w1_name'), w2p: T('w2p_name'), arena: T('final_name') };
+    const wrap = document.createElement('div');
+    wrap.id = 'level-pick';
+    wrap.className = 'level-pick';
+    const label = document.createElement('span');
+    label.className = 'level-pick-label';
+    label.textContent = 'روح على غرفة';
+    const row = document.createElement('div');
+    row.className = 'level-pick-row';
+    order.forEach((id, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = String(i + 1);
+      b.title = names[id] || id;
+      b.setAttribute('aria-label', (i + 1) + ' ' + (names[id] || id));
+      b.addEventListener('click', () => this.start(false, id));
+      row.appendChild(b);
+    });
+    wrap.appendChild(label);
+    wrap.appendChild(row);
+    const anchor = document.getElementById('btn-continue');
+    if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(wrap, anchor.nextSibling);
+    else start.appendChild(wrap);
+  }
+
+  bindDevGesture() {
+    const mark = document.querySelector('.sb-mark');
+    if (!mark || mark.dataset.devBound) return;
+    mark.dataset.devBound = '1';
+    let taps = 0, last = 0;
+    mark.addEventListener('pointerdown', () => {
+      const now = Date.now();
+      taps = now - last < 900 ? taps + 1 : 1;
+      last = now;
+      if (taps >= 5) {
+        taps = 0;
+        try { sessionStorage.setItem('sb.pov.dev', '1'); } catch (e) { }
+        this.devMode = true;
+        this.buildDevPicker();
+      }
+    });
   }
 
   saveSettings() {
@@ -244,7 +300,7 @@ class Game {
     if (this.running && !this.engine.paused) this.engine.setInputEnabled(!blocked);
   }
 
-  start(resume) {
+  start(resume, at) {
     this.audio.start();
     this.ui.showStart(false);
     this.ui.showLoading(true, 0.15);
@@ -259,7 +315,8 @@ class Game {
       document.documentElement.requestFullscreen().catch(() => { });
     }
     if (!this.state.startedAt) { this.state.startedAt = Date.now(); this.save(); }
-    if (resume && this.state.stage) this.goto(this.state.stage, { variant: this.state.variant });
+    if (at) this.goto(at, { variant: 'pick' });
+    else if (resume && this.state.stage) this.goto(this.state.stage, { variant: this.state.variant });
     // open on the first room of the order that was dealt, not on a hard-coded
     // world: the chip number comes from that order, so opening on w1 while the
     // shuffle put w2p first showed him chip 2 and skipped a room entirely

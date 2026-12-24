@@ -1,8 +1,8 @@
-import * as THREE from '../vendor/three.module.js?v=f453de10';
-import { loadWhiteDoor, whiteDoor, swingLeaf, darkRecess } from './white-door.js?v=f453de10';
-import { M, box, textPlane } from '../kit.js?v=f453de10';
-import { glowSprite, clamp, lerp } from '../util.js?v=f453de10';
-import { interact, tween, runTweens, light } from '../levels.js?v=f453de10';
+import * as THREE from '../vendor/three.module.js?v=0752497e';
+import { loadWhiteDoor, whiteDoor, swingLeaf, darkRecess } from './white-door.js?v=0752497e';
+import { M, box, textPlane } from '../kit.js?v=0752497e';
+import { glowSprite, clamp, lerp } from '../util.js?v=0752497e';
+import { interact, tween, runTweens, light } from '../levels.js?v=0752497e';
 
 /* =========================================================
    WORLD 2 — الحيطة اللي بتقرب  (the wall that comes close)
@@ -640,8 +640,11 @@ export function worldPressure(game) {
     lvl._lost = true;
     game.audio.buzz();
     game.toast(T('w2p_lost'), 1600);
-    // back to the start of the maze, not the whole game: his word was «المتاها»
-    setTimeout(() => { try { game.goto('w1', { variant: 'hedge' }); } catch (e) { } }, 1000);
+    // the room deals again; it does not send him back to the maze. a player who has
+    // already cleared the maze should never be made to clear it again just to see what
+    // is behind the door he opened. a lost room restarts that room, the same way a wrong
+    // door re-deals the hedge maze.
+    setTimeout(() => { try { game.goto('w2p', { variant: 'pressure' }); } catch (e) { } }, 1000);
   };
 
   lvl.update = (dt) => {
