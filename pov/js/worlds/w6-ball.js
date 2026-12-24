@@ -1,8 +1,8 @@
-import * as THREE from '../vendor/three.module.js?v=20261224d';
-import { M, box, textPlane } from '../kit.js?v=20261224d';
-import { glowSprite, clamp, lerp } from '../util.js?v=20261224d';
-import { interact, tween, runTweens, light } from '../levels.js?v=20261224d';
-import { darkRecess } from './white-door.js?v=20261224d';
+import * as THREE from '../vendor/three.module.js?v=20261224e';
+import { M, box, textPlane } from '../kit.js?v=20261224e';
+import { glowSprite, clamp, lerp } from '../util.js?v=20261224e';
+import { interact, tween, runTweens, light } from '../levels.js?v=20261224e';
+import { darkRecess } from './white-door.js?v=20261224e';
 
 /* =========================================================
    WORLD 6 — اللي جاي وراك  (the thing that comes behind you)

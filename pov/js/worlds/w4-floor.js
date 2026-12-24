@@ -1,8 +1,8 @@
-import * as THREE from '../vendor/three.module.js?v=20261224d';
-import { M, box, makeDoor } from '../kit.js?v=20261224d';
-import { glowSprite, clamp, lerp, screenTexture } from '../util.js?v=20261224d';
-import { interact, tween, runTweens, light } from '../levels.js?v=20261224d';
-import { mergeGeometries } from '../addons/BufferGeometryUtils.js?v=20261224d';
+import * as THREE from '../vendor/three.module.js?v=20261224e';
+import { M, box, makeDoor } from '../kit.js?v=20261224e';
+import { glowSprite, clamp, lerp, screenTexture } from '../util.js?v=20261224e';
+import { interact, tween, runTweens, light } from '../levels.js?v=20261224e';
+import { mergeGeometries } from '../addons/BufferGeometryUtils.js?v=20261224e';
 
 /* =========================================================
    WORLD 4 — الأرض اللي بتقع  (the floor that gives way)
@@ -59,7 +59,7 @@ export function worldFloor(game) {
   lvl.spawn = { x: 0, z: 5.3, yaw: 0, pitch: -0.06 };
 
   // ---- shell: four walls and a ceiling, and under the floor, nothing
-  const wallMat = M.panel('#16233a', 5, 2);
+  const wallMat = M.panel('#2f4a6b', 5, 2);
   const mkWall = (w, x, z, ry) => {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, H), wallMat);
     m.position.set(x, H / 2, z); m.rotation.y = ry; g.add(m);
@@ -69,7 +69,7 @@ export function worldFloor(game) {
   mkWall(HX * 2, 0, HZ, Math.PI);
   mkWall(HZ * 2, -HX, 0, Math.PI / 2);
   mkWall(HZ * 2, HX, 0, -Math.PI / 2);
-  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(HX * 2, HZ * 2), M.metal(0x0a1120, 0.75, 0.4, 0.5));
+  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(HX * 2, HZ * 2), M.metal(0x16203a, 0.75, 0.4, 0.5));
   ceil.rotation.x = Math.PI / 2; ceil.position.y = H; g.add(ceil);
 
   // a gold line at the head of every wall and one at the floor line: in a dark room
@@ -102,17 +102,17 @@ export function worldFloor(game) {
 
   // ---- light: one cold source over the island, one over the doors, gold on the
   // console. four point lights, no shadows, no bloom.
-  g.add(new THREE.HemisphereLight(0x8fb2ff, 0x070b14, 1.45));
-  g.add(light(0, 0xcfe0ff, 9.0, 16, new THREE.Vector3(0, 4.6, 0.4)));
-  g.add(light(1, 0x5d86d8, 4.0, 12, new THREE.Vector3(0, 3.6, -6.4)));
-  g.add(light(2, 0xffc978, 2.6, 5.5, new THREE.Vector3(0, 1.9, 0.9)));
-  g.add(light(3, 0xcfe0ff, 7.0, 15, new THREE.Vector3(0, 4.4, -6.0)));
+  g.add(new THREE.HemisphereLight(0xb4d0ff, 0x22304c, 4.90));
+  g.add(light(0, 0xcfe0ff, 34.0, 22, new THREE.Vector3(0, 4.6, 0.4)));
+  g.add(light(1, 0x6f97e0, 16.0, 17, new THREE.Vector3(0, 3.6, -6.4)));
+  g.add(light(2, 0xffd199, 9.0, 9.0, new THREE.Vector3(0, 1.9, 0.9)));
+  g.add(light(3, 0xcfe0ff, 26.0, 20, new THREE.Vector3(0, 4.4, -6.0)));
 
   // ---- the floor: eight by eight stones, on a grid he can read, each one able to
   // go. the safe stones carry a gold rim and sit a centimetre proud, so "here is
   // somewhere you can stand" is a thing he sees rather than a thing he is told.
-  const tileMat = M.floor('#132134', 2, 2, 0.5);
-  const safeMat = M.floor('#101d33', 2, 2, 0.55);
+  const tileMat = M.floor('#2b4166', 2, 2, 0.5);
+  const safeMat = M.floor('#22344f', 2, 2, 0.55);
   const rimMat = M.emissive(0xf0c67a, 1.6);
   const warnMat = new THREE.MeshBasicMaterial({ color: 0xffb066, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
   const tiles = [];

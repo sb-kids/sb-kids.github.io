@@ -1,16 +1,16 @@
 import * as THREE from 'three';
-import { Engine } from './engine.js?v=20261224d';
-import { GameAudio } from './audio.js?v=20261224d';
-import { UI } from './ui.js?v=20261224d';
-import { CONFIG, T, LANG, setLang } from './config.js?v=20261224d';
-import { disposeTree } from './util.js?v=20261224d';
-import * as LV from './levels.js?v=20261224d';
-import { worldHedge } from './worlds/w1.js?v=20261224d';
-import { worldPressure } from './worlds/w2-pressure.js?v=20261224d';
-import { worldFloor } from './worlds/w4-floor.js?v=20261224d';
-import { worldGravity } from './worlds/w5-gravity.js?v=20261224d';
-import { worldBall } from './worlds/w6-ball.js?v=20261224d';
-import { worldKeys } from './worlds/w7-keys.js?v=20261224d';
+import { Engine } from './engine.js?v=20261224e';
+import { GameAudio } from './audio.js?v=20261224e';
+import { UI } from './ui.js?v=20261224e';
+import { CONFIG, T, LANG, setLang } from './config.js?v=20261224e';
+import { disposeTree } from './util.js?v=20261224e';
+import * as LV from './levels.js?v=20261224e';
+import { worldHedge } from './worlds/w1.js?v=20261224e';
+import { worldPressure } from './worlds/w2-pressure.js?v=20261224e';
+import { worldFloor } from './worlds/w4-floor.js?v=20261224e';
+import { worldGravity } from './worlds/w5-gravity.js?v=20261224e';
+import { worldBall } from './worlds/w6-ball.js?v=20261224e';
+import { worldKeys } from './worlds/w7-keys.js?v=20261224e';
 
 const LEVELS = {
   w1: worldHedge,
@@ -194,9 +194,16 @@ class Game {
       }
       if (this.running) { this.save(); location.replace('./'); }
     });
+    // one tap, one interaction. this button used to listen for touchstart AND click, and
+    // a phone fires both for a single tap, so every room's handler ran twice about 300 ms
+    // apart: a key that turns, a pad that arms or a door that swings could be undone by
+    // the second call. pointerdown covers touch, pen and mouse in one event, and nothing
+    // listens for the synthesised click any more.
     const ib = $('btn-interact');
-    ib.addEventListener('click', (e) => { e.preventDefault(); this.engine.tryInteract(); });
-    ib.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); this.engine.tryInteract(); }, { passive: false });
+    ib.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); e.stopPropagation();
+      this.engine.tryInteract();
+    });
     $('btn-start-settings').addEventListener('click', () => {
       document.getElementById('pause').classList.remove('hidden');
     });
