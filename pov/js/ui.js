@@ -1,4 +1,4 @@
-import { T, LANG, CONFIG } from './config.js?v=20261224c';
+import { T, LANG, CONFIG } from './config.js?v=20261224d';
 
 const $ = id => document.getElementById(id);
 
@@ -204,7 +204,7 @@ export class UI {
       state.decisions.forEach(d => {
         const chip = document.createElement('div');
         chip.className = 'recap-chip';
-        const names = { w1: T('w1_name'), w2p: T('w2p_name'), l6: T('lvl6'), l1: T('lvl1'), l2: T('lvl2'), screens: T('lvl2'), alarm: T('lvl2'), puzzle: T('lvl2'), l3: T('lvl3'), l4: T('lvl4'), l5: T('lvl5'), l7: T('w7_name') };
+        const names = { w1: T('w1_name'), w2p: T('w2p_name'), w4: T('w4_name'), w5: T('w5_name'), w6: T('w6_name'), w7: T('w7k_name'), l6: T('lvl6'), l1: T('lvl1'), l2: T('lvl2'), screens: T('lvl2'), alarm: T('lvl2'), puzzle: T('lvl2'), l3: T('lvl3'), l4: T('lvl4'), l5: T('lvl5'), l7: T('w7_name') };
         const lvlName = names[d.level] || d.level;
         const b = document.createElement('b'); b.textContent = lvlName;
         const s1 = document.createElement('span'); s1.textContent = d.label || d.choice;

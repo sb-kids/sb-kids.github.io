@@ -1,16 +1,24 @@
 import * as THREE from 'three';
-import { Engine } from './engine.js?v=20261224c';
-import { GameAudio } from './audio.js?v=20261224c';
-import { UI } from './ui.js?v=20261224c';
-import { CONFIG, T, LANG, setLang } from './config.js?v=20261224c';
-import { disposeTree } from './util.js?v=20261224c';
-import * as LV from './levels.js?v=20261224c';
-import { worldHedge } from './worlds/w1.js?v=20261224c';
-import { worldPressure } from './worlds/w2-pressure.js?v=20261224c';
+import { Engine } from './engine.js?v=20261224d';
+import { GameAudio } from './audio.js?v=20261224d';
+import { UI } from './ui.js?v=20261224d';
+import { CONFIG, T, LANG, setLang } from './config.js?v=20261224d';
+import { disposeTree } from './util.js?v=20261224d';
+import * as LV from './levels.js?v=20261224d';
+import { worldHedge } from './worlds/w1.js?v=20261224d';
+import { worldPressure } from './worlds/w2-pressure.js?v=20261224d';
+import { worldFloor } from './worlds/w4-floor.js?v=20261224d';
+import { worldGravity } from './worlds/w5-gravity.js?v=20261224d';
+import { worldBall } from './worlds/w6-ball.js?v=20261224d';
+import { worldKeys } from './worlds/w7-keys.js?v=20261224d';
 
 const LEVELS = {
   w1: worldHedge,
   w2p: worldPressure,
+  w4: worldFloor,
+  w5: worldGravity,
+  w6: worldBall,
+  w7: worldKeys,
   l6: LV.level6
   // arena (the subscribe reveal) is out of the game by Basel's call on 24 Dec: the
   // game ends on the last decision. The file stays in levels.js, unreachable, one
@@ -34,7 +42,7 @@ const LEVELS = {
 // Basel's correction, same day: nothing is pinned at the front. Every world he
 // wrote shuffles on a fresh entry, the hedge maze included, and the only fixed
 // entry in the whole chain is the ending.
-const CHAIN = ['w1', 'w2p'];
+const CHAIN = ['w1', 'w2p', 'w4', 'w5', 'w6', 'w7'];
 // the last decision is the ending and is never shuffled: the game has to end in the
 // same place every run. no TAIL any more, because nothing follows it.
 const TAIL = [];

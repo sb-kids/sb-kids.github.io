@@ -1,7 +1,7 @@
-import * as THREE from './vendor/three.module.js?v=20261224c';
-import { RoomEnvironment } from './addons/RoomEnvironment.js?v=20261224c';
-import { CONFIG } from './config.js?v=20261224c';
-import { clamp, damp } from './util.js?v=20261224c';
+import * as THREE from './vendor/three.module.js?v=20261224d';
+import { RoomEnvironment } from './addons/RoomEnvironment.js?v=20261224d';
+import { CONFIG } from './config.js?v=20261224d';
+import { clamp, damp } from './util.js?v=20261224d';
 
 const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 
@@ -301,35 +301,6 @@ export class Engine {
       if (it.object && it.object.visible) objs.push(it.object);
       if (it.hitbox && it.hitbox.visible) objs.push(it.hitbox);
     }
-    // A pickup is chosen by distance, not by aim. A piece on the floor beside your
-    // feet is what you mean even when a door is dead ahead and the reticle is up
-    // at its window - the door wins every raycast and the piece never gets a
-    // prompt, which reads as the room not listening.
-    const pfx = -Math.sin(this.yaw), pfz = -Math.cos(this.yaw);
-    let pick = null, pickD = CONFIG.PICKUP_DIST;
-    for (const it of this.interactables) {
-      if (!it.pickup || it.enabled === false) continue;
-      const po = it.hitbox || it.object;
-      if (!po) continue;
-      po.updateWorldMatrix(true, false);
-      const pw = this._pw || (this._pw = new THREE.Vector3());
-      po.getWorldPosition(pw);
-      const pdx = pw.x - this.pos.x, pdz = pw.z - this.pos.z;
-      const pd = Math.hypot(pdx, pdz);
-      if (pd > pickD || pd < 0.01) continue;
-      if ((pdx * pfx + pdz * pfz) / pd < 0.2) continue;
-      const pn = this._pndc || (this._pndc = new THREE.Vector3());
-      pn.copy(pw).project(this.camera);
-      if (pn.z > 1 || pn.z < -1 || Math.abs(pn.x) > 0.96 || Math.abs(pn.y) > 0.96) continue;
-      pickD = pd; pick = it;
-    }
-    if (pick) {
-      if (pick !== this.focus) {
-        this.focus = pick; this.focusDist = pickD;
-        if (this.onFocus) this.onFocus(pick);
-      } else this.focusDist = pickD;
-      return;
-    }
     this._ray.far = CONFIG.INTERACT_DIST;
     const c = CONFIG.INTERACT_CONE;
     const offsets = [[0, 0], [c, 0], [-c, 0], [0, c], [0, -c], [c * 0.7, c * 0.7], [-c * 0.7, c * 0.7]];
@@ -344,6 +315,30 @@ export class Engine {
         if (o && o.userData.__interactRef.enabled !== false) { found = o.userData.__interactRef; dist = h.distance; break; }
       }
       if (found) break;
+    }
+    // nothing under the reticle: the nearest piece he is facing, which is the one a
+    // player standing between two chips means. this used to run FIRST, so a piece at
+    // his feet beat the one he was looking at and the room handed him the wrong one.
+    if (!found) {
+      const pfx = -Math.sin(this.yaw), pfz = -Math.cos(this.yaw);
+      let pick = null, pickD = CONFIG.PICKUP_DIST;
+      for (const it of this.interactables) {
+        if (!it.pickup || it.enabled === false) continue;
+        const po = it.hitbox || it.object;
+        if (!po) continue;
+        po.updateWorldMatrix(true, false);
+        const pw = this._pw || (this._pw = new THREE.Vector3());
+        po.getWorldPosition(pw);
+        const pdx = pw.x - this.pos.x, pdz = pw.z - this.pos.z;
+        const pd = Math.hypot(pdx, pdz);
+        if (pd > pickD || pd < 0.01) continue;
+        if ((pdx * pfx + pdz * pfz) / pd < 0.2) continue;
+        const pn = this._pndc || (this._pndc = new THREE.Vector3());
+        pn.copy(pw).project(this.camera);
+        if (pn.z > 1 || pn.z < -1 || Math.abs(pn.x) > 0.96 || Math.abs(pn.y) > 0.96) continue;
+        pickD = pd; pick = it;
+      }
+      if (pick) { found = pick; dist = pickD; }
     }
     // nothing under the reticle: take the nearest thing close in front of the
     // player, so standing beside a door does not require pixel-perfect aiming

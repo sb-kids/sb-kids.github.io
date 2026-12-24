@@ -1,8 +1,8 @@
-import * as THREE from '../vendor/three.module.js?v=20261224c';
-import { loadWhiteDoor, whiteDoor, swingLeaf, darkRecess } from './white-door.js?v=20261224c';
-import { M, box, textPlane } from '../kit.js?v=20261224c';
-import { glowSprite, clamp, lerp } from '../util.js?v=20261224c';
-import { interact, tween, runTweens, light } from '../levels.js?v=20261224c';
+import * as THREE from '../vendor/three.module.js?v=20261224d';
+import { loadWhiteDoor, whiteDoor, swingLeaf, darkRecess } from './white-door.js?v=20261224d';
+import { M, box, textPlane } from '../kit.js?v=20261224d';
+import { glowSprite, clamp, lerp } from '../util.js?v=20261224d';
+import { interact, tween, runTweens, light } from '../levels.js?v=20261224d';
 
 /* =========================================================
    WORLD 2 — الحيطة اللي بتقرب  (the wall that comes close)
@@ -644,6 +644,11 @@ export function worldPressure(game) {
   // the room should show him where the piece goes instead of making him guess. it is
   // there only in reach of the board and never with empty hands, so it is a target and
   // not a join-the-dots key.
+  const focusRing = glowSprite(0xffd98a, 0.55, 0.0);
+  focusRing.visible = false;
+  g.add(focusRing);
+  const _fpos = new THREE.Vector3();
+
   const hint = new THREE.Group();
   hint.visible = false;
   g.add(hint);
@@ -828,6 +833,20 @@ export function worldPressure(game) {
       }
       if (dust.geometry.attributes.position) dust.geometry.attributes.position.needsUpdate = true;
     }
+
+    // the piece the engine would hand him if he pressed: lit on the floor, so he can
+    // see which one the button means before he presses it
+    const fo = game.engine ? game.engine.focus : null;
+    if (fo && fo.pickup && fo.enabled !== false && held === null && !done && !lvl._lost) {
+      const fo2 = fo.hitbox || fo.object;
+      if (fo2) {
+        fo2.updateWorldMatrix(true, false);
+        fo2.getWorldPosition(_fpos);
+        focusRing.position.set(_fpos.x, 0.045, _fpos.z);
+        focusRing.material.opacity = 0.55 + 0.15 * Math.sin(clockT * 6);
+        focusRing.visible = true;
+      }
+    } else focusRing.visible = false;
 
     // the target cell: with a piece in hand, and only within reach of the board
     let showHint = false;
