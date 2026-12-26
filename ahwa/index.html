@@ -32,7 +32,7 @@
 <body>
 <canvas id="c"></canvas>
 <div id="stick"><div id="knob"></div></div>
-<div id="hint">drag to look &nbsp;&middot;&nbsp; left thumb pad to walk</div>
+<div id="hint" dir="rtl" lang="ar">اسحب عشان تبص حوالين &nbsp;&middot;&nbsp; الناحية الشمال عشان تمشي</div>
 <div id="load"><p>Ahwa</p><div id="bar"><i></i></div></div>
 
 <script type="importmap">
@@ -112,6 +112,14 @@ function blocked(x, z) {
 }
 
 // ---------- load the room ----------
+// ---------- hint: Arabic, shown once, then remembered ----------
+const hintEl = document.getElementById('hint');
+function hideHint() {
+  hintEl.classList.add('gone');
+  try { localStorage.setItem('ahwa_hint_seen', '1'); } catch (e) {}
+}
+try { if (localStorage.getItem('ahwa_hint_seen') === '1') hintEl.classList.add('gone'); } catch (e) {}
+
 const bar = document.querySelector('#bar > i');
 const loader = new GLTFLoader();
 loader.load('./room.glb', (gltf) => {
@@ -154,7 +162,7 @@ loader.load('./room.glb', (gltf) => {
   renderer.compile(scene, camera);
   document.getElementById('load').classList.add('gone');
   document.title = 'READY';
-  setTimeout(() => document.getElementById('hint').classList.add('gone'), 4200);
+  setTimeout(hideHint, 4200);
 }, (e) => {
   if (e.total) bar.style.width = Math.round(100 * e.loaded / e.total) + '%';
 }, (err) => {
