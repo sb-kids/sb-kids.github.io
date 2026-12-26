@@ -163,6 +163,15 @@ loader.load('./room.glb', (gltf) => {
   document.getElementById('load').classList.add('gone');
   document.title = 'READY';
   setTimeout(hideHint, 4200);
+  // the patrons live in their own file so the room and the people can be built
+  // apart. if it is not there yet the room is still the room, so a missing file
+  // is not an error and must never stop the room from opening.
+  new GLTFLoader().load('./people.glb', (p) => {
+    p.scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    scene.add(p.scene);
+    renderer.shadowMap.needsUpdate = true;
+    document.title = 'READY+PEOPLE';
+  }, undefined, () => { });
 }, (e) => {
   if (e.total) bar.style.width = Math.round(100 * e.loaded / e.total) + '%';
 }, (err) => {
