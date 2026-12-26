@@ -57,12 +57,37 @@ renderer.shadowMap.autoUpdate = false;
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0b0906);
 
+// tiny procedural sky/ground gradient stands in for the studio's environment map
+(function makeEnv() {
+  const w = 32, h = 16, data = new Uint8Array(w * h * 4);
+  for (let y = 0; y < h; y++) {
+    const t = y / (h - 1);                       // 0 = top of the sphere
+    const warm = [235, 205, 160], dark = [28, 20, 14];
+    for (let x = 0; x < w; x++) {
+      const k = Math.pow(1 - t, 1.6);
+      const i = (y * w + x) * 4;
+      data[i]     = dark[0] + (warm[0] - dark[0]) * k;
+      data[i + 1] = dark[1] + (warm[1] - dark[1]) * k;
+      data[i + 2] = dark[2] + (warm[2] - dark[2]) * k;
+      data[i + 3] = 255;
+    }
+  }
+  const tex = new THREE.DataTexture(data, w, h, THREE.RGBAFormat);
+  tex.mapping = THREE.EquirectangularReflectionMapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromEquirectangular(tex).texture;
+  scene.environmentIntensity = 0.12;
+  tex.dispose(); pmrem.dispose();
+})();
+
 const EYE = 1.55;
-const camera = new THREE.PerspectiveCamera(68, innerWidth / innerHeight, 0.05, 60);
+const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.05, 60);
 
 // room shell: floor y=0, ceiling 3.40, x -4.2..4.2, z -3.6..3.6
 const BOUND = { x0: -4.2, x1: 4.2, z0: -3.6, z1: 3.6, pad: 0.38 };
-const player = { x: 0.05, z: 3.05, yaw: 0, pitch: -0.03 };
+const player = { x: 0.05, z: 3.02, yaw: 0, pitch: -0.11 };
 
 // --- solid furniture the walker must not pass through (x0,z0,x1,z1) ---
 const BLOCK = [
@@ -120,6 +145,11 @@ loader.load('./room.glb', (gltf) => {
   scene.add(room);
   const amb = new THREE.AmbientLight(0xffffff, 0.10); // stands in for the studio's low-intensity environment map
   scene.add(amb);
+  room.traverse((o) => {
+    if (!o.isMesh) return;
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    for (const m of mats) if (m && /mirror/i.test(m.name || '')) { m.color.setHex(0x14110e); m.metalness = 0.9; m.roughness = 0.22; }
+  });
   renderer.shadowMap.needsUpdate = true;
   renderer.compile(scene, camera);
   document.getElementById('load').classList.add('gone');
