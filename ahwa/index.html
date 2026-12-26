@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#1a1410">
+<title>Ahwa - walkthrough</title>
+<style>
+  html,body{margin:0;height:100%;background:#0d0b09;overflow:hidden;
+    -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;
+    font-family:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;color:#f0e6d2}
+  #c{display:block;width:100vw;height:100vh;touch-action:none}
+  #load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+    flex-direction:column;gap:14px;background:#0d0b09;z-index:9;transition:opacity .5s}
+  #load.gone{opacity:0;pointer-events:none}
+  #bar{width:52vw;max-width:260px;height:3px;background:#2a231c;border-radius:2px;overflow:hidden}
+  #bar>i{display:block;height:100%;width:0;background:#c8955a;transition:width .25s}
+  #load p{margin:0;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#8d7a62}
+  #hint{position:fixed;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom));
+    text-align:center;font-size:12.5px;line-height:1.5;color:#e8dcc6;opacity:1;
+    transition:opacity 1s;text-shadow:0 1px 6px #000;pointer-events:none;z-index:5}
+  #hint.gone{opacity:0}
+  #stick{position:fixed;left:calc(22px + env(safe-area-inset-left));
+    bottom:calc(22px + env(safe-area-inset-bottom));width:118px;height:118px;border-radius:50%;
+    background:rgba(20,16,12,.34);border:1px solid rgba(240,230,210,.22);
+    opacity:0;transition:opacity .3s;z-index:6;pointer-events:none}
+  #stick.on{opacity:1}
+  #knob{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;
+    border-radius:50%;background:rgba(240,230,210,.30);border:1px solid rgba(240,230,210,.45)}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="stick"><div id="knob"></div></div>
+<div id="hint">drag to look &nbsp;&middot;&nbsp; left thumb pad to walk</div>
+<div id="load"><p>Ahwa</p><div id="bar"><i></i></div></div>
+
+<script type="importmap">
+{ "imports": { "three": "./three.module.min.js", "three/addons/": "./jsm/" } }
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+renderer.setSize(innerWidth, innerHeight, false);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.98;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.autoUpdate = false;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0b0906);
+
+const EYE = 1.55;
+const camera = new THREE.PerspectiveCamera(68, innerWidth / innerHeight, 0.05, 60);
+
+// room shell: floor y=0, ceiling 3.40, x -4.2..4.2, z -3.6..3.6
+const BOUND = { x0: -4.2, x1: 4.2, z0: -3.6, z1: 3.6, pad: 0.38 };
+const player = { x: 0.05, z: 3.05, yaw: 0, pitch: -0.03 };
+
+// --- solid furniture the walker must not pass through (x0,z0,x1,z1) ---
+const BLOCK = [
+  [-4.20, -3.60, -3.62,  3.60],  // left-wall banquette run
+  [ 3.10, -3.60,  4.20,  1.30],  // bar + back counter
+  [ 3.10,  1.30,  4.20,  3.60],  // right corner shelving
+  [-4.20, -3.60,  3.10, -3.05],  // back-wall banquette
+  [ 2.05, -0.95,  2.60, -0.35],  // water cooler
+  [ 0.35, -2.10,  1.75, -0.85],  // centre table A
+  [-2.05,  0.30, -0.75,  1.45],  // centre table B
+  [-2.10, -2.15, -1.35, -1.10],  // corner table C
+  [-3.30, -1.00, -2.55, -0.20],  // shisha cluster 1
+  [-3.30, -2.60, -2.50, -1.90],  // shisha cluster 2
+  [ 1.10,  1.40,  2.30,  2.60]   // fridge / front counter
+];
+
+function blocked(x, z) {
+  if (x < BOUND.x0 + BOUND.pad || x > BOUND.x1 - BOUND.pad) return true;
+  if (z < BOUND.z0 + BOUND.pad || z > BOUND.z1 - BOUND.pad) return true;
+  for (const b of BLOCK) if (x > b[0] - 0.22 && x < b[2] + 0.22 && z > b[1] - 0.22 && z < b[3] + 0.22) return true;
+  return false;
+}
+
+// ---------- load the room ----------
+const bar = document.querySelector('#bar > i');
+const loader = new GLTFLoader();
+loader.load('./room.glb', (gltf) => {
+  const room = gltf.scene;
+  room.traverse((o) => {
+    if (o.isMesh) {
+      o.castShadow = true; o.receiveShadow = true;
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      for (const m of mats) if (m && m.map) m.map.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+    }
+  });
+  // the export carries the studio's own punctual rig; keep it exactly as rendered
+  room.traverse((o) => {
+    if (!o.isLight) return;
+    if (o.isSpotLight) o.penumbra = 0.35;
+    if ((o.isDirectionalLight || o.isSpotLight) && /SUN/.test(o.name)) {
+      o.castShadow = true;
+      o.shadow.mapSize.set(1024, 1024);
+      o.shadow.bias = -0.0008; o.shadow.normalBias = 0.03;
+      if (o.shadow.camera && o.isDirectionalLight) {
+        const c = o.shadow.camera; c.left = -8; c.right = 8; c.top = 8; c.bottom = -8; c.updateProjectionMatrix();
+      }
+      if (o.shadow.camera && o.isSpotLight) { o.shadow.camera.near = 0.5; o.shadow.camera.far = 16; }
+    }
+  });
+  if (!scene.children.some((o) => o.isLight)) {
+    // fallback only if a browser drops KHR_lights_punctual
+    scene.add(new THREE.AmbientLight(0xffe8cc, 0.35));
+    scene.add(new THREE.HemisphereLight(0xbcd2ff, 0x2a1c10, 0.5));
+  }
+  scene.add(room);
+  const amb = new THREE.AmbientLight(0xffffff, 0.10); // stands in for the studio's low-intensity environment map
+  scene.add(amb);
+  renderer.shadowMap.needsUpdate = true;
+  renderer.compile(scene, camera);
+  document.getElementById('load').classList.add('gone');
+  document.title = 'READY';
+  setTimeout(() => document.getElementById('hint').classList.add('gone'), 4200);
+}, (e) => {
+  if (e.total) bar.style.width = Math.round(100 * e.loaded / e.total) + '%';
+}, (err) => {
+  document.querySelector('#load p').textContent = 'could not load room';
+  console.error(err);
+});
+
+// ---------- touch: look with any drag, walk with the left thumb pad ----------
+const stick = document.getElementById('stick');
+const knob = document.getElementById('knob');
+let lookId = null, lookX = 0, lookY = 0;
+let moveId = null, moveX = 0, moveY = 0, mvx = 0, mvy = 0;
+const PAD = 118, KNOB = 46;
+
+function padOrigin(t) {
+  stick.style.left = Math.max(16, t.clientX - PAD / 2) + 'px';
+  stick.style.top = Math.min(innerHeight - PAD - 16, t.clientY - PAD / 2) + 'px';
+  stick.style.bottom = 'auto';
+  stick.classList.add('on');
+  moveX = t.clientX; moveY = t.clientY;
+}
+
+canvas.addEventListener('pointerdown', (e) => {
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  const leftThird = e.clientX < innerWidth * 0.42 && e.clientY > innerHeight * 0.42;
+  if (moveId === null && (e.pointerType !== 'mouse') && leftThird) {
+    moveId = e.pointerId; padOrigin(e); knob.style.transform = 'translate(0,0)';
+  } else if (lookId === null) {
+    lookId = e.pointerId; lookX = e.clientX; lookY = e.clientY;
+  }
+  canvas.setPointerCapture(e.pointerId);
+}, { passive: true });
+
+canvas.addEventListener('pointermove', (e) => {
+  if (e.pointerId === lookId) {
+    const dx = e.clientX - lookX, dy = e.clientY - lookY;
+    lookX = e.clientX; lookY = e.clientY;
+    player.yaw -= dx * 0.0042;
+    player.pitch = Math.max(-1.1, Math.min(1.1, player.pitch - dy * 0.0036));
+  } else if (e.pointerId === moveId) {
+    let dx = e.clientX - moveX, dy = e.clientY - moveY;
+    const d = Math.hypot(dx, dy), max = PAD * 0.42;
+    if (d > max) { dx *= max / d; dy *= max / d; }
+    knob.style.transform = `translate(${dx}px,${dy}px)`;
+    mvx = dx / max; mvy = dy / max;
+  }
+}, { passive: true });
+
+function endPointer(e) {
+  if (e.pointerId === lookId) lookId = null;
+  if (e.pointerId === moveId) { moveId = null; mvx = mvy = 0; stick.classList.remove('on'); knob.style.transform = 'translate(0,0)'; }
+}
+canvas.addEventListener('pointerup', endPointer, { passive: true });
+canvas.addEventListener('pointercancel', endPointer, { passive: true });
+document.addEventListener('gesturestart', (e) => e.preventDefault());
+document.addEventListener('dblclick', (e) => e.preventDefault());
+
+// ---------- loop ----------
+const SPEED = 1.35;
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (mvx || mvy) {
+    const fwd = -mvy, strafe = mvx;
+    const sin = Math.sin(player.yaw), cos = Math.cos(player.yaw);
+    let dx = (-sin * fwd + cos * strafe) * SPEED * dt;
+    let dz = (-cos * fwd - sin * strafe) * SPEED * dt;
+    if (!blocked(player.x + dx, player.z)) player.x += dx;
+    if (!blocked(player.x, player.z + dz)) player.z += dz;
+  }
+  camera.position.set(player.x, EYE, player.z);
+  camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ');
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight, false);
+});
+
+// hooks used by the offline capture of the fallback video
+window.__walk = {
+  set(x, z, yaw, pitch) { player.x = x; player.z = z; player.yaw = yaw; player.pitch = pitch || 0; },
+  ready: () => document.title === 'READY'
+};
+</script>
+</body>
+</html>
