@@ -1,10 +1,10 @@
-import * as THREE from './vendor/three.module.js?v=20261224e';
+import * as THREE from './vendor/three.module.js?v=20261224g';
 import {
   M, box, makeRoom, ceilingPanel, dustField, textPlane, makeDoor, makeVent,
   makeConsole, makeCrate, makePipe, makePedestal, blurCloud, makeGate, makeMonument
-} from './kit.js?v=20261224e';
-import { glowSprite, screenTexture, clamp, lerp, damp, mulberry32, lightPoolTexture } from './util.js?v=20261224e';
-import { CONFIG } from './config.js?v=20261224e';
+} from './kit.js?v=20261224g';
+import { glowSprite, screenTexture, clamp, lerp, damp, mulberry32, lightPoolTexture } from './util.js?v=20261224g';
+import { CONFIG } from './config.js?v=20261224g';
 
 /* ---------- shared helpers ---------- */
 function plane(w, h, mat, x, y, z, ry) {
@@ -27,8 +27,16 @@ export function interact(level, object, label, onInteract, opts = {}) {
     if (!bb.isEmpty()) {
       const size = new THREE.Vector3(), center = new THREE.Vector3();
       bb.getSize(size); bb.getCenter(center);
+      // the 0.55 m floor is right for a door or a chip on the floor, and wrong for a
+      // wall of small targets: at a 0.49 m pitch every box overlapped its neighbour and
+      // a tap could take the wrong one. a room can pass a number as `hit` to say how
+      // big its target really is, and no floor is applied to it.
+      const fixed = typeof opts.hit === 'number' ? opts.hit : 0;
+      const hx = fixed || Math.max(0.55, size.x * 1.08);
+      const hy = fixed || Math.max(0.55, size.y * 1.08);
+      const hz = fixed || Math.max(0.55, size.z * 1.08);
       const hit = new THREE.Mesh(
-        new THREE.BoxGeometry(Math.max(0.55, size.x * 1.08), Math.max(0.55, size.y * 1.08), Math.max(0.55, size.z * 1.08)),
+        new THREE.BoxGeometry(hx, hy, hz),
         new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
       );
       hit.position.copy(center);

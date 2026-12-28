@@ -51,7 +51,7 @@ const ar = {
   ui_reduced: 'حركة أقل',
   ui_audio: 'الصوت',
   ui_rotate: 'لف الموبايل بالعرض',
-  ui_rotate_note: 'اللعبة معمولة بالعرض، والتحكم أسهل كده',
+  ui_rotate_note: 'اللعبة بتشتغل بالعرض بس. لف الموبايل وكمل.',
   ui_level: 'مرحلة',
   ui_system: 'النظام',
   ui_system_chose: 'النظام اختار بدالك',
@@ -206,7 +206,7 @@ const en = {
   ui_reduced: 'Reduced motion',
   ui_audio: 'Audio',
   ui_rotate: 'Turn your phone sideways',
-  ui_rotate_note: 'The game is built for landscape so the controls sit under your thumbs',
+  ui_rotate_note: 'The game only runs in landscape. Turn the phone and carry on.',
   ui_level: 'LEVEL',
   ui_system: 'SYSTEM',
   ui_system_chose: 'THE SYSTEM CHOSE FOR YOU',
@@ -452,4 +452,35 @@ Object.assign(en, {
   act_search: 'Search the desk',
   act_card: 'Take the card',
   desk_screen: 'ROOM LOG\nNO EXIT RECORDED'
+});
+
+/* The arena's subscribe call to action, and the English side of the hedge and
+   pressure-room strings. The site's build step refuses to stamp while the code
+   asks for a key the strings do not carry, so every key the code uses lives in
+   both languages, not just the one the game boots in. */
+Object.assign(ar, {
+  ui_subscribe: 'افتح القناة',
+  ui_subscribe_sub: 'كل حلقة وتجربتها هتلاقيها هناك.'
+});
+Object.assign(en, {
+  ui_subscribe: 'Open the channel',
+  ui_subscribe_sub: 'Every episode and its game is there.',
+  w1_board: 'Add up the numbers of the ones who planted.\nSkip the number of the one who passed.',
+  w1_board_close: 'Tap anywhere to close',
+  w1_board_hint: 'The three with a paper seal.\nLeave the carved one.',
+  w1_eye: 'The eye',
+  w1_face: 'Stand in front of the door',
+  w1_open: 'Open the door',
+  w1_read: 'Read the number',
+  w1_read_again: 'You already read this number',
+  w1_read_ok: 'Read',
+  w1_screen: 'Tap the panel',
+  w1_screen0: 'Add up the numbers of the ones who planted.\nSkip the number of the one who passed.',
+  w1_screen1: 'Paper 4–10\nEye 11–18\nLine 19–25',
+  w1_screen2: 'What is made by its owner hand\nkeeps looking at itself.',
+  w1_num: 'The number',
+  w1_wrong: 'That door is not yours',
+  w2p_empty: 'You are not holding a piece.',
+  w2p_holding: 'You are holding a piece. Put it down first.',
+  w2p_lost: 'The walls reached you. From the start.'
 });

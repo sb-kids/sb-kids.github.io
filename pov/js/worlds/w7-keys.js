@@ -1,8 +1,8 @@
-import * as THREE from '../vendor/three.module.js?v=20261224e';
-import { M, box, textPlane } from '../kit.js?v=20261224e';
-import { glowSprite, clamp, lerp } from '../util.js?v=20261224e';
-import { interact, tween, runTweens, light } from '../levels.js?v=20261224e';
-import { darkRecess } from './white-door.js?v=20261224e';
+import * as THREE from '../vendor/three.module.js?v=20261224g';
+import { M, box, textPlane } from '../kit.js?v=20261224g';
+import { glowSprite, clamp, lerp } from '../util.js?v=20261224g';
+import { interact, tween, runTweens, light } from '../levels.js?v=20261224g';
+import { darkRecess } from './white-door.js?v=20261224g';
 
 /* =========================================================
    WORLD 7 — مفتاح واحد بس  (one key only)
@@ -406,7 +406,7 @@ export function worldKeys(game) {
       hand.visible = true;
       game.audio.click();
       game.toast(T('w7k_taken'), 1300);
-    }, { id: 'k' + k.i, pickup: true, hit: false });
+    }, { id: 'k' + k.i, pickup: true, hit: 0.40 });
     // a key is only a target when he is at the wall: twenty keys within reach of the
     // door's prompt turn the interact button into a lottery at the exact moment he is
     // trying to open a lock

@@ -1,16 +1,16 @@
 import * as THREE from 'three';
-import { Engine } from './engine.js?v=20261224e';
-import { GameAudio } from './audio.js?v=20261224e';
-import { UI } from './ui.js?v=20261224e';
-import { CONFIG, T, LANG, setLang } from './config.js?v=20261224e';
-import { disposeTree } from './util.js?v=20261224e';
-import * as LV from './levels.js?v=20261224e';
-import { worldHedge } from './worlds/w1.js?v=20261224e';
-import { worldPressure } from './worlds/w2-pressure.js?v=20261224e';
-import { worldFloor } from './worlds/w4-floor.js?v=20261224e';
-import { worldGravity } from './worlds/w5-gravity.js?v=20261224e';
-import { worldBall } from './worlds/w6-ball.js?v=20261224e';
-import { worldKeys } from './worlds/w7-keys.js?v=20261224e';
+import { Engine } from './engine.js?v=20261224g';
+import { GameAudio } from './audio.js?v=20261224g';
+import { UI } from './ui.js?v=20261224g';
+import { CONFIG, T, LANG, setLang } from './config.js?v=20261224g';
+import { disposeTree } from './util.js?v=20261224g';
+import * as LV from './levels.js?v=20261224g';
+import { worldHedge } from './worlds/w1.js?v=20261224g';
+import { worldPressure } from './worlds/w2-pressure.js?v=20261224g';
+import { worldFloor } from './worlds/w4-floor.js?v=20261224g';
+import { worldGravity } from './worlds/w5-gravity.js?v=20261224g';
+import { worldBall } from './worlds/w6-ball.js?v=20261224g';
+import { worldKeys } from './worlds/w7-keys.js?v=20261224g';
 
 const LEVELS = {
   w1: worldHedge,
@@ -314,7 +314,7 @@ class Game {
     this.ui.showRotate(blocked);
     if (blocked) {
       clearTimeout(this._orientTimer);
-      this._orientTimer = setTimeout(() => this.ui.showRotateSkip(true), 4000);
+      this._orientTimer = setTimeout(() => this.ui.showRotateSkip(true), 1200);
     } else {
       clearTimeout(this._orientTimer);
       this.ui.showRotateSkip(false);

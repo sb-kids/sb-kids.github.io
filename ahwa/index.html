@@ -28,6 +28,20 @@
   #knob{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;
     border-radius:50%;background:rgba(240,230,210,.30);border:1px solid rgba(240,230,210,.45)}
 </style>
+<!-- sb-build:start -->
+<meta name="sb-build" content="769d115d">
+<script>window.SB_BUILD="769d115d";
+(function(){try{
+  if(sessionStorage.getItem("sb.build.tried")===window.SB_BUILD)return;
+  fetch("build.json",{cache:"no-store"}).then(function(r){return r.json()}).then(function(b){
+    if(!b||!b.version||b.version===window.SB_BUILD)return;
+    sessionStorage.setItem("sb.build.tried",b.version);
+    var u=location.pathname+location.search.replace(/([?&])v=[^&]*/,"$1").replace(/[?&]$/,"");
+    location.replace(u+(u.indexOf("?")>-1?"&":"?")+"v="+b.version);
+  }).catch(function(){});
+}catch(e){}})();
+</script>
+<!-- sb-build:end -->
 </head>
 <body>
 <canvas id="c"></canvas>

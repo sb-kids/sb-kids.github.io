@@ -1,7 +1,7 @@
-import * as THREE from '../vendor/three.module.js?v=20261224e';
-import { M, box, makeDoor } from '../kit.js?v=20261224e';
-import { glowSprite, clamp, lerp } from '../util.js?v=20261224e';
-import { interact, tween, runTweens, light } from '../levels.js?v=20261224e';
+import * as THREE from '../vendor/three.module.js?v=20261224g';
+import { M, box, makeDoor } from '../kit.js?v=20261224g';
+import { glowSprite, clamp, lerp } from '../util.js?v=20261224g';
+import { interact, tween, runTweens, light } from '../levels.js?v=20261224g';
 
 /* =========================================================
    WORLD 5 — بدون جاذبية  (no gravity)
@@ -80,7 +80,10 @@ export function worldGravity(game) {
   haze.position.set(0, 3, -8);
   g.add(haze);
 
-  g.add(new THREE.HemisphereLight(0x8fb2ff, 0x05070f, 1.05));
+  g.add(new THREE.HemisphereLight(0x9cc4ff, 0x0b1424, 1.85));
+  // the void stays dark: what gets light is the things he has to read, so a room of
+  // empty space is a dark room with bright objects rather than a black screen
+  const doorLamp = (x, y, z) => { const l = light(0, 0xcfe0ff, 6.5, 7.5, new THREE.Vector3(x, y, z)); g.add(l); return l; };
   g.add(light(0, 0xcfe0ff, 9.0, 30, new THREE.Vector3(0, 6, 4)));
   g.add(light(1, 0x5d86d8, 5.0, 26, new THREE.Vector3(-4, 2, -10)));
   g.add(light(2, 0xffc978, 3.0, 14, new THREE.Vector3(0, 3, -20)));
@@ -250,6 +253,10 @@ export function worldGravity(game) {
   };
 
   interact(lvl, buttonGrp, T('w5_press'), pressButton, { id: 'btn' });
+  doorLamp(0, 4.9, -8.4);
+  doorLamp(-6.6, 3.7, -4.9);
+  doorLamp(6.6, 3.4, -4.9);
+  doorLamp(END.x, END.y + 0.8, END.z);
   doors.forEach((d) => interact(lvl, d.door, T('act_door'), () => onDoor(d.k), { id: 'door' + d.k, hit: false }));
 
   lvl.onEnter = () => {

@@ -1,4 +1,4 @@
-import { T, LANG, CONFIG } from './config.js?v=20261224e';
+import { T, LANG, CONFIG } from './config.js?v=20261224g';
 
 const $ = id => document.getElementById(id);
 
@@ -160,7 +160,14 @@ export class UI {
   }
 
   showPause(v) { this.el.pause.classList.toggle('hidden', !v); }
-  showRotate(v) { this.el.rotate.classList.toggle('hidden', !v); }
+  showRotate(v) {
+    // the card states the requirement, in his language, rather than describing the game:
+    // a player holding the phone upright has to know it is the phone and not the game
+    const b = this.el.rotate.querySelector('b'), sp = this.el.rotate.querySelector('span');
+    if (b) b.textContent = T('ui_rotate');
+    if (sp) sp.textContent = T('ui_rotate_note');
+    this.el.rotate.classList.toggle('hidden', !v);
+  }
   showRotateSkip(v) {
     const b = document.getElementById('btn-orient-skip');
     if (b) b.classList.toggle('hidden', !v);
