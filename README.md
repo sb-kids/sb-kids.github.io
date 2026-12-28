@@ -157,3 +157,13 @@ keep their filenames, and a query string on the 19 MB film would re-download it
 on every deploy. Replace a cover by giving it a new filename.
 
 Pass `--set <name>` to force a version string (a release name, say).
+
+One rule matters more than the rest: **`build.json` and the per-page stamp are
+written by the same step, always.** Run the stamper; never hand-edit one of the
+two. The checker stores `build.json`'s version but compares it to the page's own
+stamp, so once the two disagree they can never agree again and the page reloads
+itself forever without ever finishing. That is what happened on 28 Dec 2026:
+`build.json` said `20261224e` while seven of the eight pages said `b7e3f0a1`,
+and every episode page came up blank or frozen on its placeholder. If the
+stamper refuses to run (it stops when the i18n check finds missing keys), fix
+the check — do not patch `build.json` by hand.
